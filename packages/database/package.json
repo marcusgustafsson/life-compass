@@ -11,7 +11,8 @@
     "./sharing": "./src/sharing.ts",
     "./annual": "./src/annual.ts",
     "./milestones": "./src/milestones.ts",
-    "./annual-reviews": "./src/annual-reviews.ts"
+    "./annual-reviews": "./src/annual-reviews.ts",
+    "./annual-view": "./src/annual-view.ts"
   },
   "scripts": {
     "test": "vitest run --root ../.. packages/database/src",

@@ -28,7 +28,11 @@ const contributionColumns =
   'id,plan_id AS "planId",period_type AS "periodType",period_index AS "periodIndex",author_id AS "authorId",author_name AS "authorName",body,version';
 const reviewColumns =
   'id,period_type AS "periodType",period_index AS "periodIndex",period_start::text AS "periodStart",period_end::text AS "periodEnd",recorded_at AS "recordedAt",revision,author_id AS "authorId",author_name AS "authorName",schema_version AS "schemaVersion",snapshot';
-async function contributions(c: pg.PoolClient, w: string, planId: string) {
+export async function contributions(
+  c: pg.PoolClient,
+  w: string,
+  planId: string,
+) {
   return (
     await c.query(
       `SELECT ${contributionColumns} FROM kompass.annual_contributions WHERE workspace_id=$1 AND plan_id=$2 ORDER BY period_type,period_index,author_id`,
@@ -36,7 +40,7 @@ async function contributions(c: pg.PoolClient, w: string, planId: string) {
     )
   ).rows;
 }
-async function reviews(c: pg.PoolClient, w: string, planId: string) {
+export async function reviews(c: pg.PoolClient, w: string, planId: string) {
   return (
     await c.query(
       `SELECT ${reviewColumns} FROM kompass.annual_reviews WHERE workspace_id=$1 AND plan_id=$2 ORDER BY recorded_at DESC,id`,

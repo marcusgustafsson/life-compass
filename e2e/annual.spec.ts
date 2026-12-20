@@ -444,7 +444,7 @@ test('discards year drafts and ignores a delayed old-year response after navigat
   let release!: () => void, started!: () => void;
   const held = new Promise<void>((r) => (release = r)),
     entered = new Promise<void>((r) => (started = r));
-  await page.route('**' + root + '/plans/2027', async (route) => {
+  await page.route('**' + root + '/plans/2027/view', async (route) => {
     const response = await route.fetch();
     started();
     await held;
@@ -471,3 +471,386 @@ test('discards year drafts and ignores a delayed old-year response after navigat
   ).toHaveCount(0);
   await expect(page.getByLabel('Årets tema', { exact: true })).toHaveCount(0);
 });
+
+const reviewPlan = (theme: string, timeZone = 'Europe/Stockholm') => ({
+  timeZone,
+  vision: 'Skyddad årsvision',
+  theme,
+  priorities: '',
+  more: '',
+  less: '',
+  quarters: [1, 2, 3, 4].map((quarter) => ({
+    quarter,
+    theme: '',
+    priorities: '',
+  })),
+});
+const reviewMilestone = (title: string, date = '2027-03-15') => ({
+  title,
+  description: '',
+  successDefinition: '',
+  targetDate: date,
+  areaId: null,
+  goalId: null,
+  assigneeId: null,
+  status: 'planned',
+});
+for (const editor of ['milestone', 'plan'] as const)
+  test(
+    'clears the whole group after denied annual ' + editor + ' conflict reload',
+    async ({ page, browser, system }) => {
+      const context = await browser.newContext(),
+        owner = await context.newPage();
+      try {
+        const member = await login(page, system.url, 'member@example.test');
+        await login(owner, system.url, 'owner@example.test');
+        const group = await command(owner, system.url, '/api/groups', {
+            name: 'Hemlig årsgrupp',
+          }),
+          invite = await command(
+            owner,
+            system.url,
+            '/api/groups/' + group.id + '/invitations',
+            { email: 'member@example.test' },
+          );
+        await command(
+          page,
+          system.url,
+          '/api/invitations/' +
+            new URL(invite.url).pathname.split('/').pop() +
+            '/accept',
+          {},
+        );
+        const w = (
+            await (
+              await owner.request.get(system.url + '/api/groups/' + group.id)
+            ).json()
+          ).workspaceId,
+          p = '/api/workspaces/' + w + '/plans/2027';
+        const plan = await command(
+          owner,
+          system.url,
+          p,
+          reviewPlan('Hemlig årsplan'),
+        );
+        const milestone = await command(
+          owner,
+          system.url,
+          p + '/milestones',
+          reviewMilestone('Skyddad milstolpe'),
+        );
+        await page.goto(system.url + '/workspaces/' + w + '/year/2027');
+        if (editor === 'milestone') {
+          await page
+            .getByRole('article', { name: 'Skyddad milstolpe', exact: true })
+            .getByRole('button', { name: 'Redigera milstolpe' })
+            .click();
+          await page.getByLabel('Milstolpens namn').fill('Hemligt utkast');
+          await command(
+            owner,
+            system.url,
+            p + '/milestones/' + milestone.id + '/edit',
+            { ...milestone, title: 'Ändrad etapp', expectedVersion: 1 },
+          );
+          await page.getByRole('button', { name: 'Spara milstolpe' }).click();
+        } else {
+          await page.getByRole('button', { name: 'Redigera årsplan' }).click();
+          await page
+            .getByLabel('Årets tema', { exact: true })
+            .fill('Hemligt utkast');
+          await command(owner, system.url, p + '/edit', {
+            ...plan,
+            theme: 'Ändrat tema',
+            expectedVersion: 2,
+          });
+          await page.getByRole('button', { name: 'Spara årsplan' }).click();
+        }
+        await expect(page.getByRole('alert')).toContainText('ändrats');
+        await command(
+          owner,
+          system.url,
+          '/api/groups/' + group.id + '/members/' + member.id,
+          {},
+          'DELETE',
+        );
+        await page
+          .getByRole('button', { name: 'Hämta senaste version' })
+          .click();
+        await expect(
+          page.getByText('Skyddad årsvision', { exact: false }),
+        ).toHaveCount(0);
+        await expect(
+          page.getByText('Hemlig årsgrupp', { exact: true }),
+        ).toHaveCount(0);
+        await expect(page.getByLabel('Milstolpens namn')).toHaveCount(0);
+        await expect(
+          page.getByLabel('Årets tema', { exact: true }),
+        ).toHaveCount(0);
+      } finally {
+        await context.close();
+      }
+    },
+  );
+test('refreshes the visible milestone state before accepting a new review version', async ({
+  page,
+  system,
+}) => {
+  const user = await login(page, system.url, 'capture@example.test'),
+    p = '/api/workspaces/' + user.personalWorkspaceId + '/plans/2027';
+  await command(page, system.url, p, reviewPlan('Uppföljningsår'));
+  const row = await command(
+    page,
+    system.url,
+    p + '/milestones',
+    reviewMilestone('Etapp före uppföljning'),
+  );
+  await page.goto(
+    system.url + '/workspaces/' + user.personalWorkspaceId + '/year/2027',
+  );
+  await page
+    .getByRole('button', { name: 'Ny uppföljning', exact: true })
+    .click();
+  await page.getByLabel('Slutsats').fill('Mitt utkast');
+  await command(page, system.url, p + '/milestones/' + row.id + '/edit', {
+    ...row,
+    status: 'completed',
+    expectedVersion: 1,
+  });
+  await page
+    .getByRole('button', { name: 'Spara uppföljning', exact: true })
+    .click();
+  await expect(page.getByRole('alert')).toContainText('ändrats');
+  await page.getByRole('button', { name: 'Hämta senaste version' }).click();
+  await expect(
+    page.getByRole('article', { name: 'Etapp före uppföljning', exact: true }),
+  ).toContainText('Klart');
+  await page
+    .getByRole('button', { name: 'Spara uppföljning', exact: true })
+    .click();
+  await expect(
+    page.getByRole('region', { name: 'Sparad uppföljning', exact: true }),
+  ).toContainText('Klart');
+});
+test('refreshes date and overdue projection when the plan time zone crosses midnight', async ({
+  page,
+  system,
+}) => {
+  const user = await login(page, system.url, 'zone@example.test'),
+    date = new Intl.DateTimeFormat('sv-SE', {
+      timeZone: 'Pacific/Honolulu',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date()),
+    year = Number(date.slice(0, 4)),
+    p = '/api/workspaces/' + user.personalWorkspaceId + '/plans/' + year;
+  await command(
+    page,
+    system.url,
+    p,
+    reviewPlan('Tidszon', 'Pacific/Kiritimati'),
+  );
+  await command(
+    page,
+    system.url,
+    p + '/milestones',
+    reviewMilestone('Etapp vid midnatt', date),
+  );
+  await page.goto(
+    system.url + '/workspaces/' + user.personalWorkspaceId + '/year/' + year,
+  );
+  const card = page.getByRole('article', {
+    name: 'Etapp vid midnatt',
+    exact: true,
+  });
+  await expect(card).toContainText('Datumet har passerat');
+  await page.getByRole('button', { name: 'Redigera årsplan' }).click();
+  await page.getByLabel('Tidszon', { exact: true }).fill('Pacific/Honolulu');
+  await page.getByRole('button', { name: 'Spara årsplan' }).click();
+  await expect(
+    page.getByText('Datum för beräkning: ' + date + ' · Pacific/Honolulu', {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(card).not.toContainText('Datumet har passerat');
+});
+test('preserves a milestone draft when another milestone is archived and restored', async ({
+  page,
+  system,
+}) => {
+  const user = await login(page, system.url, 'draft@example.test'),
+    p = '/api/workspaces/' + user.personalWorkspaceId + '/plans/2027';
+  await command(page, system.url, p, reviewPlan('Utkast'));
+  await command(
+    page,
+    system.url,
+    p + '/milestones',
+    reviewMilestone('Etapp A'),
+  );
+  await command(
+    page,
+    system.url,
+    p + '/milestones',
+    reviewMilestone('Etapp B'),
+  );
+  await page.goto(
+    system.url + '/workspaces/' + user.personalWorkspaceId + '/year/2027',
+  );
+  await page
+    .getByRole('article', { name: 'Etapp A', exact: true })
+    .getByRole('button', { name: 'Redigera milstolpe' })
+    .click();
+  await page.getByLabel('Milstolpens namn').fill('Opublicerat A');
+  await page
+    .getByRole('article', { name: 'Etapp B', exact: true })
+    .getByRole('button', { name: 'Arkivera milstolpe' })
+    .click();
+  await expect(page.getByLabel('Milstolpens namn')).toHaveValue(
+    'Opublicerat A',
+  );
+  await page.getByLabel('Visa arkiverade milstolpar').check();
+  await page
+    .getByRole('article', { name: 'Etapp B', exact: true })
+    .getByRole('button', { name: 'Återställ milstolpe' })
+    .click();
+  await expect(page.getByLabel('Milstolpens namn')).toHaveValue(
+    'Opublicerat A',
+  );
+});
+test('does not close a newer milestone editor when an earlier save completes late', async ({
+  page,
+  system,
+}) => {
+  const user = await login(page, system.url, 'late@example.test'),
+    p = '/api/workspaces/' + user.personalWorkspaceId + '/plans/2027';
+  await command(page, system.url, p, reviewPlan('Fördröjt'));
+  const a = await command(
+    page,
+    system.url,
+    p + '/milestones',
+    reviewMilestone('Etapp A'),
+  );
+  await command(
+    page,
+    system.url,
+    p + '/milestones',
+    reviewMilestone('Etapp B'),
+  );
+  await page.goto(
+    system.url + '/workspaces/' + user.personalWorkspaceId + '/year/2027',
+  );
+  await page
+    .getByRole('article', { name: 'Etapp A', exact: true })
+    .getByRole('button', { name: 'Redigera milstolpe' })
+    .click();
+  await page.getByLabel('Milstolpens namn').fill('Sparat A');
+  let release!: () => void, started!: () => void;
+  const gate = new Promise<void>((r) => (release = r)),
+    arrived = new Promise<void>((r) => (started = r));
+  await page.route(
+    '**' + p + '/milestones/' + a.id + '/edit',
+    async (route) => {
+      const response = await route.fetch();
+      started();
+      await gate;
+      await route.fulfill({ response });
+    },
+  );
+  await page.getByRole('button', { name: 'Spara milstolpe' }).click();
+  await arrived;
+  await page.getByRole('button', { name: 'Avbryt', exact: true }).click();
+  await page
+    .getByRole('article', { name: 'Etapp B', exact: true })
+    .getByRole('button', { name: 'Redigera milstolpe' })
+    .click();
+  await page.getByLabel('Milstolpens namn').fill('Opublicerat B');
+  release();
+  await expect(
+    page.getByRole('article', { name: 'Sparat A', exact: true }),
+  ).toBeVisible();
+  await expect(page.getByLabel('Milstolpens namn')).toHaveValue(
+    'Opublicerat B',
+  );
+});
+
+for (const kind of ['goal', 'plan', 'contribution', 'capture'] as const)
+  test(
+    'retains a newer ' + kind + ' draft after a delayed earlier save',
+    async ({ page, system }) => {
+      const user = await login(page, system.url, kind + 'draft@example.test'),
+        root = '/api/workspaces/' + user.personalWorkspaceId,
+        p = root + '/plans/2027';
+      await command(page, system.url, p, reviewPlan('Riktning'));
+      const goal =
+        kind === 'goal'
+          ? await command(page, system.url, root + '/goals', {
+              type: 'qualitative',
+              title: 'Mål',
+              description: '',
+              motivation: '',
+              progressNote: '',
+              areaId: null,
+              status: 'planned',
+              baseline: null,
+              current: null,
+              target: null,
+              unit: '',
+            })
+          : null;
+      await page.goto(
+        system.url + '/workspaces/' + user.personalWorkspaceId + '/year/2027',
+      );
+      const open = {
+          goal: 'Redigera mål',
+          plan: 'Redigera årsplan',
+          contribution: 'Skriv min reflektion',
+          capture: 'Ny uppföljning',
+        }[kind],
+        save = {
+          goal: 'Spara mål',
+          plan: 'Spara årsplan',
+          contribution: 'Spara min reflektion',
+          capture: 'Spara uppföljning',
+        }[kind],
+        field = {
+          goal: 'Målets namn',
+          plan: 'Årets tema',
+          contribution: 'Min reflektion',
+          capture: 'Slutsats',
+        }[kind],
+        path =
+          kind === 'goal'
+            ? root + '/goals/' + goal.id + '/edit'
+            : p +
+              (kind === 'plan'
+                ? '/edit'
+                : kind === 'contribution'
+                  ? '/contributions'
+                  : '/reviews');
+      await page.getByRole('button', { name: open, exact: true }).click();
+      await page.getByLabel(field, { exact: true }).fill('Tidigare sparning');
+      let release!: () => void, started!: () => void;
+      const gate = new Promise<void>((r) => (release = r)),
+        arrived = new Promise<void>((r) => (started = r));
+      await page.route('**' + path, async (route) => {
+        const response = await route.fetch();
+        started();
+        await gate;
+        await route.fulfill({ response });
+      });
+      await page.getByRole('button', { name: save, exact: true }).click();
+      await arrived;
+      await page.getByRole('button', { name: 'Avbryt', exact: true }).click();
+      await page.getByRole('button', { name: open, exact: true }).click();
+      await page.getByLabel(field, { exact: true }).fill('Nytt osparat utkast');
+      const refreshed = page.waitForResponse('**' + p + '/view');
+      release();
+      await (await refreshed).finished();
+      await expect(
+        page.getByRole('heading', { name: 'Årsplan 2027', exact: true }),
+      ).toBeVisible();
+      await expect(page.getByLabel(field, { exact: true })).toHaveValue(
+        'Nytt osparat utkast',
+      );
+    },
+  );

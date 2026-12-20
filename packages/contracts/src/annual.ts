@@ -1,3 +1,4 @@
+import { compassItem } from './planning';
 import { z } from 'zod';
 export const year = z.number().int().min(1900).max(2200);
 export const yearParams = z.object({
@@ -234,3 +235,11 @@ export const annualSummary = z.object({
     }),
   ),
 });
+
+export const annualView = annualRead.extend({
+  allGoals: z.array(goalSchema),
+  areas: z.array(compassItem),
+  milestoneData: milestonesRead.nullable(),
+  reviewData: reviewsRead,
+});
+export type AnnualView = z.infer<typeof annualView>;

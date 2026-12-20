@@ -1,5 +1,5 @@
 import type pg from 'pg';
-import type { MilestoneInput } from '@kompass/contracts/annual';
+import type { MilestoneInput, AnnualPlan } from '@kompass/contracts/annual';
 import { withActor } from './groups';
 import { requireWorkspace } from './planning';
 import { readPlan, activeArea, expectVersion } from './annual';
@@ -43,6 +43,29 @@ export async function assignees(c: pg.PoolClient, w: string) {
         )
       ).rows;
 }
+export async function milestoneProjection(
+  c: pg.PoolClient,
+  w: string,
+  plan: AnnualPlan,
+  instant: Date,
+) {
+  const rows = await readMilestones(c, w, plan.id),
+    asOf = localDate(instant, plan.timeZone);
+  return {
+    milestones: rows.map((m) => ({ ...m, overdue: isOverdue(m, asOf) })),
+    asOf,
+    progress: milestoneProgress(rows),
+    quarters: [1, 2, 3, 4].map((quarter) => ({
+      quarter,
+      ...milestoneProgress(
+        rows.filter(
+          (m) => Math.ceil(Number(m.targetDate.slice(5, 7)) / 3) === quarter,
+        ),
+      ),
+    })),
+    assignees: await assignees(c, w),
+  };
+}
 export function createMilestoneStore(pool: pg.Pool, now = () => new Date()) {
   return {
     list(actor: string, w: string, year: number) {
@@ -50,23 +73,7 @@ export function createMilestoneStore(pool: pg.Pool, now = () => new Date()) {
         await requireWorkspace(c, w);
         const plan = await readPlan(c, w, year);
         if (!plan) throw new Error('NOT_FOUND');
-        const rows = await readMilestones(c, w, plan.id),
-          asOf = localDate(now(), plan.timeZone);
-        return {
-          milestones: rows.map((m) => ({ ...m, overdue: isOverdue(m, asOf) })),
-          asOf,
-          progress: milestoneProgress(rows),
-          quarters: [1, 2, 3, 4].map((quarter) => ({
-            quarter,
-            ...milestoneProgress(
-              rows.filter(
-                (m) =>
-                  Math.ceil(Number(m.targetDate.slice(5, 7)) / 3) === quarter,
-              ),
-            ),
-          })),
-          assignees: await assignees(c, w),
-        };
+        return milestoneProjection(c, w, plan, now());
       });
     },
     save(

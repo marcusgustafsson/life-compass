@@ -1,3 +1,5 @@
+import { annualView } from '@kompass/contracts/annual';
+import { createAnnualViewStore } from '@kompass/database/annual-view';
 import { annualSummary } from '@kompass/contracts/annual';
 import {
   contributionInput,
@@ -52,6 +54,17 @@ export function registerAnnualRoutes(
     },
     async (req) =>
       store.summary(actor(req), workspaceParams.parse(req.params).id),
+  );
+  const view = createAnnualViewStore(pool);
+  app.get(
+    path + '/view',
+    {
+      schema: { params: json(yearParams), response: { 200: json(annualView) } },
+    },
+    async (req) => {
+      const p = yearParams.parse(req.params);
+      return view.read(actor(req), p.id, Number(p.year));
+    },
   );
   const reviews = createAnnualReviewStore(pool);
   app.get(

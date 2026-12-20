@@ -104,7 +104,7 @@ Status: completed and verified locally on `feat/engineering-foundation`; awaitin
 - [x] Verify two-account desktop/mobile journeys; outsiders, removed members, wrong/unverified recipients and expired/reused/revoked links are denied. Group membership never exposes personal workspaces.
 - [x] Update documentation and record actual results.
 
-Evidence: [implementation log](implementation-log.md), [design/acceptance](superpowers/specs/2026-12-20-accounts-groups-design.md), [ADR 0008](adr/0008-accounts-groups-and-invitations.md). Personal read-sharing and editable group content remain planned with their content modules. Invitation email delivery is intentionally excluded by user choice. [GitHub quality passed](https://github.com/marcusgustafsson/life-compass/actions/runs/50664936702) for initial implementation commit `a4c9b98` (108 tests plus build/static checks). A later concurrent-login regression brings the local suite to 109; see [latest PR checks](https://github.com/marcusgustafsson/life-compass/pull/1/checks).
+Evidence: [implementation log](implementation-log.md), [design/acceptance](superpowers/specs/2026-12-20-accounts-groups-design.md), [ADR 0008](adr/0008-accounts-groups-and-invitations.md). Phase 4 now implements selected personal read-sharing and editable group compasses; phase 5 adds shared annual planning. Invitation email delivery is intentionally excluded by user choice. [GitHub quality passed](https://github.com/marcusgustafsson/life-compass/actions/runs/50664936702) for initial implementation commit `a4c9b98` (108 tests plus build/static checks). A later concurrent-login regression brings the local suite to 109; see [latest PR checks](https://github.com/marcusgustafsson/life-compass/pull/1/checks).
 
 ### Epic 3.3: Authorization and dashboard
 
@@ -115,7 +115,7 @@ Status: completed and verified locally at the workspace/metadata boundary on `fe
 - [x] Verify API/direct-DB denials, pooled identity reset, ownership changes, removal, delayed responses, keyboard selection, history and signed-out direct links.
 - [x] Update documentation and record actual results.
 
-Boundary: existing workspace/ownership/member foreign keys are verified. Phase 4 now implements and verifies compass/assessment/copy authorization and composite references. Later modules must add and verify their own workspace/resource boundaries. This overview shows real workspace metadata only; it is not a content-sharing or planning dashboard yet. See [design](superpowers/specs/2026-12-20-workspace-overview-design.md), [implementation evidence](implementation-log.md) and [PR checks](https://github.com/marcusgustafsson/life-compass/pull/1/checks).
+Boundary: existing workspace/ownership/member foreign keys are verified. Phase 4 now implements and verifies compass/assessment/copy authorization and composite references. Later modules must add and verify their own workspace/resource boundaries. The workspace projection remains metadata-only; phase 5 adds a separately authorized annual-summary projection with actual plan links, milestone counts and latest review metadata. See [design](superpowers/specs/2026-12-20-workspace-overview-design.md), [implementation evidence](implementation-log.md) and [PR checks](https://github.com/marcusgustafsson/life-compass/pull/1/checks).
 
 ## Phase 4 — Core life planning
 
@@ -156,7 +156,7 @@ Dependencies: 3, 4. Exit criteria: Independent annual planning and recorded revi
 
 ### Epic 5.1: Plan and foundational goals
 
-Status: implemented locally on `feat/engineering-foundation`; final review and CI verification in progress.
+Status: completed and independently reviewed/verified locally on `feat/engineering-foundation`; GitHub delivery checks are linked below.
 
 - [x] Define acceptance and write/run failing behavior tests.
 - [x] Implement: Unique workspace/year, year selection, annual vision/theme/priorities, quarterly direction, qualitative/numeric/milestone goals.
@@ -165,7 +165,7 @@ Status: implemented locally on `feat/engineering-foundation`; final review and C
 
 ### Epic 5.2: Milestones and planning views
 
-Status: implemented locally on `feat/engineering-foundation`; final review and CI verification in progress.
+Status: completed and independently reviewed/verified locally on `feat/engineering-foundation`; GitHub delivery checks are linked below.
 
 - [x] Define acceptance and write/run failing behavior tests.
 - [x] Implement: Milestones, success definition, assignees/status/target dates, goal links, year wheel/timeline/month detail and guided planning.
@@ -174,7 +174,7 @@ Status: implemented locally on `feat/engineering-foundation`; final review and C
 
 ### Epic 5.3: Historical reviews
 
-Status: implemented locally on `feat/engineering-foundation`; final review and CI verification in progress.
+Status: completed and independently reviewed/verified locally on `feat/engineering-foundation`; GitHub delivery checks are linked below.
 
 - [x] Define acceptance and write/run failing behavior tests.
 - [x] Implement: Explicit periods, monthly/quarterly/annual capture, shared contributions, immutable schema-versioned snapshots, revisions/comparison.
@@ -183,7 +183,7 @@ Status: implemented locally on `feat/engineering-foundation`; final review and C
 
 ### Epic 5.4: Integrated annual journey
 
-Status: implemented locally on `feat/engineering-foundation`; final review and CI verification in progress.
+Status: completed and independently reviewed/verified locally on `feat/engineering-foundation`; GitHub delivery checks are linked below.
 
 - [x] Define acceptance and write/run failing behavior tests.
 - [x] Implement: Dashboard links/progress and end-to-end two-adult planning/review flow.
@@ -350,4 +350,6 @@ Minor deferred: retry demo uses Storybook Reload story for reset; its check-agai
 
 2026-12-20: phases 4.1–4.3 passed local review and 164 tests (26 unit/API/component/contract, 39 PostgreSQL, 4 infrastructure, 34 app browser, 61 catalog). See the [execution record](implementation-log.md) for scope and deferred minor follow-ups.
 
-Current task: final review and delivery of phase 5, followed by phase 6.1 everyday planning.
+Next task: phase 6.1 goal history, projects and everyday planning.
+
+2026-12-20: phase 5 local verification passes 209 tests (33 unit/API/component/contract, 49 PostgreSQL, 4 infrastructure, 62 app browser, 61 catalog), including independent-review regressions. Locked installation, typecheck, lint, formatting, application/catalog builds and credential-free synth passed. Additive migrations 0006–0008 are applied locally; hosted release gates remain open. See [PR checks](https://github.com/marcusgustafsson/life-compass/pull/1/checks) for GitHub delivery status.

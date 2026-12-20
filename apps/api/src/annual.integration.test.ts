@@ -738,3 +738,25 @@ it('preserves plans, goals and milestones when upgrading through the annual migr
   ).toBe('2036-02-29');
   expect((await get('alex', p + '/reviews')).json().reviews).toEqual([]);
 });
+it('returns one authorized annual view whose plan version, goal state, milestones and contributions match', async () => {
+  const p = root('alex') + '/plans/2037';
+  await post('alex', p, plan('Samlat läge'));
+  await post('alex', p + '/milestones', {
+    ...milestone('2037-01-03'),
+    status: 'completed',
+  });
+  await post('alex', p + '/contributions', {
+    periodType: 'annual',
+    periodIndex: 1,
+    body: 'Aktuell reflektion',
+    expectedVersion: 0,
+  });
+  const view = await get('alex', p + '/view');
+  expect(view.statusCode).toBe(200);
+  expect(view.json().plan.version).toBe(3);
+  expect(view.json().milestoneData.progress.completed).toBe(1);
+  expect(view.json().reviewData.contributions[0].body).toBe(
+    'Aktuell reflektion',
+  );
+  expect((await get('bea', p + '/view')).statusCode).toBe(404);
+});

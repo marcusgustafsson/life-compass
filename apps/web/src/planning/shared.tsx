@@ -146,3 +146,16 @@ export function SaveForm({
     </form>
   );
 }
+
+// A completion belongs to the editor instance that submitted it. Reopening
+// even the same record creates a new instance whose draft must survive.
+export function useEditor<T>() {
+  const [entry, setEntry] = useState<{ value: T }>();
+  return {
+    value: entry?.value,
+    open: (value: T | undefined) =>
+      setEntry(value === undefined ? undefined : { value }),
+    finish: () =>
+      setEntry((current) => (current === entry ? undefined : current)),
+  };
+}

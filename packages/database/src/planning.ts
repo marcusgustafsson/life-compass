@@ -16,18 +16,21 @@ export async function requireWorkspace(c: pg.PoolClient, id: string) {
   )
     throw new Error('NOT_FOUND');
 }
+export async function readCompassItems(c: pg.PoolClient, workspace: string) {
+  return (
+    await c.query(
+      `SELECT ${itemColumns} FROM kompass.compass_items WHERE workspace_id=$1 ORDER BY kind,title,id`,
+      [workspace],
+    )
+  ).rows;
+}
 export function createPlanningStore(pool: pg.Pool) {
   return {
     readCompass(actor: string, workspace: string) {
       return withActor(pool, actor, async (c) => {
         await requireWorkspace(c, workspace);
         return {
-          items: (
-            await c.query(
-              `SELECT ${itemColumns} FROM kompass.compass_items WHERE workspace_id=$1 ORDER BY kind,title,id`,
-              [workspace],
-            )
-          ).rows,
+          items: await readCompassItems(c, workspace),
         };
       });
     },

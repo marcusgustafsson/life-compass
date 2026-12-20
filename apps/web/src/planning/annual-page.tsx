@@ -5,20 +5,25 @@ import { useParams, useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { Button, Field } from '@kompass/design-system';
 import {
-  annualRead,
+  annualView,
   annualPlan,
-  goalsSchema,
   goalSchema,
   year as yearSchema,
   type AnnualPlan,
   type Goal,
 } from '@kompass/contracts/annual';
-import { compassSchema } from '@kompass/contracts/planning';
 import type { Session } from '@kompass/contracts/accounts';
 import { api } from '../account/api';
 import { Loading } from '../account/shared';
-import { Revalidation } from '../account/revalidation';
-import { WorkspaceFrame, ReadError, SaveForm, styles } from './shared';
+import { Revalidation, accessDenied } from '../account/revalidation';
+import { accessChanged } from '../account/privacy';
+import {
+  WorkspaceFrame,
+  ReadError,
+  SaveForm,
+  styles,
+  useEditor,
+} from './shared';
 import { PlanForm, GoalForm } from './annual-forms';
 import { a, mi } from './annual-messages';
 export function AnnualPage({ session }: { session: Session }) {
@@ -54,24 +59,30 @@ function Annual({
     endpoint = root + '/plans/' + year;
   const query = useQuery({
     queryKey: ['annual', session.user!.id, id, year],
-    queryFn: async ({ signal }) => {
-      const [annual, goals, compass] = await Promise.all([
-        api(endpoint, annualRead, undefined, signal),
-        api(root + '/goals', goalsSchema, undefined, signal),
-        api(root + '/compass', compassSchema, undefined, signal),
-      ]);
-      return { ...annual, allGoals: goals.goals, areas: compass.items };
-    },
+    queryFn: ({ signal }) =>
+      api(endpoint + '/view', annualView, undefined, signal),
     retry: false,
     networkMode: 'always',
     refetchOnReconnect: 'always',
   });
-  const [planEditor, setPlanEditor] = useState<AnnualPlan | null>(),
-    [goalEditor, setGoalEditor] = useState<Goal | null>(),
-    [showArchived, setShowArchived] = useState(false);
+  const {
+    value: planEditor,
+    open: setPlanEditor,
+    finish: finishPlan,
+  } = useEditor<AnnualPlan | null>();
+  const {
+    value: goalEditor,
+    open: setGoalEditor,
+    finish: finishGoal,
+  } = useEditor<Goal | null>();
+  const [showArchived, setShowArchived] = useState(false);
   const refresh = async () => {
     const result = await query.refetch();
-    if (result.error) throw result.error;
+    if (result.error) {
+      if (accessDenied(result.error))
+        window.dispatchEvent(new Event(accessChanged));
+      throw result.error;
+    }
     return result.data!;
   };
   const post = (body: object) => ({
@@ -134,7 +145,7 @@ function Annual({
                   : input,
               ),
             );
-            setPlanEditor(undefined);
+            finishPlan();
             await refresh();
           }}
         />
@@ -203,7 +214,7 @@ function Annual({
                     : input,
                 ),
               );
-              setGoalEditor(undefined);
+              finishGoal();
               await refresh();
             }}
           />
@@ -313,14 +324,16 @@ function Annual({
           goals={allGoals}
           areas={areas}
           session={session}
-          changed={refresh}
+          data={query.data.milestoneData!}
+          refreshView={refresh}
         />
       )}
       {plan && (
         <Reviews
           plan={plan}
           session={session}
-          latestPlan={async () => (await refresh()).plan!}
+          data={query.data.reviewData}
+          refreshView={refresh}
         />
       )}
     </Revalidation>
