@@ -2,7 +2,10 @@
   "name": "@kompass/contracts",
   "private": true,
   "type": "module",
-  "exports": "./src/readiness.ts",
+  "exports": {
+    ".": "./src/readiness.ts",
+    "./accounts": "./src/accounts.ts"
+  },
   "scripts": {
     "test": "vitest run --root ../.. packages/contracts/src"
   },

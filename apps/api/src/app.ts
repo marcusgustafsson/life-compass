@@ -1,15 +1,29 @@
 import Fastify from 'fastify';
 import swagger from '@fastify/swagger';
 import { readinessJsonSchema } from '@kompass/contracts';
+import { accountRoutes, type AccountsOptions } from './identity/routes';
 export type DatabaseProbe = () => Promise<void>;
-export function buildApp({ probe }: { probe: DatabaseProbe }) {
-  const app = Fastify({ logger: false });
+export function buildApp({
+  probe,
+  accounts,
+}: {
+  probe: DatabaseProbe;
+  accounts?: AccountsOptions;
+}) {
+  const app = Fastify({
+    logger: false,
+    trustProxy: accounts?.config.origin.startsWith('https:')
+      ? 'loopback'
+      : false,
+  });
   app.register(swagger, {
     openapi: { info: { title: 'Kompass API', version: '0.1.0' } },
   });
   app.addHook('onRequest', async (_req, reply) => {
     reply.header('Cache-Control', 'no-store');
+    reply.header('Referrer-Policy', 'no-referrer');
   });
+  if (accounts) app.register(accountRoutes, accounts);
   app.after(() => {
     app.get('/openapi.json', async () => app.swagger());
     app.get('/health/live', async () => ({ status: 'alive' }));

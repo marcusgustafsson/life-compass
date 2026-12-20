@@ -1,9 +1,14 @@
 import { buildApp } from './app';
 import { createDatabase } from '@kompass/database';
+import { authConfig } from './identity/config';
+const config = authConfig(process.env);
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error('DATABASE_URL is required');
 const database = createDatabase(url);
-const app = buildApp({ probe: database.probe });
+const app = buildApp({
+  probe: database.probe,
+  accounts: { pool: database.pool, config },
+});
 app.addHook('onClose', () => database.close());
 for (const signal of ['SIGINT', 'SIGTERM'])
   process.once(signal, () => {
