@@ -4,6 +4,7 @@ export const m = {
   personal: 'Mitt liv',
   selector: 'Visa arbetsyta',
   selectorHint: 'Välj en personlig eller gemensam arbetsyta.',
+  loadingChoices: 'Hämtar arbetsytor…',
   combinedLead:
     'Ditt eget utrymme och grupperna du valt att vara del av. Varje arbetsyta är fristående.',
   personalLead:

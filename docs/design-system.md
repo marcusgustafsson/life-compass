@@ -30,7 +30,7 @@ PWA installability and offline behavior are separate. Cache static assets only i
 
 `@kompass/design-system` exports Button (native props, disabled behavior and ref preserved) and StatusMessage (polite live status with a decorative state indicator). Domain fetching remains in the web feature; the design-system package contains no business logic. Storybook documents these components in epic 2.2.
 
-The web Shell uses a desktop sidebar, a mobile disclosure navigation below 760px, a keyboard skip link and a preview-context header. Start and Anslutning point to real page sections. Escape closes mobile navigation and returns focus; choosing a destination closes it and focuses content. There is no workspace selector until identity and authorization exist. The menu is an ordinary disclosure, not a modal or ARIA menu widget.
+The web Shell uses a desktop sidebar, a mobile disclosure navigation below 760px, a keyboard skip link and a preview-context header. Start and Anslutning point to real page sections. Escape closes mobile navigation and returns focus; choosing a destination closes it and focuses content. The authenticated Översikt destination now includes a native workspace selector backed by current authorization. The menu is an ordinary disclosure, not a modal or ARIA menu widget.
 
 Verification includes actual built-browser keyboard navigation, 320px layout, light/dark axe WCAG A/AA scans and screenshots. This is not a full manual screen-reader audit. No animation is introduced; reduced-motion mode remains usable.
 
@@ -52,4 +52,10 @@ Reference: [Storybook React/Vite](https://storybook.js.org/docs/get-started/fram
 
 ## Account/group form fields
 
-Field wraps a native input with a visible label, unique generated ID, associated hint/error descriptions and focus styling. It is used in account onboarding and group invitations. Default/error Storybook examples are tested in light/dark desktop/mobile; form owners decide when to show validation errors. The catalog now has ten examples, 40 viewport/theme checks and four Docs checks.
+Field wraps a native input with a visible label, unique generated ID, associated hint/error descriptions and focus styling. It is used in account onboarding and group invitations. Default/error Storybook examples are tested in light/dark desktop/mobile; form owners decide when to show validation errors. Field examples retain their existing standalone coverage.
+
+## Workspace selection
+
+Select wraps the native select with a visible label, unique generated ID, hint association and token-based focus. It preserves native props, disabled behavior and keyboard interaction; the feature owns authorization, selection and loading. Default/disabled examples and inline Docs associations are verified. The catalog now has twelve examples, 48 viewport/theme checks and five Docs checks (53 total).
+
+The overview uses separate personal/group cards with real membership metadata, responsive single/two-column layout and source labels. Within-overview selection preserves control focus, while ordinary destination navigation still focuses main content. Real browser tests cover native keyboard type-ahead, history, both themes, 320px layout and axe. Desktop light and mobile dark screenshots were inspected; automated checks remain distinct from a manual assistive-technology audit.

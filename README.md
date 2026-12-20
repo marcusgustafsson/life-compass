@@ -2,7 +2,7 @@
 
 A personal and group life OS for family and friends connecting values, annual direction, everyday choices and reflection.
 
-**Status: accounts and groups implemented and verified locally.** Create fictional test accounts, create groups and accept email-bound invitation links. Cognito registration/login is implemented as an adapter but has not been configured or verified in AWS. Personal planning and content sharing remain future work. Source is public; application data is authorization-controlled.
+**Status: accounts, groups and workspace overview implemented and verified locally.** Create fictional test accounts, create groups and accept email-bound invitation links. Cognito registration/login is implemented as an adapter but has not been configured or verified in AWS. Personal planning and content sharing remain future work. Source is public; application data is authorization-controlled.
 
 ## Start here
 
@@ -14,7 +14,7 @@ A personal and group life OS for family and friends connecting values, annual di
 - [Security](docs/security.md) · [Testing](docs/testing-strategy.md)
 - [Design system](docs/design-system.md)
 - [AWS and GitHub deployment](docs/deployment.md)
-- [Latest implementation slice](docs/superpowers/plans/2026-12-20-accounts-groups.md)
+- [Latest implementation slice](docs/superpowers/plans/2026-12-20-workspace-overview.md)
 - [Agent instructions](AGENTS.md)
 
 ## Development
@@ -33,7 +33,7 @@ Open http://localhost:5173. Vite proxies `/health`, `/api` and `/auth` to the AP
 
 Readiness checks the committed migration journal through the restricted runtime role. Liveness remains healthy during a database outage. Dependency failures return only a generic status; no connection details reach the browser. The browser has a five-second request deadline, and the API bounds its readiness response to two seconds.
 
-Public technical endpoints: `/health/live`, `/health/ready`, `/openapi.json`. Account/group routes are documented in OpenAPI. Open `/account` to use fictional `.test` accounts; `/groups` lists your groups. Create an invitation for a second fictional address, then open its link in a separate browser profile/private window. The recipient signs in with that address and explicitly accepts. No email is sent.
+Public technical endpoints: `/health/live`, `/health/ready`, `/openapi.json`. Account/group routes are documented in OpenAPI. Open `/account` to use fictional `.test` accounts; `/groups` lists your groups; `/overview` lets you switch between Mitt liv, a group and Samlad översikt. The overview shows authorized workspace metadata, not planning content yet. Create an invitation for a second fictional address, then open its link in a separate browser profile/private window. The recipient signs in with that address and explicitly accepts. No email is sent.
 
 ```sh
 pnpm test
@@ -88,6 +88,6 @@ pnpm build:storybook
 pnpm test:storybook
 ```
 
-Storybook 11.0.7 uses the same Button, StatusMessage, Field and theme CSS as the application. Ten examples document native keyboard activation, disabled/pending actions, loading/ready/error status, empty content local retry composition, and labeled fields with hints/errors. Docs pages include prop tables and usage/focus guidance. Swedish examples are fictional and require no API, database or AWS credentials. Use the operating system/browser color-scheme preference to inspect light and dark themes; the background tool is disabled so it cannot hide the actual theme.
+Storybook 11.0.7 uses the same Button, StatusMessage, Field, Select and theme CSS as the application. Twelve examples document native keyboard activation, disabled/pending actions, loading/ready/error status, empty content local retry composition, labeled fields with hints/errors, and native workspace selection. Docs pages include prop tables and usage/focus guidance. Swedish examples are fictional and require no API, database or AWS credentials. Use the operating system/browser color-scheme preference to inspect light and dark themes; the background tool is disabled so it cannot hide the actual theme.
 
-The static artifact is `storybook-static/`, separate from `apps/web/dist`. `pnpm test:storybook` requires that build and Chromium; it starts a temporary local server on port 6006 and runs 40 example checks (desktop/320px × light/dark) plus four Docs checks. CI runs both build and tests. The Accessibility panel supports interactive inspection; CI explicitly runs axe against the built examples. Screenshots are inspection artifacts, not visual-regression baselines. No Storybook hosting/publishing is configured.
+The static artifact is `storybook-static/`, separate from `apps/web/dist`. `pnpm test:storybook` requires that build and Chromium; it starts a temporary local server on port 6006 and runs 48 example checks (desktop/320px × light/dark) plus five Docs checks. CI runs both build and tests. The Accessibility panel supports interactive inspection; CI explicitly runs axe against the built examples. Screenshots are inspection artifacts, not visual-regression baselines. No Storybook hosting/publishing is configured.

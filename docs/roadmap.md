@@ -108,12 +108,14 @@ Evidence: [implementation log](implementation-log.md), [design/acceptance](super
 
 ### Epic 3.3: Authorization and dashboard
 
-Status: planned. Account/group RLS and transaction-local identity are already verified in 3.1–3.2; content authorization, workspace switching and dashboard projections are still required.
+Status: completed and verified locally at the workspace/metadata boundary on `feat/engineering-foundation`; awaiting merge via PR #1.
 
-- [ ] Define acceptance and write/run failing behavior tests.
-- [ ] Implement: Restricted-role RLS, composite FKs, workspace switch and authorized dashboard projection.
-- [ ] Verify: API and direct DB negative tests pass; pooled context and late cache responses cannot leak content.
-- [ ] Update documentation and record actual results.
+- [x] Define acceptance and write/run failing behavior tests.
+- [x] Implement authenticated personal/group/combined projection with restricted-role RLS, transaction-local actor and URL-backed workspace selection.
+- [x] Verify API/direct-DB denials, pooled identity reset, ownership changes, removal, delayed responses, keyboard selection, history and signed-out direct links.
+- [x] Update documentation and record actual results.
+
+Boundary: existing workspace/ownership/member foreign keys are verified. Content-specific authorization and composite workspace/resource foreign keys must be added and verified when phase 4+ introduces those tables. This overview shows real workspace metadata only; it is not a content-sharing or planning dashboard yet. See [design](superpowers/specs/2026-12-20-workspace-overview-design.md), [implementation evidence](implementation-log.md) and [PR checks](https://github.com/marcusgustafsson/life-compass/pull/1/checks).
 
 ## Phase 4 — Core life planning
 
@@ -340,4 +342,6 @@ Implementation commits `a7def4c` and `8ec0f8b`; [PR #1](https://github.com/marcu
 
 Minor deferred: retry demo uses Storybook Reload story for reset; its check-again action has no visible state change once ready. No application authentication/private-workspace behavior, complete manual accessibility audit or cloud/catalog hosting is claimed. Repository branch protection remains a settings task before merging/release; required check name is `quality`.
 
-Next task: phase 3.1 account and onboarding.
+2026-12-20: phase 3.3 adds the authorized workspace overview, native selector and review regressions. The local suite now has 131 tests (25 unit/API/component/contract, 29 PostgreSQL, 4 infrastructure, 20 app browser and 53 catalog). See the [execution record](implementation-log.md) for precise boundaries and the one deferred selector-label edge case.
+
+Next task: phase 4.1 Life Compass, including content-specific workspace authorization.

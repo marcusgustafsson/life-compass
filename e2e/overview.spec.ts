@@ -66,7 +66,13 @@ test('switches personal, group and combined contexts with keyboard, history and 
   await expect(select).toHaveValue(user.personalWorkspaceId);
   await page.goForward();
   await expect(select).toHaveValue(group.id);
-  await select.selectOption('all');
+  await expect(select).toHaveAttribute('aria-busy', 'false');
+  await select.focus();
+  await page.keyboard.press('s');
+  await expect(
+    page.getByRole('heading', { name: 'Samlad översikt', level: 1 }),
+  ).toBeVisible();
+  await expect(select).toBeFocused();
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme });
     await expect(page.getByRole('article')).toHaveCount(3);
@@ -201,4 +207,98 @@ test('preserves a signed-out overview deep link and offers retry after a project
   await expect(
     page.getByRole('heading', { name: 'Mitt liv', level: 1 }),
   ).toBeVisible();
+});
+
+test('does not present a cached workspace as authorized while offline', async ({
+  page,
+  context,
+  system,
+}) => {
+  const user = await login(page, system.url, 'alex@example.test');
+  await command(page, system.url, '/api/groups', { name: 'Offlinegruppen' });
+  const data = (
+    await (await page.request.get(system.url + '/api/overview')).json()
+  ).workspaces as { id: string; kind: string }[];
+  const group = data.find((w) => w.kind === 'group')!;
+  await page.goto(system.url + '/overview/' + group.id);
+  await expect(
+    page.getByRole('heading', { name: 'Offlinegruppen', level: 1 }),
+  ).toBeVisible();
+  const select = page.getByRole('combobox', { name: 'Visa arbetsyta' });
+  await select.selectOption(user.personalWorkspaceId);
+  await expect(
+    page.getByRole('heading', { name: 'Mitt liv', level: 1 }),
+  ).toBeVisible();
+  await context.setOffline(true);
+  try {
+    await select.selectOption(group.id);
+    await expect(page.getByRole('alert')).toContainText('Det gick inte');
+    await expect(page.getByRole('article')).toHaveCount(0);
+    await expect(page.getByRole('combobox')).toHaveCount(0);
+    await expect(
+      page.getByRole('button', { name: 'Försök igen' }),
+    ).toBeVisible();
+  } finally {
+    await context.setOffline(false);
+  }
+  // The session boundary automatically revalidates when the browser reconnects.
+  await expect(
+    page.getByRole('heading', { name: 'Offlinegruppen', level: 1 }),
+  ).toBeVisible();
+});
+test('refreshes selector membership when switching between specific workspaces', async ({
+  page,
+  browser,
+  system,
+}) => {
+  const other = await browser.newContext();
+  const owner = await other.newPage();
+  try {
+    const user = await login(page, system.url, 'alex@example.test');
+    await login(owner, system.url, 'bea@example.test');
+    const group = await command(owner, system.url, '/api/groups', {
+      name: 'Borttagen grupp',
+    });
+    const invitation = await command(
+      owner,
+      system.url,
+      `/api/groups/${group.id}/invitations`,
+      { email: 'alex@example.test' },
+    );
+    await command(
+      page,
+      system.url,
+      `/api/invitations/${new URL(invitation.url).pathname.split('/').pop()}/accept`,
+      {},
+    );
+    const detail = await (
+      await page.request.get(system.url + '/api/groups/' + group.id)
+    ).json();
+    await page.goto(system.url + '/overview/' + detail.workspaceId);
+    await expect(
+      page.getByRole('heading', { name: 'Borttagen grupp', level: 1 }),
+    ).toBeVisible();
+    await command(
+      owner,
+      system.url,
+      `/api/groups/${group.id}/members/${user.id}`,
+      {},
+      'DELETE',
+    );
+    const select = page.getByRole('combobox', { name: 'Visa arbetsyta' });
+    await select.focus();
+    await page.keyboard.press('m');
+    await expect(
+      page.getByRole('heading', { name: 'Mitt liv', level: 1 }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('option', { name: 'Borttagen grupp' }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByText('Borttagen grupp', { exact: false }),
+    ).toHaveCount(0);
+    await expect(select).toBeFocused();
+  } finally {
+    await other.close();
+  }
 });

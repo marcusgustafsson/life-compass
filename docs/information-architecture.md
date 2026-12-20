@@ -16,7 +16,7 @@
 
 Only show implemented destinations. Prefer contextual links over a sidebar full of future modules. Mobile uses a compact navigation menu with visible selected context.
 
-The planned workspace selector uses Mitt liv, a selected group name and Samlad översikt. Combined views label source workspaces; create/edit actions require one explicit destination. Persisting a remembered workspace is only a preference and never proof of access.
+The implemented `/overview` selector offers Mitt liv, each authorized group, and Samlad översikt. `/overview/:workspaceId` preserves context through history, refresh and sign-in. The combined view labels separate workspace cards with role/member count; selected views link to real account or membership management. Planning widgets and content editing remain future work; those mutations must always target one explicit workspace. URL selection is never proof of access.
 
 ## Journeys
 

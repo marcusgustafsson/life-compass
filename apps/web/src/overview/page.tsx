@@ -81,14 +81,17 @@ export function OverviewPage({ session }: { session: Session }) {
         signal,
       ),
     retry: false,
+    networkMode: 'always',
   });
-  const choices = useQuery({
-    queryKey: ['overview', actor, 'all'],
+  const choiceQuery = useQuery({
+    queryKey: ['overview', actor, 'choices', context],
     queryFn: ({ signal }) =>
       api('/api/overview', overviewSchema, undefined, signal),
     retry: false,
-    enabled: !selected.isError,
+    networkMode: 'always',
+    enabled: context !== 'all' && !selected.isError,
   });
+  const choices = context === 'all' ? selected : choiceQuery;
   useEffect(() => {
     if (selected.isError) {
       const otherContexts = {
@@ -124,10 +127,10 @@ export function OverviewPage({ session }: { session: Session }) {
       </div>
     );
   }
-  if (!choices.data || choices.isFetching) return <Loading />;
-  const available = choices.data.workspaces;
+  const choicesLoading = choices.isPending || choices.isFetching;
+  const available = !choicesLoading ? (choices.data?.workspaces ?? []) : [];
   const workspaces = selected.data?.workspaces ?? [];
-  const loading = selected.isPending || selected.isFetching;
+  const loading = choicesLoading || selected.isPending || selected.isFetching;
   const current = !loading ? workspaces[0] : undefined;
   const heading =
     context === 'all' ? m.combined : current ? title(current) : m.overview;
@@ -137,6 +140,7 @@ export function OverviewPage({ session }: { session: Session }) {
         label={m.selector}
         hint={m.selectorHint}
         value={context}
+        aria-busy={choicesLoading}
         onChange={(event) =>
           void navigate(
             event.target.value === 'all'
@@ -145,12 +149,18 @@ export function OverviewPage({ session }: { session: Session }) {
           )
         }
       >
-        <option value="all">{m.combined}</option>
-        {available.map((w) => (
-          <option key={w.id} value={w.id}>
-            {selectorLabel(w, available)}
-          </option>
-        ))}
+        {choicesLoading ? (
+          <option value={context}>{m.loadingChoices}</option>
+        ) : (
+          <>
+            <option value="all">{m.combined}</option>
+            {available.map((w) => (
+              <option key={w.id} value={w.id}>
+                {selectorLabel(w, available)}
+              </option>
+            ))}
+          </>
+        )}
       </Select>
       {loading ? (
         <Loading />

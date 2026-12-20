@@ -1,6 +1,6 @@
 # Architecture
 
-Status: readiness, design system, accounts/sessions and group membership are locally implemented and verified. Cognito hosting and planning content remain unverified/planned. See [ADR 0001](adr/0001-initial-architecture.md).
+Status: readiness, design system, accounts/sessions, group membership and workspace overview are locally implemented and verified. Cognito hosting and planning content remain unverified/planned. See [ADR 0001](adr/0001-initial-architecture.md).
 
 ## Boundaries
 
@@ -16,7 +16,9 @@ TanStack Query owns server state; local React state owns interaction state. Quer
 
 Use transaction boundaries for multi-row changes, invitation acceptance, milestone updates and review capture. Use optimistic version checks for concurrent editing; return a conflict with reload/reapply options. Goal updates and dashboard invalidation occur after successful commits.
 
-A combined dashboard performs authorized server-side aggregation across selected memberships. Each returned resource retains its workspace ID. It cannot be used as a mutation destination.
+The implemented overview performs a single-statement projection across the actor's personal workspace and current memberships. Both GET endpoints (`/api/overview`, `/api/overview/:id`) run inside the session boundary and `withActor` transaction using the restricted runtime role. Explicit ownership/membership predicates complement RLS; returned summaries include workspace ID, kind, name, role, group ID and current member count, without member identities or personal content. A selected missing/inaccessible workspace returns 404. The combined projection is read-only and cannot be a mutation destination.
+
+`/overview` is combined; `/overview/:id` preserves selected context through history, refresh and sign-in. Query keys include actor/context and consume cancellation signals. Every context switch revalidates choices. Pending revalidation hides old cards and options while retaining native selector focus. Overview queries attempt network reads even when the browser reports offline, so failed authorization checks show a recoverable error instead of paused cached success. A denied selection hides all private labels and evicts other overview contexts before recovery. Existing session/cross-tab identity boundaries cancel requests and clear caches. No authorization data is persisted to browser storage. Content tables and composite workspace/resource references remain obligations of future content modules.
 
 ## Authentication
 
