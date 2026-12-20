@@ -45,13 +45,13 @@ Evidence and review findings: [implementation log](implementation-log.md). No au
 
 ### Epic 1.2: CI and infrastructure test harness
 
-Status: implemented and locally verified; final GitHub CI pending.
+Status: completed and verified on branch `feat/engineering-foundation`; awaiting merge via PR #1.
 
 - [x] Define acceptance and write/run failing behavior tests.
 - [x] Implement dev/prod frontend CDK definitions, resource assertions and credential-free synthesis; add both to the quality workflow.
 - [x] Verify upgrade preservation, rollback/retry, concurrent runners, applied-history integrity and ordered versions using temporary PostgreSQL fixtures.
 - [x] Document required `quality` check, local commands and deployment limits.
-- [ ] Verify actual GitHub CI for this change before completing the epic.
+- [x] Verify actual GitHub CI: [quality passed](https://github.com/marcusgustafsson/life-compass/actions/runs/50653651190) on implementation commit `17c7777`.
 
 Evidence: [1.2 execution plan/log](plans/2026-12-20-ci-infrastructure.md), [ADR 0005](adr/0005-local-infrastructure-and-migration-verification.md). This completes the local engineering foundation, not cloud deployment or operational readiness. Branch protection still needs repository settings; no AWS credentials or deploy permissions are added to CI.
 
@@ -327,8 +327,8 @@ Status: planned.
 
 ## Current verification record
 
-2026-12-20: phase 1.1 passed local and GitHub CI verification: 14 API/component/contract tests, 3 real PostgreSQL integration tests, 2 built desktop/mobile browser tests, frozen dependency installation, typecheck, lint, formatting and production build. Fresh database initialization, migration replay and restricted runtime permissions verified. Keyboard/focus and 320px layout tested; screenshots reviewed. See [execution evidence](implementation-log.md).
+2026-12-20: phases 1.1–1.2 passed local and [GitHub CI](https://github.com/marcusgustafsson/life-compass/actions/runs/50653651190) verification: 14 API/component/contract tests, 10 real PostgreSQL integration tests, 4 CDK assertion tests and 2 built desktop/mobile browser tests. Frozen installation, typecheck, lint, formatting, build and credential-free CDK synthesis passed. Migration review regressions were proven red before fixes. See the [1.2 execution record](plans/2026-12-20-ci-infrastructure.md).
 
-Implementation commit `353084c`; [PR #1](https://github.com/marcusgustafsson/life-compass/pull/1). No application authentication/private-workspace behavior, complete screen-reader audit or cloud deployment is claimed.
+Implementation commit `17c7777`; [PR #1](https://github.com/marcusgustafsson/life-compass/pull/1). No application authentication/private-workspace behavior, complete screen-reader audit or cloud deployment is claimed. Repository branch protection remains a settings task before merging/release; required check name is `quality`.
 
-Next task after 1.2 CI verification: phase 2.1 design tokens and responsive application shell.
+Next task: phase 2.1 design tokens and responsive application shell.

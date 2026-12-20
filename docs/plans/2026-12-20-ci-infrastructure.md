@@ -4,9 +4,9 @@ Goal: complete epic 1.2 without provisioning AWS resources. Continue in the exis
 
 ## Acceptance and tasks
 
-- [ ] Infrastructure: write failing CDK assertions for private encrypted/versioned retained S3, HTTPS-only CloudFront with distribution-scoped read-only OAC, independent dev/prod stacks and invalid stage rejection. Implement only frontend hosting definitions; no API topology decision or deployment. Run test:infra and credential-free synth for eu-north-1.
-- [ ] Migrations: write failing real PostgreSQL upgrade tests using fictional test-only tables and migration folders. Preserve existing rows/constraints/permissions, reject altered applied history before writes, roll back failed upgrade and allow corrected retry, serialize concurrent migration runners. Keep actual application schema unchanged.
-- [ ] CI: add infrastructure assertions and offline synthesis to quality job; run all existing gates. Document required-check setup and approval boundary. Verify actual GitHub CI before completion.
+- [x] Infrastructure: write failing CDK assertions for private encrypted/versioned retained S3, HTTPS-only CloudFront with distribution-scoped read-only OAC, independent dev/prod stacks and invalid stage rejection. Implement only frontend hosting definitions; no API topology decision or deployment. Run test:infra and credential-free synth for eu-north-1.
+- [x] Migrations: write failing real PostgreSQL upgrade tests using fictional test-only tables and migration folders. Preserve existing rows/constraints/permissions, reject altered applied history before writes, roll back failed upgrade and allow corrected retry, serialize concurrent migration runners. Keep actual application schema unchanged.
+- [x] CI: add infrastructure assertions and offline synthesis to quality job; run all existing gates. Document required-check setup and approval boundary. Verify actual GitHub CI before completion.
 
 ## Review focus
 
@@ -24,3 +24,5 @@ Ruling: isolate the CDK optional-property typing incompatibility in infrastructu
 Independent review: no critical infrastructure findings. Migration review found skipped out-of-order versions and validation of a pre-lock file snapshot. Regression tests reproduced both version cases and changed-file-after-lock-wait behavior before fixes. Runner now snapshots after locking, validates ordered versions/history, and executes the same private snapshot. README's stale CDK status corrected as part of required documentation reconciliation.
 
 Ruling: reviewer did not assess live AWS behavior or backup restoration — these remain deployment prerequisites, not claims of this local harness. Remote CI is verified separately before completion.
+
+Final verification: 30 tests passed (14 API/component/contract, 10 database, 4 infrastructure, 2 browser). Typecheck, lint, formatting, build and no-credential/no-lookup synthesis passed. Actual [GitHub quality run](https://github.com/marcusgustafsson/life-compass/actions/runs/50653651190) passed on `17c7777`. No deferred findings from this review; existing 1.1 minor follow-ups remain recorded separately. No AWS resources provisioned.
