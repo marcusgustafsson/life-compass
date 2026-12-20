@@ -44,7 +44,7 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   await db.end();
-  await admin.query(`DROP DATABASE "${name}" WITH (FORCE)`);
+  await admin.query(`DROP DATABASE "${name}"`);
   await rm(directory, { recursive: true, force: true });
 });
 afterAll(() => admin.end());

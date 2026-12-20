@@ -26,7 +26,7 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   await database.close();
-  await admin.query(`DROP DATABASE "${name}" WITH (FORCE)`);
+  await admin.query(`DROP DATABASE "${name}"`);
 });
 import { afterAll } from 'vitest';
 afterAll(() => admin.end());

@@ -100,7 +100,7 @@ export const test = base.extend<{
         await exited;
       }
       await control.end();
-      await admin.query(`DROP DATABASE "${name}" WITH (FORCE)`);
+      await admin.query(`DROP DATABASE "${name}"`);
       await admin.end();
     }
   },
