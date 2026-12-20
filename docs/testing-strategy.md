@@ -6,37 +6,37 @@ Before implementation, define acceptance, write the relevant behavior test, exec
 
 ## Layers
 
-| Layer | Tool | Purpose |
-| --- | --- | --- |
-| Unit | Vitest | Goal metrics, milestones, statuses, periods and validation |
-| Component | React Testing Library + Vitest | User interaction, accessibility, loading, empty and error states |
-| Integration | Vitest + Fastify inject + isolated PostgreSQL | Migrations, transactions, authorization and RLS using restricted role |
-| Contract | Zod/OpenAPI validation | Requests/responses, frontend compatibility and non-leaking response fields |
-| E2E | Playwright | Real browser/API/database core journeys, two users and multiple workspaces |
-| Design system | Storybook | Interaction, accessibility and selected visual regression baselines |
-| Infrastructure | AWS CDK assertions | IAM trust, private storage/networking, encryption and deployment boundaries |
+| Layer          | Tool                                          | Purpose                                                                     |
+| -------------- | --------------------------------------------- | --------------------------------------------------------------------------- |
+| Unit           | Vitest                                        | Goal metrics, milestones, statuses, periods and validation                  |
+| Component      | React Testing Library + Vitest                | User interaction, accessibility, loading, empty and error states            |
+| Integration    | Vitest + Fastify inject + isolated PostgreSQL | Migrations, transactions, authorization and RLS using restricted role       |
+| Contract       | Zod/OpenAPI validation                        | Requests/responses, frontend compatibility and non-leaking response fields  |
+| E2E            | Playwright                                    | Real browser/API/database core journeys, two users and multiple workspaces  |
+| Design system  | Storybook                                     | Interaction, accessibility and selected visual regression baselines         |
+| Infrastructure | AWS CDK assertions                            | IAM trust, private storage/networking, encryption and deployment boundaries |
 
 Prefer Testcontainers or isolated Docker Compose PostgreSQL per run. Deterministic fictional fixtures only. No production DB credentials. Control time explicitly in unit tests; do not freeze browser dates without accounting for time zones.
 
 ## Regression ownership
 
-| Scenario | Owning phase |
-| --- | --- |
-| User A denied B's personal reads/writes; household owners also denied | 3 |
-| Shared members allowed, unrelated/revoked members denied | 3 |
-| Workspace/user switch, late responses and cache cleanup | 3 |
-| Pool reuse/rollback cannot retain another actor's RLS context | 3 |
-| Personal/shared and year-specific plans remain independent | 5 |
-| Goal updates refresh dashboard; concurrent edit conflicts handled | 5–6 |
-| Milestone completion updates correct annual/quarterly counts | 5 |
-| Recorded review immutable after goal/milestone changes | 5 |
-| Q1 review recorded in April with explicit period | 5 |
-| Private calendar details excluded from shared availability | 6, 9 |
-| Recurrence at DST gaps/overlaps and zone changes | 6 |
-| Retry jobs without duplicate notifications/data | first worker, 6/9 |
-| External token/consent revocation blocks sync and disclosure | 9 |
-| Migration upgrade preserves existing records | every schema change |
-| Account export/deletion and recovery restore | before hosted beta |
+| Scenario                                                              | Owning phase        |
+| --------------------------------------------------------------------- | ------------------- |
+| User A denied B's personal reads/writes; household owners also denied | 3                   |
+| Shared members allowed, unrelated/revoked members denied              | 3                   |
+| Workspace/user switch, late responses and cache cleanup               | 3                   |
+| Pool reuse/rollback cannot retain another actor's RLS context         | 3                   |
+| Personal/shared and year-specific plans remain independent            | 5                   |
+| Goal updates refresh dashboard; concurrent edit conflicts handled     | 5–6                 |
+| Milestone completion updates correct annual/quarterly counts          | 5                   |
+| Recorded review immutable after goal/milestone changes                | 5                   |
+| Q1 review recorded in April with explicit period                      | 5                   |
+| Private calendar details excluded from shared availability            | 6, 9                |
+| Recurrence at DST gaps/overlaps and zone changes                      | 6                   |
+| Retry jobs without duplicate notifications/data                       | first worker, 6/9   |
+| External token/consent revocation blocks sync and disclosure          | 9                   |
+| Migration upgrade preserves existing records                          | every schema change |
+| Account export/deletion and recovery restore                          | before hosted beta  |
 
 ## CI and release gates
 

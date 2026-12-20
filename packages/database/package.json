@@ -1,0 +1,14 @@
+{
+  "name": "@kompass/database",
+  "private": true,
+  "type": "module",
+  "exports": "./src/probe.ts",
+  "scripts": {
+    "test": "vitest run --root ../.. packages/database/src",
+    "test:integration": "vitest run --root ../.. --config vitest.integration.config.ts"
+  },
+  "dependencies": {
+    "drizzle-orm": "0.45.4",
+    "pg": "8.23.1"
+  }
+}

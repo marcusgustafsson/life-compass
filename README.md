@@ -2,7 +2,7 @@
 
 A personal and family life OS connecting values, annual direction, everyday choices and reflection.
 
-**Status: product and architecture foundation. No application is implemented yet.** The source repository is public; personal and household content will be private and authorization-controlled.
+**Status: first engineering slice implemented.** A Swedish responsive preview checks a real Fastify API and PostgreSQL migration state. No accounts or private planning data exist yet. Source is public; application data will remain authorization-controlled.
 
 ## Start here
 
@@ -19,12 +19,47 @@ A personal and family life OS connecting values, annual direction, everyday choi
 
 ## Development
 
-The planned stack is pnpm, TypeScript, React/Vite, Fastify and PostgreSQL. There are no install, dev or test scripts yet. Phase 1 will provide a pinned toolchain, Docker Compose, migrations and verified startup commands. Do not assume the tool versions installed on the author's machine are project requirements.
+Requires Node **26.3.0**, pnpm **12.28.0**, and Docker Compose. Dependencies and Actions are pinned. The local database credentials below are fictional, local-only and must never be used in AWS.
 
-The first checkpoint delivers a Swedish application status screen backed by a real API/database readiness check, with deterministic tests and CI. Identity and workspace authorization follow before any private content is stored.
+```sh
+pnpm install --frozen-lockfile
+cp .env.example .env
+docker compose up -d --wait
+pnpm db:migrate
+pnpm dev
+```
+
+Open http://localhost:5173. Vite proxies `/health` to the API at `127.0.0.1:3001`. PostgreSQL listens only on `127.0.0.1:55432`. If that port is occupied, set `KOMPASS_DB_PORT` and adjust database URLs. The API uses `kompass_app`; migrations use `kompass_owner`. Do not substitute the owner URL into the API configuration.
+
+Readiness checks the committed migration journal through the restricted runtime role. Liveness remains healthy during a database outage. Dependency failures return only a generic status; no connection details reach the browser. The browser has a five-second request deadline, and the API bounds its readiness response to two seconds.
+
+Public technical endpoints: `/health/live`, `/health/ready`, `/openapi.json`. No personal or household endpoints are implemented.
+
+```sh
+pnpm test
+TEST_DATABASE_URL=postgres://kompass_owner:local_owner_only@127.0.0.1:55432/postgres pnpm test:integration
+pnpm typecheck
+pnpm lint
+pnpm format:check
+pnpm build
+pnpm exec playwright install chromium
+TEST_DATABASE_URL=postgres://kompass_owner:local_owner_only@127.0.0.1:55432/postgres pnpm test:e2e
+```
+
+Integration and browser tests create randomly named databases on the **dedicated local test server** and remove only those databases on completion. Never set `TEST_DATABASE_URL` to a production server. E2E starts built API and frontend on temporary ports, tests desktop/mobile, and retains traces on failure. Browser tests include an actual database permission interruption and recovery. No AWS account is needed.
+
+`pnpm build` creates `apps/web/dist` and `apps/api/dist`. To run the built API, supply `DATABASE_URL` and run `node apps/api/dist/server.js`; do not serve the Vite preview server as production infrastructure. The runtime binds to loopback for local development; cloud binding/hosting is a future deployment task.
+
+Stop local services with Ctrl+C and `docker compose down`; the named volume preserves development data. Only use `docker compose down -v` when you deliberately want to delete that local database.
+
+## Quality and current limitations
+
+See [execution evidence](docs/implementation-log.md). GitHub Actions runs formatting, lint, typecheck, unit/component/contract tests, real PostgreSQL integration, build and Chromium E2E. Required check name: `quality`. Branch protection still needs repository configuration; a workflow alone does not enforce it.
+
+Authentication, workspace isolation/RLS, application features, Storybook, CDK and deployment are later tasks. This preview stores no private user data and is not production-ready. Automated keyboard/focus checks and visual inspection do not constitute a complete screen-reader/WCAG audit.
 
 ## Hosting
 
 Source: https://github.com/marcusgustafsson/life-compass
 
-Target: the owner's AWS account in Stockholm (`eu-north-1`). GitHub Actions will use OIDC. No AWS resources or deployment credentials have been created. See the deployment document for architecture options, illustrative costs and approval gates.
+Target: the owner's AWS account in Stockholm (`eu-north-1`). Future deployments use GitHub Actions OIDC. No AWS resources or trust roles have been created. See the [deployment assessment](docs/deployment.md) for costs and approval gates.

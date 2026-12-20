@@ -17,12 +17,12 @@ The repository is currently public, allowing a simpler GitHub environment approv
 
 ## Topology alternatives
 
-| Option | Benefits | Costs and compromises |
-| --- | --- | --- |
-| ECS Fargate + ALB + private RDS | Straightforward long-running Fastify process; preferred-stack match | Always-on compute, ALB and egress floor; NAT or endpoints add cost |
-| API Gateway HTTP API + Lambda + private RDS | Lower API idle cost; same use cases behind a Lambda adapter | Database remains always-on; cold starts, concurrency/connection limits and VPC egress need testing |
-| Lambda + Aurora Serverless | Potential elastic capacity | Availability, scaling floor, resume latency and pricing need regional verification; not assumed cheaper |
-| Single VM + PostgreSQL | Lower apparent service bill | Transfers patching, backup, failover and recovery work to the owner; not recommended for first production deployment |
+| Option                                      | Benefits                                                            | Costs and compromises                                                                                                |
+| ------------------------------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| ECS Fargate + ALB + private RDS             | Straightforward long-running Fastify process; preferred-stack match | Always-on compute, ALB and egress floor; NAT or endpoints add cost                                                   |
+| API Gateway HTTP API + Lambda + private RDS | Lower API idle cost; same use cases behind a Lambda adapter         | Database remains always-on; cold starts, concurrency/connection limits and VPC egress need testing                   |
+| Lambda + Aurora Serverless                  | Potential elastic capacity                                          | Availability, scaling floor, resume latency and pricing need regional verification; not assumed cheaper              |
+| Single VM + PostgreSQL                      | Lower apparent service bill                                         | Transfers patching, backup, failover and recovery work to the owner; not recommended for first production deployment |
 
 **Recommendation:** retain portable Fastify boundaries and provision nothing during local development. Evaluate Lambda + RDS first for a small household beta; retain Fargate as the simpler long-running alternative if adapter/connection/egress overhead erases savings. Hosting is proposed, not accepted as a measured result.
 
@@ -32,16 +32,16 @@ Both candidates use S3/CloudFront for static assets, Cognito, private S3 storage
 
 Planning assumptions: 730 hours, two active adults, 100,000 API requests/month, 512MB Lambda at 200ms average, or one 0.25 vCPU/0.5GB Fargate task; small Single-AZ PostgreSQL and 20GB storage. USD excluding tax, credits, free tiers, support and domain registration. The following rates are explicitly budgeting assumptions, not verified Stockholm SKU prices. Reprice with the AWS calculator for `eu-north-1` before approval.
 
-| Item | Assumed rate/input | Monthly allowance |
-| --- | --- | --- |
-| Fargate | 730 × (0.25 × $0.05/vCPU-h + 0.5 × $0.006/GB-h) | $11.32 |
-| ALB base + low capacity usage | 730 × $0.03/h + $1–5 | $22.90–26.90 |
-| NAT gateway (if used) | 730 × $0.05/h + processing | $36.50 + usage |
-| Private RDS compute | 730 × $0.025–0.045/h | $18.25–32.85 |
-| DB storage | 20GB × $0.12–0.15 | $2.40–3.00 |
-| Lambda compute and requests | 10,000 GB-s × $0.00002 + 0.1 × $0.20 | $0.22 |
-| HTTP API | 0.1 million × assumed $1.20/million | $0.12 |
-| Static hosting, logs, secrets, DNS, registry, backups and IPs | Small-use contingency; verify individually | $10–25 |
+| Item                                                          | Assumed rate/input                              | Monthly allowance |
+| ------------------------------------------------------------- | ----------------------------------------------- | ----------------- |
+| Fargate                                                       | 730 × (0.25 × $0.05/vCPU-h + 0.5 × $0.006/GB-h) | $11.32            |
+| ALB base + low capacity usage                                 | 730 × $0.03/h + $1–5                            | $22.90–26.90      |
+| NAT gateway (if used)                                         | 730 × $0.05/h + processing                      | $36.50 + usage    |
+| Private RDS compute                                           | 730 × $0.025–0.045/h                            | $18.25–32.85      |
+| DB storage                                                    | 20GB × $0.12–0.15                               | $2.40–3.00        |
+| Lambda compute and requests                                   | 10,000 GB-s × $0.00002 + 0.1 × $0.20            | $0.22             |
+| HTTP API                                                      | 0.1 million × assumed $1.20/million             | $0.12             |
+| Static hosting, logs, secrets, DNS, registry, backups and IPs | Small-use contingency; verify individually      | $10–25            |
 
 Fargate + ALB + RDS + one NAT: approximately **$102–136/month**, plus metered network usage. Lambda + RDS before paid egress/endpoints: approximately **$31–62/month**. Adding one NAT takes the latter to roughly **$68–99/month**. Endpoints also have charges and are not assumed free replacements. RDS Proxy, extra backup retention, Multi-AZ and additional environments increase these figures. An identically always-on dev environment roughly doubles the common fixed services; local development is the default until cloud testing is needed.
 

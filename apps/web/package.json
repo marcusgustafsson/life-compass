@@ -1,0 +1,21 @@
+{
+  "name": "@kompass/web",
+  "private": true,
+  "type": "module",
+  "exports": "./src/app.ts",
+  "scripts": {
+    "test": "vitest run --root ../.. apps/web/src",
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "6.3.1",
+    "vite": "8.4.4"
+  },
+  "dependencies": {
+    "@kompass/contracts": "workspace:*",
+    "@tanstack/react-query": "5.108.9",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}

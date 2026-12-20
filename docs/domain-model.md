@@ -2,23 +2,23 @@
 
 Conceptual invariants, not a speculative complete database schema. Implement only the tables required by each slice.
 
-| Entity | Ownership and relations | Invariants |
-| --- | --- | --- |
-| User | External identity maps to internal UUID | Unique identity issuer + subject; never trust submitted user ID |
-| Household | Groups shared workspaces and household membership | Household membership alone never authorizes personal data |
-| Workspace | Personal owner or shared household | Personal has exactly one owner; shared can have several authorized members |
-| WorkspaceMember | workspace + user + role | Unique pair; shared owner/member roles; last owner cannot leave without transfer |
-| Invitation | Shared workspace, intended recipient, expiry, status | Single-use acceptance; invited email verified; revoke/expiry checked transactionally |
-| LifeArea / Role / Value / Mission | workspace | User configurable; archive referenced areas instead of destroying history |
-| Assessment / AssessmentEntry | workspace, area entries | Submitted assessment is a dated snapshot; corrections create another version |
-| SharedAssessmentCopy | destination workspace, chosen content, provenance | No automatic inclusion of private notes or private live resource references |
-| AnnualPlan | workspace + year | Unique `(workspace_id, year)`; year stays independent of other plans |
-| QuarterlyPlan | annual plan + quarter | Quarter 1–4, unique per plan; independent theme/priorities |
-| AnnualPriority | annual plan | Ordered content; no need to convert every priority to a measured goal |
-| Goal / GoalUpdate | workspace | Typed qualitative/numeric/milestone/frequency/financial metrics; update history |
-| AnnualPlanGoal | workspace + annual plan + goal | Same-workspace links; goal may appear in multiple years |
-| Milestone | workspace + annual plan; optional goal/project | Title, description, area, owner, target date, success definition, status, completion date |
-| Review / Snapshot / Contribution | workspace + plan + explicit period | Snapshot and contributions captured consistently; submitted content cannot be updated in place |
+| Entity                            | Ownership and relations                              | Invariants                                                                                     |
+| --------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| User                              | External identity maps to internal UUID              | Unique identity issuer + subject; never trust submitted user ID                                |
+| Household                         | Groups shared workspaces and household membership    | Household membership alone never authorizes personal data                                      |
+| Workspace                         | Personal owner or shared household                   | Personal has exactly one owner; shared can have several authorized members                     |
+| WorkspaceMember                   | workspace + user + role                              | Unique pair; shared owner/member roles; last owner cannot leave without transfer               |
+| Invitation                        | Shared workspace, intended recipient, expiry, status | Single-use acceptance; invited email verified; revoke/expiry checked transactionally           |
+| LifeArea / Role / Value / Mission | workspace                                            | User configurable; archive referenced areas instead of destroying history                      |
+| Assessment / AssessmentEntry      | workspace, area entries                              | Submitted assessment is a dated snapshot; corrections create another version                   |
+| SharedAssessmentCopy              | destination workspace, chosen content, provenance    | No automatic inclusion of private notes or private live resource references                    |
+| AnnualPlan                        | workspace + year                                     | Unique `(workspace_id, year)`; year stays independent of other plans                           |
+| QuarterlyPlan                     | annual plan + quarter                                | Quarter 1–4, unique per plan; independent theme/priorities                                     |
+| AnnualPriority                    | annual plan                                          | Ordered content; no need to convert every priority to a measured goal                          |
+| Goal / GoalUpdate                 | workspace                                            | Typed qualitative/numeric/milestone/frequency/financial metrics; update history                |
+| AnnualPlanGoal                    | workspace + annual plan + goal                       | Same-workspace links; goal may appear in multiple years                                        |
+| Milestone                         | workspace + annual plan; optional goal/project       | Title, description, area, owner, target date, success definition, status, completion date      |
+| Review / Snapshot / Contribution  | workspace + plan + explicit period                   | Snapshot and contributions captured consistently; submitted content cannot be updated in place |
 
 ## Database rules
 

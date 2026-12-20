@@ -4,13 +4,13 @@ Status: requirements and design; controls have not yet been implemented or verif
 
 ## Authorization matrix
 
-| Actor | Own personal workspace | Partner's personal workspace | Shared workspace | Manage shared members |
-| --- | --- | --- | --- | --- |
-| Personal owner | Read/write/admin | Denied | Only with explicit membership | Only if shared owner |
-| Shared member | Own only | Denied | Read/write shared content | Denied |
-| Shared owner | Own only | Denied | Read/write/admin shared content | Allowed; preserve a last owner |
-| Unrelated or revoked user | Own only | Denied | Denied | Denied |
-| Unauthenticated | Denied | Denied | Denied | Denied |
+| Actor                     | Own personal workspace | Partner's personal workspace | Shared workspace                | Manage shared members          |
+| ------------------------- | ---------------------- | ---------------------------- | ------------------------------- | ------------------------------ |
+| Personal owner            | Read/write/admin       | Denied                       | Only with explicit membership   | Only if shared owner           |
+| Shared member             | Own only               | Denied                       | Read/write shared content       | Denied                         |
+| Shared owner              | Own only               | Denied                       | Read/write/admin shared content | Allowed; preserve a last owner |
+| Unrelated or revoked user | Own only               | Denied                       | Denied                          | Denied                         |
+| Unauthenticated           | Denied                 | Denied                       | Denied                          | Denied                         |
 
 Resolve identity from a verified server session. Resolve membership from persisted records, not client claims. Unauthorized resource IDs return a consistent not-found response where appropriate to avoid existence disclosure. Administrative operations need stronger role checks than content edits.
 

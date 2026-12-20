@@ -1,0 +1,7 @@
+pnpm-lock.yaml
+docs/source/kompass-brief.md
+.superpowers
+node_modules
+**/dist
+playwright-report
+test-results

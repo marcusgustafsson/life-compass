@@ -2,17 +2,17 @@
 
 ## Navigation
 
-| Swedish label | Purpose | First available |
-| --- | --- | --- |
-| Översikt | Direction, next priorities, upcoming milestones, last review | 3 |
-| Livskompass | Mission, values, roles, configurable life areas | 4 |
-| Livshjul | Reflection, assessment and history | 4 |
-| Årsplan | Overview / Årshjul / Uppföljning, with explicit year | 5 |
-| Mål | Goals, motivation and progress history | 5 |
-| Veckoplan | Priorities, time and review | 6 |
-| Uppgifter / Kalender | Capture and practical planning | 6 |
-| Drömmar / Ekonomi / Resor | Specialized planning | 7 |
-| Inställningar | Account, workspaces, members, privacy | 3 |
+| Swedish label             | Purpose                                                      | First available |
+| ------------------------- | ------------------------------------------------------------ | --------------- |
+| Översikt                  | Direction, next priorities, upcoming milestones, last review | 3               |
+| Livskompass               | Mission, values, roles, configurable life areas              | 4               |
+| Livshjul                  | Reflection, assessment and history                           | 4               |
+| Årsplan                   | Overview / Årshjul / Uppföljning, with explicit year         | 5               |
+| Mål                       | Goals, motivation and progress history                       | 5               |
+| Veckoplan                 | Priorities, time and review                                  | 6               |
+| Uppgifter / Kalender      | Capture and practical planning                               | 6               |
+| Drömmar / Ekonomi / Resor | Specialized planning                                         | 7               |
+| Inställningar             | Account, workspaces, members, privacy                        | 3               |
 
 Only show implemented destinations. Prefer contextual links over a sidebar full of future modules. Mobile uses a compact navigation menu with visible selected context.
 

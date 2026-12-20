@@ -33,12 +33,15 @@ Dependencies: 0. Exit criteria: A Swedish readiness screen exercises the real we
 
 ### Epic 1.1: Local readiness vertical slice
 
-Status: planned.
+Status: implemented; local verification complete, GitHub CI pending.
 
-- [ ] Define acceptance and write/run failing behavior tests.
-- [ ] Implement: Pin supported toolchain; create pnpm web/API/contracts/database workspace; add real database probe and migrations; test healthy/unavailable/retry behavior; document startup.
-- [ ] Verify: Unit, API integration, component and browser tests plus build/typecheck/lint. See the detailed plan.
-- [ ] Update documentation and record actual results.
+- [x] Define acceptance and write/run failing behavior tests.
+- [x] Implement pinned pnpm workspace, React/Fastify/contracts/database, real restricted database probe, migration and Swedish loading/error/retry screen.
+- [x] Verify local unit/component/contract tests, actual PostgreSQL integration, built desktop/mobile browser flow, typecheck/lint/format and production build.
+- [x] Update startup documentation and execution evidence.
+- [ ] Verify actual GitHub CI for this branch before marking the slice completed.
+
+Evidence and review findings: [implementation log](implementation-log.md). No authentication or personal planning features are claimed. Manual screen-reader testing remains a release-level accessibility check.
 
 ### Epic 1.2: CI and infrastructure test harness
 

@@ -6,25 +6,25 @@ The [original brief](source/kompass-brief.md) is preserved verbatim from the sup
 
 Explicit subsequent user direction takes precedence. On 2026-12-20 the user selected `marcusgustafsson/life-compass`, accepted its public visibility, and selected the user's own AWS account in `eu-north-1`. Account ID, budget and production provisioning approval have not been provided.
 
-| Requirement family | Brief sections | Delivery | Essential acceptance |
-| --- | --- | --- | --- |
-| Vision, architecture and governance | 1–3, 20–36 | 0–1, ongoing | Document decisions; mandatory TDD and truthful verification |
-| Identity, onboarding, workspace privacy | 4–5, 27 | 3 | Private records denied to partner and unrelated user; invitation expiry/revocation |
-| Dashboard | 6 | 3, 4, 5, 6 | Every widget respects selected context and actual permissions |
-| Compass and configurable areas | 7 | 4 | Personal and shared direction stays independent |
-| Life Wheel | 8 | 4 | Historical snapshots, optional selected sharing, no objective life score |
-| Annual planning and reviews | 9 | 5 | Unique workspace/year; accessible wheel/timeline; immutable snapshots |
-| Dreams | 10 | 7 | Ideas stay optional; conversion preserves motivation |
-| Goals | 11 | 5 foundational, 6 expanded | Type-specific progress, updates and history; no mixed-score aggregation |
-| Projects/tasks/weekly planning | 12–13 | 6 | Quick capture works without project; values can inform scheduling |
-| Calendar | 14 | 6 internal, 9 external | Time zones/DST, privacy and scoped revocable subscriptions |
-| Habits | 15 | 6 recurrence, 7 routines | Pause/adjust cadence without streak pressure |
-| Finance | 16 | 7 | Manual entries, scenarios with explicit assumptions, no guarantees |
-| Travel | 17 | 7 | Dates, budget, savings and checklists; explicit document permissions |
-| Reflection | 18 | 5 reviews, 6 weekly, 7 journals | Contributions, decisions, private history and periods |
-| AI | 19 | 10 | Optional, consented, permission-scoped, consequential edits confirmed |
-| Infrastructure and delivery | 25–28 | 1 definitions, 8 operations | Local without AWS; approved costs; OIDC, recovery, isolated environments |
-| Design and language | 29–30 | 2 onward | Swedish UI, owned components, responsive WCAG 2.2 AA target |
+| Requirement family                      | Brief sections | Delivery                        | Essential acceptance                                                               |
+| --------------------------------------- | -------------- | ------------------------------- | ---------------------------------------------------------------------------------- |
+| Vision, architecture and governance     | 1–3, 20–36     | 0–1, ongoing                    | Document decisions; mandatory TDD and truthful verification                        |
+| Identity, onboarding, workspace privacy | 4–5, 27        | 3                               | Private records denied to partner and unrelated user; invitation expiry/revocation |
+| Dashboard                               | 6              | 3, 4, 5, 6                      | Every widget respects selected context and actual permissions                      |
+| Compass and configurable areas          | 7              | 4                               | Personal and shared direction stays independent                                    |
+| Life Wheel                              | 8              | 4                               | Historical snapshots, optional selected sharing, no objective life score           |
+| Annual planning and reviews             | 9              | 5                               | Unique workspace/year; accessible wheel/timeline; immutable snapshots              |
+| Dreams                                  | 10             | 7                               | Ideas stay optional; conversion preserves motivation                               |
+| Goals                                   | 11             | 5 foundational, 6 expanded      | Type-specific progress, updates and history; no mixed-score aggregation            |
+| Projects/tasks/weekly planning          | 12–13          | 6                               | Quick capture works without project; values can inform scheduling                  |
+| Calendar                                | 14             | 6 internal, 9 external          | Time zones/DST, privacy and scoped revocable subscriptions                         |
+| Habits                                  | 15             | 6 recurrence, 7 routines        | Pause/adjust cadence without streak pressure                                       |
+| Finance                                 | 16             | 7                               | Manual entries, scenarios with explicit assumptions, no guarantees                 |
+| Travel                                  | 17             | 7                               | Dates, budget, savings and checklists; explicit document permissions               |
+| Reflection                              | 18             | 5 reviews, 6 weekly, 7 journals | Contributions, decisions, private history and periods                              |
+| AI                                      | 19             | 10                              | Optional, consented, permission-scoped, consequential edits confirmed              |
+| Infrastructure and delivery             | 25–28          | 1 definitions, 8 operations     | Local without AWS; approved costs; OIDC, recovery, isolated environments           |
+| Design and language                     | 29–30          | 2 onward                        | Swedish UI, owned components, responsive WCAG 2.2 AA target                        |
 
 ## Cross-cutting acceptance
 
