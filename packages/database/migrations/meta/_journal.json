@@ -50,6 +50,13 @@
       "when": 1797760006000,
       "tag": "0006_annual_plans",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797760007000,
+      "tag": "0007_milestones",
+      "breakpoints": true
     }
   ]
 }

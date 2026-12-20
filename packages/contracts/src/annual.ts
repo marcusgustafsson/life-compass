@@ -99,7 +99,12 @@ export const goalSchema = goalFields.extend({
   workspaceId: z.uuid(),
   archived: z.boolean(),
   version: z.number().int().positive(),
-  progress: z.object({ percent: z.number().min(0).max(100).nullable() }),
+  progress: z.object({
+    percent: z.number().min(0).max(100).nullable(),
+    completed: z.number().int().nonnegative().optional(),
+    eligible: z.number().int().nonnegative().optional(),
+    paused: z.number().int().nonnegative().optional(),
+  }),
 });
 export const goalsSchema = z.object({ goals: z.array(goalSchema) });
 export const annualRead = z.object({
@@ -115,3 +120,43 @@ export type AnnualPlan = z.infer<typeof annualPlan>;
 export type PlanInput = z.infer<typeof planInput>;
 export type GoalInput = z.infer<typeof goalInput>;
 export type Goal = z.infer<typeof goalSchema>;
+
+export const milestoneInput = z.object({
+  title: z.string().trim().min(1).max(80),
+  description: text,
+  successDefinition: text,
+  targetDate: z.iso.date(),
+  areaId: z.uuid().nullable(),
+  goalId: z.uuid().nullable(),
+  assigneeId: z.uuid().nullable(),
+  status,
+});
+export const milestoneUpdate = milestoneInput.extend({
+  archived: z.boolean(),
+  expectedVersion: z.number().int().positive(),
+});
+export const milestoneParams = yearParams.extend({ milestoneId: z.uuid() });
+export const milestoneSchema = milestoneInput.extend({
+  id: z.uuid(),
+  workspaceId: z.uuid(),
+  planId: z.uuid(),
+  assigneeName: z.string().nullable(),
+  completedAt: z.iso.datetime().nullable(),
+  archived: z.boolean(),
+  version: z.number().int().positive(),
+});
+export const progressSchema = z.object({
+  completed: z.number().int().nonnegative(),
+  eligible: z.number().int().nonnegative(),
+  paused: z.number().int().nonnegative(),
+  percent: z.number().nullable(),
+});
+export const milestonesRead = z.object({
+  milestones: z.array(milestoneSchema.extend({ overdue: z.boolean() })),
+  asOf: z.iso.date(),
+  progress: progressSchema,
+  quarters: z.array(progressSchema.extend({ quarter: z.number() })),
+  assignees: z.array(z.object({ id: z.uuid(), name: z.string() })),
+});
+export type MilestoneInput = z.infer<typeof milestoneInput>;
+export type Milestone = z.infer<typeof milestoneSchema>;

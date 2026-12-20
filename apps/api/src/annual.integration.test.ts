@@ -300,3 +300,159 @@ it('validates goal types and same-workspace links, and advances every linked pla
       .statusCode,
   ).toBe(400);
 });
+
+const milestone = (targetDate = '2032-03-15') => ({
+  title: 'En viktig etapp',
+  description: 'Tillsammans',
+  successDefinition: 'Vi har tid för varandra',
+  targetDate,
+  areaId: null,
+  goalId: null,
+  assigneeId: null,
+  status: 'planned',
+});
+it('validates milestone year and relationships, derives counts, and records completion/reopening with stale-write protection', async () => {
+  const r = root('alex'),
+    p = r + '/plans/2032';
+  await post('alex', p, plan('Milstolpar'));
+  const g = (await post('alex', r + '/goals', goal('milestone'))).json();
+  await post('alex', p + '/goals', {
+    goalId: g.id,
+    attached: true,
+    expectedVersion: 1,
+  });
+  expect(
+    (await post('alex', p + '/milestones', milestone('2033-01-01'))).statusCode,
+  ).toBe(400);
+  expect(
+    (
+      await post('alex', p + '/milestones', {
+        ...milestone(),
+        assigneeId: identities.bea!.id,
+      })
+    ).statusCode,
+  ).toBe(400);
+  const m = await post('alex', p + '/milestones', {
+    ...milestone(),
+    goalId: g.id,
+    assigneeId: identities.alex!.id,
+  });
+  expect(m.statusCode).toBe(200);
+  expect(m.json().assigneeName).toBe('alex');
+  expect(m.json().completedAt).toBeNull();
+  const update = {
+    ...milestone(),
+    goalId: g.id,
+    assigneeId: identities.alex!.id,
+    archived: false,
+    expectedVersion: 1,
+    status: 'completed',
+  };
+  const done = await post(
+    'alex',
+    p + '/milestones/' + m.json().id + '/edit',
+    update,
+  );
+  expect(done.statusCode).toBe(200);
+  expect(done.json().completedAt).toMatch(/^20/);
+  expect((await get('alex', p + '/milestones')).json().progress).toEqual({
+    completed: 1,
+    eligible: 1,
+    paused: 0,
+    percent: 100,
+  });
+  expect((await get('alex', p)).json().goals[0].progress.percent).toBe(100);
+  expect((await get('alex', p)).json().goals[0].progress).toEqual({
+    percent: 100,
+    completed: 1,
+    eligible: 1,
+    paused: 0,
+  });
+  expect(
+    (await post('alex', p + '/milestones/' + m.json().id + '/edit', update))
+      .statusCode,
+  ).toBe(409);
+  const reopened = await post(
+    'alex',
+    p + '/milestones/' + m.json().id + '/edit',
+    { ...update, status: 'paused', expectedVersion: 2 },
+  );
+  expect(reopened.json().completedAt).toBeNull();
+  const paused = (await get('alex', p + '/milestones')).json();
+  expect(paused.progress).toEqual({
+    completed: 0,
+    eligible: 0,
+    paused: 1,
+    percent: null,
+  });
+  expect(paused.quarters[0].paused).toBe(1);
+  expect((await get('bea', p + '/milestones')).statusCode).toBe(404);
+  const foreign = (await post('bea', root('bea') + '/goals', goal())).json();
+  expect(
+    (
+      await post('alex', p + '/milestones', {
+        ...milestone(),
+        goalId: foreign.id,
+      })
+    ).statusCode,
+  ).toBe(400);
+  await expect(
+    withActor(runtime, identities.alex!.id, (c) =>
+      c.query('UPDATE kompass.milestones SET goal_id=$1 WHERE id=$2', [
+        foreign.id,
+        m.json().id,
+      ]),
+    ),
+  ).rejects.toThrow(/foreign key/);
+});
+it('keeps departed assignee attribution but rejects new assignment and removed-member writes', async () => {
+  const a = identities.alex!,
+    b = identities.bea!;
+  const group = await store.create(a.id, 'Etapper');
+  const token = randomUUID().replaceAll('-', '').repeat(2);
+  await store.createInvitation(a.id, group, 'bea@example.test', token);
+  await store.acceptInvitation(b.id, token);
+  const detail = await store.detail(a.id, group);
+  const p = '/api/workspaces/' + detail!.workspaceId + '/plans/2033';
+  await post('alex', p, plan('Gemensamt'));
+  const row = (
+    await post('alex', p + '/milestones', {
+      ...milestone('2033-06-01'),
+      assigneeId: b.id,
+    })
+  ).json();
+  expect(row.assigneeName).toBe('bea');
+  await store.removeMember(a.id, group, b.id);
+  const read = (await get('alex', p + '/milestones')).json();
+  expect(read.milestones[0].assigneeName).toBe('bea');
+  expect(read.assignees.map((x: { id: string }) => x.id)).not.toContain(b.id);
+  expect(
+    (
+      await post('alex', p + '/milestones', {
+        ...milestone('2033-07-01'),
+        assigneeId: b.id,
+      })
+    ).statusCode,
+  ).toBe(400);
+  expect(
+    (
+      await post('bea', p + '/milestones/' + row.id + '/edit', {
+        ...milestone('2033-06-01'),
+        assigneeId: b.id,
+        archived: false,
+        expectedVersion: 1,
+      })
+    ).statusCode,
+  ).toBe(404);
+  expect(
+    (
+      await post('alex', p + '/milestones/' + row.id + '/edit', {
+        ...milestone('2033-06-01'),
+        assigneeId: b.id,
+        status: 'completed',
+        archived: false,
+        expectedVersion: 1,
+      })
+    ).statusCode,
+  ).toBe(200);
+});

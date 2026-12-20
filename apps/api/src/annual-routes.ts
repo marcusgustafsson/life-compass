@@ -1,3 +1,11 @@
+import {
+  milestoneInput,
+  milestoneUpdate,
+  milestoneSchema,
+  milestonesRead,
+  milestoneParams,
+} from '@kompass/contracts/annual';
+import { createMilestoneStore } from '@kompass/database/milestones';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type pg from 'pg';
 import { z } from 'zod';
@@ -25,6 +33,62 @@ export function registerAnnualRoutes(
 ) {
   const store = createAnnualStore(pool),
     path = '/api/workspaces/:id/plans/:year';
+  const milestones = createMilestoneStore(pool);
+  app.get(
+    path + '/milestones',
+    {
+      schema: {
+        params: json(yearParams),
+        response: { 200: json(milestonesRead) },
+      },
+    },
+    async (req) => {
+      const p = yearParams.parse(req.params);
+      return milestones.list(actor(req), p.id, Number(p.year));
+    },
+  );
+  app.post(
+    path + '/milestones',
+    {
+      schema: {
+        params: json(yearParams),
+        body: json(milestoneInput),
+        response: { 200: json(milestoneSchema) },
+      },
+    },
+    async (req) => {
+      const p = yearParams.parse(req.params);
+      return milestones.save(
+        actor(req),
+        p.id,
+        Number(p.year),
+        milestoneInput.parse(req.body),
+      );
+    },
+  );
+  app.post(
+    path + '/milestones/:milestoneId/edit',
+    {
+      schema: {
+        params: json(milestoneParams),
+        body: json(milestoneUpdate),
+        response: { 200: json(milestoneSchema) },
+      },
+    },
+    async (req) => {
+      const p = milestoneParams.parse(req.params),
+        i = milestoneUpdate.parse(req.body);
+      return milestones.save(
+        actor(req),
+        p.id,
+        Number(p.year),
+        i,
+        p.milestoneId,
+        i.expectedVersion,
+        i.archived,
+      );
+    },
+  );
   app.get(
     path,
     {

@@ -1,0 +1,40 @@
+.wheel {
+  position: relative;
+  width: 100%;
+  max-width: 30rem;
+  aspect-ratio: 1;
+  margin-inline: auto;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface-muted);
+}
+.center {
+  position: absolute;
+  inset: 45% 20%;
+  text-align: center;
+  font-family: var(--font-heading);
+  font-size: var(--text-lead);
+}
+.month {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 15%;
+  min-height: 44px;
+  padding: var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-small);
+  line-height: 1.15;
+  cursor: pointer;
+}
+.month[aria-pressed='true'] {
+  border: 2px solid var(--action);
+  font-weight: 700;
+}
+.month:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: var(--space-1);
+}

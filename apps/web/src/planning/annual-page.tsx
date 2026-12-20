@@ -1,3 +1,4 @@
+import { Milestones } from './milestones';
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
@@ -18,7 +19,7 @@ import { Loading } from '../account/shared';
 import { Revalidation } from '../account/revalidation';
 import { WorkspaceFrame, ReadError, SaveForm, styles } from './shared';
 import { PlanForm, GoalForm } from './annual-forms';
-import { a } from './annual-messages';
+import { a, mi } from './annual-messages';
 export function AnnualPage({ session }: { session: Session }) {
   const { year = '' } = useParams();
   return (
@@ -245,7 +246,14 @@ function Annual({
                     <p>
                       {g.type === 'qualitative'
                         ? a.noMetric
-                        : a.milestoneMetric}
+                        : a.milestoneMetric +
+                          ' ' +
+                          mi.progress(
+                            g.progress.completed ?? 0,
+                            g.progress.eligible ?? 0,
+                            g.progress.paused ?? 0,
+                            g.progress.percent,
+                          )}
                     </p>
                   )}
                   <div className={styles.page}>
@@ -298,6 +306,15 @@ function Annual({
             })}
         </div>
       </section>
+      {plan && (
+        <Milestones
+          plan={plan}
+          goals={allGoals}
+          areas={areas}
+          session={session}
+          changed={refresh}
+        />
+      )}
     </Revalidation>
   );
 }

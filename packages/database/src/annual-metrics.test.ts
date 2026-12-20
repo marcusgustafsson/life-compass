@@ -1,3 +1,4 @@
+import { milestoneProgress, isOverdue } from './annual-metrics';
 import { it, expect } from 'vitest';
 import { numericProgress, localDate } from './annual-metrics';
 it('calculates increasing and decreasing progress without mixing goal types or dividing by zero', () => {
@@ -25,4 +26,27 @@ it('derives the local date using the persisted time zone at year and DST boundar
   expect(localDate(new Date('2026-03-29T01:30:00Z'), 'Europe/Stockholm')).toBe(
     '2026-03-29',
   );
+});
+it('counts only eligible milestones and derives overdue from the supplied local date', () => {
+  const rows = [
+    { status: 'completed', archived: false, targetDate: '2026-01-01' },
+    { status: 'paused', archived: false, targetDate: '2026-01-01' },
+    { status: 'planned', archived: false, targetDate: '2026-12-31' },
+    { status: 'planned', archived: true, targetDate: '2026-01-01' },
+  ];
+  expect(milestoneProgress(rows)).toEqual({
+    completed: 1,
+    eligible: 2,
+    paused: 1,
+    percent: 50,
+  });
+  expect(milestoneProgress([rows[1]!])).toEqual({
+    completed: 0,
+    eligible: 0,
+    paused: 1,
+    percent: null,
+  });
+  expect(isOverdue(rows[2]!, '2026-12-31')).toBe(false);
+  expect(isOverdue(rows[2]!, '2027-01-01')).toBe(true);
+  expect(rows.filter((x) => isOverdue(x, '2026-12-31'))).toHaveLength(0);
 });

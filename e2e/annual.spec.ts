@@ -122,3 +122,95 @@ test('plans independent years with qualitative, numeric and milestone goals and 
     });
   }
 });
+
+test('navigates the year wheel and timeline, completes, reopens and pauses milestones', async ({
+  page,
+  system,
+}, info) => {
+  const user = await login(page, system.url, 'milestone@example.test');
+  await page.goto(
+    system.url + '/workspaces/' + user.personalWorkspaceId + '/year/2027',
+  );
+  await page.getByRole('button', { name: 'Skapa årsplan' }).click();
+  await page.getByLabel('Årets tema', { exact: true }).fill('Vårt år');
+  await page.getByRole('button', { name: 'Spara årsplan' }).click();
+  await page.getByRole('button', { name: 'Ny milstolpe' }).click();
+  await page.getByLabel('Milstolpens namn').fill('Ledig helg');
+  await page.getByLabel('Önskat resultat').fill('Tid tillsammans');
+  await page.getByLabel('Måldatum').fill('2027-03-15');
+  await page.getByRole('button', { name: 'Spara milstolpe' }).click();
+  const timeline = page.getByRole('region', { name: 'Tidslinje' }),
+    card = timeline.getByRole('article', { name: 'Ledig helg', exact: true });
+  await expect(card).toContainText('Tid tillsammans');
+  const march = page.getByRole('button', {
+    name: 'Mars: 1 milstolpar',
+    exact: true,
+  });
+  await march.focus();
+  await page.keyboard.press('Enter');
+  await expect(
+    page.getByRole('region', { name: 'Mars — milstolpar' }),
+  ).toContainText('Ledig helg');
+  await expect(march).toHaveAttribute('aria-pressed', 'true');
+  const buttons = await page
+    .getByRole('navigation', { name: 'Årshjul', exact: true })
+    .getByRole('button')
+    .all();
+  const boxes = await Promise.all(buttons.map((b) => b.boundingBox()));
+  for (let i = 0; i < boxes.length; i++)
+    for (let j = i + 1; j < boxes.length; j++) {
+      const a = boxes[i]!,
+        b = boxes[j]!;
+      expect(
+        a.x + a.width <= b.x ||
+          b.x + b.width <= a.x ||
+          a.y + a.height <= b.y ||
+          b.y + b.height <= a.y,
+      ).toBe(true);
+    }
+
+  await page.keyboard.press('Tab');
+  await expect(
+    page.getByRole('button', { name: 'April: 0 milstolpar', exact: true }),
+  ).toBeFocused();
+  await card.getByRole('button', { name: 'Redigera milstolpe' }).click();
+  await page.getByLabel('Status', { exact: true }).selectOption('completed');
+  await page.getByRole('button', { name: 'Spara milstolpe' }).click();
+  await expect(
+    page.getByRole('status', { name: 'Årets milstolpar' }),
+  ).toContainText('1 av 1');
+  await card.getByRole('button', { name: 'Redigera milstolpe' }).click();
+  await page.getByLabel('Status', { exact: true }).selectOption('in_progress');
+  await page.getByRole('button', { name: 'Spara milstolpe' }).click();
+  await expect(
+    page.getByRole('status', { name: 'Årets milstolpar' }),
+  ).toContainText('0 av 1');
+  await card.getByRole('button', { name: 'Redigera milstolpe' }).click();
+  await page.getByLabel('Status', { exact: true }).selectOption('paused');
+  await page.getByRole('button', { name: 'Spara milstolpe' }).click();
+  await expect(
+    page.getByRole('status', { name: 'Årets milstolpar' }),
+  ).toContainText('1 pausade');
+  await expect(
+    page.getByRole('status', { name: 'Årets milstolpar' }),
+  ).toContainText('Ingen procentsats');
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    expect(
+      (
+        await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+          .analyze()
+      ).violations,
+    ).toEqual([]);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await page.screenshot({
+      path: info.outputPath('milestones-' + colorScheme + '.png'),
+      fullPage: true,
+    });
+  }
+});

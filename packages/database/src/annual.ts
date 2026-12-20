@@ -2,7 +2,7 @@ import type pg from 'pg';
 import type { PlanInput, GoalInput } from '@kompass/contracts/annual';
 import { withActor } from './groups';
 import { requireWorkspace } from './planning';
-import { numericProgress } from './annual-metrics';
+import { milestoneProgress, numericProgress } from './annual-metrics';
 const planColumns =
   'id,workspace_id AS "workspaceId",year,time_zone AS "timeZone",vision,theme,priorities,more,less,quarters,version';
 const goalColumns =
@@ -24,14 +24,23 @@ export async function readGoals(c: pg.PoolClient, w: string, planId?: string) {
       planId ? [w, planId] : [w],
     )
   ).rows;
+  const milestones = (
+    await c.query(
+      'SELECT goal_id,status,archived FROM kompass.milestones WHERE workspace_id=$1 AND goal_id IS NOT NULL',
+      [w],
+    )
+  ).rows;
   return rows.map((g) => ({
     ...g,
-    progress: {
-      percent:
-        g.type === 'numeric'
-          ? numericProgress(g.baseline, g.current, g.target)
-          : null,
-    },
+    progress:
+      g.type === 'milestone'
+        ? milestoneProgress(milestones.filter((m) => m.goal_id === g.id))
+        : {
+            percent:
+              g.type === 'numeric'
+                ? numericProgress(g.baseline, g.current, g.target)
+                : null,
+          },
   }));
 }
 export async function activeArea(
