@@ -11,12 +11,14 @@
     "test": "vitest run",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "test:e2e": "playwright test",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --project infrastructure/tsconfig.json --noEmit",
     "lint": "eslint .",
     "format:check": "prettier --check .",
     "format": "prettier --write .",
     "build": "pnpm --filter @kompass/web build && tsup",
-    "db:migrate": "tsx packages/database/src/migrate-cli.ts"
+    "db:migrate": "tsx packages/database/src/migrate-cli.ts",
+    "test:infra": "vitest run --config vitest.infrastructure.config.ts",
+    "infra:synth": "cdk synth '*' --no-lookups --no-telemetry --quiet"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
@@ -28,6 +30,9 @@
     "@types/pg": "8.23.1",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
+    "aws-cdk": "2.1151.0",
+    "aws-cdk-lib": "2.279.0",
+    "constructs": "10.8.1",
     "eslint": "10.17.0",
     "jsdom": "31.3.0",
     "pg": "8.23.1",

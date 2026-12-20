@@ -4,6 +4,7 @@ export default ts.config(
   {
     ignores: [
       '**/dist/**',
+      'cdk.out/**',
       'node_modules/**',
       'playwright-report/**',
       'test-results/**',

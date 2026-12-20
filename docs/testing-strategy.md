@@ -45,3 +45,9 @@ Typecheck, lint, formatting, unit/component/integration/contract tests, applicab
 Run E2E against the built application and real API/database before release, with mobile and desktop cases. Keyboard/screen-reader usability requires manual review in addition to automated accessibility tests. Security controls must be tested at both transport and database boundaries.
 
 Phase 0 is documentation-only: check links, source fidelity and consistency. No software tests can pass before software/test infrastructure exists. Record each executed check, failure, blocker and unverified flow in the roadmap.
+
+## Implemented phase 1.2 checks
+
+`pnpm test:infra` checks the synthesized frontend stacks for private/versioned/encrypted retained assets, scoped CloudFront read access, TLS and dev/prod separation. `pnpm infra:synth` emits templates without AWS lookups or deployment. Both run in the credential-free `quality` job.
+
+PostgreSQL upgrade fixtures exercise preservation of fictional records, exact decimals/timestamps, constraints and runtime grants; replay; failure rollback and corrected retry; serialization of concurrent runners; rejection of changed applied history, unordered versions and files changed while waiting for the migration lock. Fixtures remain outside product migrations.

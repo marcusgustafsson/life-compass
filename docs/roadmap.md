@@ -45,12 +45,15 @@ Evidence and review findings: [implementation log](implementation-log.md). No au
 
 ### Epic 1.2: CI and infrastructure test harness
 
-Status: partially implemented. CI, isolated PostgreSQL and OpenAPI validation were delivered with 1.1. CDK assertions/synthesis and richer migration-upgrade fixtures remain planned.
+Status: implemented and locally verified; final GitHub CI pending.
 
-- [ ] Define acceptance and write/run failing behavior tests.
-- [ ] Implement: Add GitHub Actions for applicable checks, isolated PostgreSQL, OpenAPI validation, CDK local assertion/synthesis harness; verify migration upgrade fixture.
-- [ ] Verify: A clean CI run succeeds; required-check names documented; no deploy credentials on PR jobs.
-- [ ] Update documentation and record actual results.
+- [x] Define acceptance and write/run failing behavior tests.
+- [x] Implement dev/prod frontend CDK definitions, resource assertions and credential-free synthesis; add both to the quality workflow.
+- [x] Verify upgrade preservation, rollback/retry, concurrent runners, applied-history integrity and ordered versions using temporary PostgreSQL fixtures.
+- [x] Document required `quality` check, local commands and deployment limits.
+- [ ] Verify actual GitHub CI for this change before completing the epic.
+
+Evidence: [1.2 execution plan/log](plans/2026-12-20-ci-infrastructure.md), [ADR 0005](adr/0005-local-infrastructure-and-migration-verification.md). This completes the local engineering foundation, not cloud deployment or operational readiness. Branch protection still needs repository settings; no AWS credentials or deploy permissions are added to CI.
 
 ## Phase 2 — Design system and application shell
 
@@ -328,4 +331,4 @@ Status: planned.
 
 Implementation commit `353084c`; [PR #1](https://github.com/marcusgustafsson/life-compass/pull/1). No application authentication/private-workspace behavior, complete screen-reader audit or cloud deployment is claimed.
 
-Next task: remaining phase 1.2 infrastructure test harness and migration-upgrade fixtures. No paid AWS resources are needed.
+Next task after 1.2 CI verification: phase 2.1 design tokens and responsive application shell.

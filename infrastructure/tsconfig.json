@@ -1,0 +1,8 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "exactOptionalPropertyTypes": false
+  },
+  "include": ["bin/**/*.ts", "stacks/**/*.ts"],
+  "exclude": ["../node_modules", "../cdk.out"]
+}

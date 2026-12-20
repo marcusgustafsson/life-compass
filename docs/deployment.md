@@ -1,6 +1,6 @@
 # Deployment and operating-cost decision
 
-Status: proposed topology; no infrastructure, trust roles or deployment workflows provisioned. User selected the personal GitHub repository `marcusgustafsson/life-compass` (public visibility accepted) and the user's own AWS account in Stockholm (`eu-north-1`). AWS account ID and budget are still needed before deployment preparation is finalized.
+Status: local S3/CloudFront CDK definitions and offline verification exist; backend topology remains proposed. No infrastructure, trust roles or deployment workflows are provisioned. User selected the personal GitHub repository `marcusgustafsson/life-compass` (public visibility accepted) and the user's own AWS account in Stockholm (`eu-north-1`). AWS account ID and budget are still needed before deployment preparation is finalized.
 
 ## GitHub → AWS delivery
 
@@ -63,3 +63,5 @@ Pricing sources reviewed 2026-12-20: [Fargate](https://aws.amazon.com/fargate/pr
 Use additive/backward-compatible migrations before deploying consumers; defer destructive cleanup to a reviewed later release. Migrations run once with a dedicated role, not each API startup. Take/verify appropriate backups before risky changes. A code rollback must remain compatible with the new schema; never assume a down migration is data-safe.
 
 Use immutable API image/artifact versions and versioned frontend assets. Roll back by redeploying a known tested release; verify health and critical flows afterward. Keep sensitive content out of logs and set explicit retention. Test restoration into an isolated environment with fictional data before real household use.
+
+Local verification commands: `pnpm test:infra` and `pnpm infra:synth`. See [ADR 0005](adr/0005-local-infrastructure-and-migration-verification.md) for scope and limits.

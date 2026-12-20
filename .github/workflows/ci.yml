@@ -26,6 +26,10 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      - run: pnpm test:infra
+      - run: pnpm infra:synth
+        env:
+          AWS_EC2_METADATA_DISABLED: 'true'
       - run: docker compose up -d --wait
       - run: pnpm test:integration
       - run: pnpm build

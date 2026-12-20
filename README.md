@@ -56,10 +56,21 @@ Stop local services with Ctrl+C and `docker compose down`; the named volume pres
 
 See [execution evidence](docs/implementation-log.md). GitHub Actions runs formatting, lint, typecheck, unit/component/contract tests, real PostgreSQL integration, build and Chromium E2E. Required check name: `quality`. Branch protection still needs repository configuration; a workflow alone does not enforce it.
 
-Authentication, workspace isolation/RLS, application features, Storybook, CDK and deployment are later tasks. This preview stores no private user data and is not production-ready. Automated keyboard/focus checks and visual inspection do not constitute a complete screen-reader/WCAG audit.
+Authentication, workspace isolation/RLS, application features, Storybook and deployment are later tasks. CDK definitions are locally verified as described below. This preview stores no private user data and is not production-ready. Automated keyboard/focus checks and visual inspection do not constitute a complete screen-reader/WCAG audit.
 
 ## Hosting
 
 Source: https://github.com/marcusgustafsson/life-compass
 
 Target: the owner's AWS account in Stockholm (`eu-north-1`). Future deployments use GitHub Actions OIDC. No AWS resources or trust roles have been created. See the [deployment assessment](docs/deployment.md) for costs and approval gates.
+
+## Local infrastructure verification
+
+```sh
+pnpm test:infra
+pnpm infra:synth
+```
+
+CDK writes `cdk.out/Kompass-dev-Frontend.template.json` and `cdk.out/Kompass-prod-Frontend.template.json`. Synthesis uses no lookups and needs no AWS account. It does **not** deploy, bootstrap or upload assets. Definitions cover private S3 and CloudFront static hosting only; backend routing, OIDC deployment roles, custom domains and operational release checks are still future work. Never deploy this partial topology as a complete application.
+
+The migration runner serializes concurrent runs and rejects changes to already-applied files. A failed transactional upgrade can be corrected and retried; an applied migration must never be edited. Integration tests use temporary fixture directories/databases and verify data/constraint/grant preservation. See [ADR 0005](docs/adr/0005-local-infrastructure-and-migration-verification.md).
