@@ -46,4 +46,10 @@ Archive plans/goals/areas to preserve links; exclude archived records by default
 
 ## Implemented identity slice
 
-Migration 0001 implements users, groups, group_members, workspaces, invitations and auth_sessions. One personal workspace per user and one shared workspace per group are unique. A deferred group-owner membership FK and serialized group mutations preserve ownership. The future content entities above do not yet exist. See [ADR 0008](adr/0008-accounts-groups-and-invitations.md).
+Migration 0001 implements users, groups, group_members, workspaces, invitations and auth_sessions. One personal workspace per user and one shared workspace per group are unique. A deferred group-owner membership FK and serialized group mutations preserve ownership. Migrations 0003–0005 implement compass items, immutable assessments/entries and selected shared copies; annual-plan and later entities remain future work. See [ADR 0008](adr/0008-accounts-groups-and-invitations.md).
+
+## Implemented core planning slice
+
+Compass items support configurable area/role/mission/value/principle/boundary/vision/more/less types. They retain stable IDs through rename/archive and reject stale edits. Assessment entries reference both parent and area through workspace-composite keys and copy the area name at capture. Comparison matches stable area IDs, never mutable names.
+
+Shared assessment copies hold only selected values plus author/destination names recorded at publication, dates and a title. No private source resource IDs are exposed. An author's own published-copy list is separate from group access; revocation removes the copy and preserves source history. These invariants are implemented and covered by real PostgreSQL/API tests, not merely conceptual requirements. [ADR 0009](adr/0009-core-planning-and-selected-copies.md) records the precise boundaries.

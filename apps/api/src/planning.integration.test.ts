@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
-import { beforeAll, afterAll, it, expect } from 'vitest';
+import { beforeAll, beforeEach, afterAll, it, expect } from 'vitest';
 import { migrateDatabase } from '../../../packages/database/src/migrate';
 import { createGroupStore, withActor } from '@kompass/database/groups';
 import { buildApp } from './app';
@@ -12,6 +12,11 @@ if (!base) throw new Error('Dedicated TEST_DATABASE_URL required');
 const admin = new pg.Pool({ connectionString: base });
 const name = 'kompass_planning_' + randomUUID().replaceAll('-', '');
 const origin = 'http://localhost:5173';
+let testClient = 1;
+let remoteAddress = '127.0.0.1';
+beforeEach(() => {
+  remoteAddress = '127.0.0.' + ++testClient;
+});
 let runtime: pg.Pool;
 let migrationUrl: string;
 let baselineGroup: string;
@@ -104,6 +109,7 @@ afterAll(async () => {
 async function get(person: string, path = '/api/overview') {
   return app.inject({
     url: path,
+    remoteAddress,
     headers: { cookie: identities[person]!.cookie },
   });
 }
@@ -112,11 +118,13 @@ async function post(person: string, path: string, payload: object) {
   const cookie = identities[person]!.cookie;
   const session = await app.inject({
     url: '/api/session',
+    remoteAddress,
     headers: { cookie },
   });
   return app.inject({
     method: 'POST',
     url: path,
+    remoteAddress,
     headers: { cookie, origin, 'x-csrf-token': session.json().csrfToken },
     payload,
   });
@@ -467,6 +475,7 @@ it('publishes exactly selected personal fields as an immutable group copy withou
   const input = {
     destinationWorkspaceId: destination,
     title: 'Till gruppen',
+    expectedAuthorName: 'alex',
     areaIds: [area.id],
     fields: ['satisfaction', 'desired'],
   };
@@ -581,6 +590,7 @@ it('rejects publishing another person or a group assessment and forbids forged c
   const input = {
     destinationWorkspaceId: destination,
     title: 'Kopia',
+    expectedAuthorName: 'alex',
     areaIds: [groupArea.id],
     fields: ['reflection'],
   };
@@ -618,4 +628,38 @@ it('rejects publishing another person or a group assessment and forbids forged c
       ),
     ),
   ).rejects.toThrow();
+});
+
+it('requires a fresh sharing preview if the author profile changed before confirmation', async () => {
+  const a = identities.alex!;
+  const g = await store.create(a.id, 'Förhandsgranskning');
+  const destination = (await store.list(a.id)).find(
+    (x) => x.id === g,
+  )!.workspaceId;
+  const endpoint =
+    '/api/workspaces/' +
+    a.personalWorkspaceId +
+    '/assessments/' +
+    baselineAssessment +
+    '/share';
+  const input = {
+    destinationWorkspaceId: destination,
+    title: 'Vald kopia',
+    areaIds: [baselineArea],
+    fields: ['satisfaction'],
+    expectedAuthorName: 'alex',
+  };
+  await post('alex', '/api/onboarding', { displayName: 'Nytt namn' });
+  expect((await post('alex', endpoint, input)).statusCode).toBe(409);
+  expect(
+    (await get('alex', '/api/workspaces/' + destination + '/shared')).json()
+      .copies,
+  ).toEqual([]);
+  const refreshed = await post('alex', endpoint, {
+    ...input,
+    expectedAuthorName: 'Nytt namn',
+  });
+  expect(refreshed.statusCode).toBe(200);
+  expect(refreshed.json().authorName).toBe('Nytt namn');
+  await post('alex', '/api/onboarding', { displayName: 'alex' });
 });

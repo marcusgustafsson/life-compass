@@ -77,6 +77,7 @@ export const sharedField = z.enum([
 export const shareInput = z
   .object({
     destinationWorkspaceId: z.uuid(),
+    expectedAuthorName: z.string().min(1).max(80),
     title: z.string().trim().min(1).max(80),
     areaIds: z.array(z.uuid()).min(1).max(30),
     fields: z.array(sharedField).min(1).max(6),

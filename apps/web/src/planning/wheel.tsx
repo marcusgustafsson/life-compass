@@ -1,3 +1,4 @@
+import { Revalidation } from '../account/revalidation';
 import { ShareComposer } from './sharing';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -30,6 +31,7 @@ function Wheel({ id, session }: { id: string; session: Session }) {
       api(endpoint + '/assessments', assessmentsSchema, undefined, signal),
     retry: false,
     networkMode: 'always',
+    refetchOnReconnect: 'always',
   });
   const compass = useQuery({
     queryKey: ['compass', actor, id],
@@ -37,13 +39,14 @@ function Wheel({ id, session }: { id: string; session: Session }) {
       api(endpoint + '/compass', compassSchema, undefined, signal),
     retry: false,
     networkMode: 'always',
+    refetchOnReconnect: 'always',
   });
   const [creating, setCreating] = useState(false),
     [selected, setSelected] = useState<string>(),
     [comparison, setComparison] = useState(''),
     [areas, setAreas] = useState<string[]>([]);
   const error = query.error ?? compass.error;
-  if (error)
+  if (error && (!query.data || !compass.data))
     return (
       <ReadError
         error={error}
@@ -53,15 +56,7 @@ function Wheel({ id, session }: { id: string; session: Session }) {
         }}
       />
     );
-  if (
-    !query.data ||
-    !compass.data ||
-    query.isPending ||
-    query.isFetching ||
-    compass.isPending ||
-    compass.isFetching
-  )
-    return <Loading />;
+  if (!query.data || !compass.data) return <Loading />;
   const active = compass.data.items.filter(
       (i) => i.kind === 'area' && !i.archived,
     ),
@@ -77,7 +72,21 @@ function Wheel({ id, session }: { id: string; session: Session }) {
   const label = (a: { title: string; assessedOn: string; id: string }) =>
     a.assessedOn + ' · ' + a.title + ' · ' + a.id.slice(0, 8);
   return (
-    <>
+    <Revalidation
+      pending={query.isFetching || compass.isFetching}
+      error={error}
+      fallback={
+        error ? (
+          <ReadError
+            error={error}
+            retry={() => {
+              void query.refetch();
+              void compass.refetch();
+            }}
+          />
+        ) : undefined
+      }
+    >
       <h1>{m.wheel}</h1>
       <p className={styles.lead}>{w.intro}</p>
       <p>{w.immutable}</p>
@@ -248,6 +257,6 @@ function Wheel({ id, session }: { id: string; session: Session }) {
           </>
         )
       )}
-    </>
+    </Revalidation>
   );
 }

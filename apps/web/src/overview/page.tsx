@@ -85,6 +85,7 @@ export function OverviewPage({ session }: { session: Session }) {
       ),
     retry: false,
     networkMode: 'always',
+    refetchOnReconnect: 'always',
   });
   const choiceQuery = useQuery({
     queryKey: ['overview', actor, 'choices', context],
@@ -92,6 +93,7 @@ export function OverviewPage({ session }: { session: Session }) {
       api('/api/overview', overviewSchema, undefined, signal),
     retry: false,
     networkMode: 'always',
+    refetchOnReconnect: 'always',
     enabled: context !== 'all' && !selected.isError,
   });
   const choices = context === 'all' ? selected : choiceQuery;

@@ -56,6 +56,12 @@ Field wraps a native input with a visible label, unique generated ID, associated
 
 ## Workspace selection
 
-Select wraps the native select with a visible label, unique generated ID, hint association and token-based focus. It preserves native props, disabled behavior and keyboard interaction; the feature owns authorization, selection and loading. Default/disabled examples and inline Docs associations are verified. The catalog now has twelve examples, 48 viewport/theme checks and five Docs checks (53 total).
+Select wraps the native select with a visible label, unique generated ID, hint association and token-based focus. It preserves native props, disabled behavior and keyboard interaction; the feature owns authorization, selection and loading. Default/disabled examples and inline Docs associations are verified. The catalog now has fourteen examples, 56 viewport/theme checks and five Docs checks (61 total).
 
 The overview uses separate personal/group cards with real membership metadata, responsive single/two-column layout and source labels. Within-overview selection preserves control focus, while ordinary destination navigation still focuses main content. Real browser tests cover native keyboard type-ahead, history, both themes, 320px layout and axe. Desktop light and mobile dark screenshots were inspected; automated checks remain distinct from a manual assistive-technology audit.
+
+## Reflection input and history
+
+Textarea preserves native multiline behavior, label/hint associations, length limits and theme focus styling. Its default/disabled examples run across both themes and viewports. Workspace forms preserve drafts while hidden during transient authorization checks and discard them on real access/identity changes.
+
+Life Wheel uses interactive native-button bars as a responsive radar equivalent, plus an accessible values/comparison table. Enter/Space selects an area for qualitative detail; no total life score is calculated. Missing historical entries show a dash. Explicit sharing previews only selected fields, with separate confirmation and read-only recipient presentation. Compass, wheel and sharing screens have light/dark mobile/desktop axe coverage and inspected screenshots.

@@ -12,6 +12,7 @@ const fields = [
 ] as const;
 interface ShareInput {
   destinationWorkspaceId: string;
+  expectedAuthorName: string;
   title: string;
   areaIds: string[];
   fields: (typeof fields)[number][];
@@ -86,6 +87,8 @@ export function createSharingStore(pool: pg.Pool) {
             [actor],
           )
         ).rows[0]!;
+        if (author.display_name !== input.expectedAuthorName)
+          throw new Error('PREVIEW_CHANGED');
         const row = (
           await c.query<CopyRow>(
             `INSERT INTO kompass.shared_assessments(workspace_id,author_id,author_name,destination_name,title,assessed_on,entries) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING ${columns}`,

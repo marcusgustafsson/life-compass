@@ -24,6 +24,8 @@ export const m = {
   conflict:
     'Innehållet har ändrats av någon annan. Ditt utkast finns kvar. Hämta senaste version innan du fortsätter.',
   reload: 'Hämta senaste version',
+  previewChanged:
+    'Ditt namn har ändrats. Hämta senaste version och förhandsvisa delningen igen.',
   failed: 'Det gick inte att spara. Ditt utkast finns kvar. Försök igen.',
   unavailable: 'Arbetsytan är inte tillgänglig.',
   saving: 'Sparar…',

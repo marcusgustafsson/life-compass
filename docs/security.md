@@ -43,3 +43,9 @@ Provide export and deletion before hosted beta. Document how shared records are 
 ## Implemented account/group boundary
 
 FORCE RLS protects users, groups, memberships, workspaces and invitations. Runtime reads explicit authorized DTOs and invokes narrow mutation functions; it has no direct mutation grants on these tables. Auth-session persistence is server-only and precedes identity lookup. No API accepts a caller-selected actor. Group members see display names/roles, not other users’ email/profile/private-workspace records. Invitations and personal sharing are distinct capabilities. The read/write content matrix above remains a requirement for future resource modules.
+
+## Implemented planning boundaries
+
+Migrations 0003–0005 force RLS on compass items, assessments/entries and shared copies. The API derives actor identity only from the session. Content mutation locks recheck group membership, and same-workspace composite foreign keys reject foreign area/assessment references. The runtime cannot move compass items between workspaces, update/delete captured history, or append entries after the capture transaction. Separate maintenance credentials remain outside runtime startup permissions.
+
+Sharing reconstructs explicit selected fields from the owner's personal snapshot and checks current group authorization. Copy responses exclude private source IDs/notes unless that text field was selected. A changed author name invalidates the preview. Recipients cannot edit or revoke others' copies. The author-management exception exposes only one's own copies and recorded destination name, including after departure; it does not restore group reads. Revocation deletes the published copy only. See [ADR 0009](adr/0009-core-planning-and-selected-copies.md).

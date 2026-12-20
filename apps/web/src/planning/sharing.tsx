@@ -78,12 +78,14 @@ function Composer({
   session: Session;
   close: () => void;
 }) {
+  const client = useQueryClient();
   const query = useQuery({
     queryKey: ['share-destinations', session.user!.id, assessment.id],
     queryFn: ({ signal }) =>
       api('/api/overview', overviewSchema, undefined, signal),
     retry: false,
     networkMode: 'always',
+    refetchOnReconnect: 'always',
   });
   const [destination, setDestination] = useState(''),
     [title, setTitle] = useState(assessment.title),
@@ -130,6 +132,10 @@ function Composer({
         />
         <SaveForm
           label={s.confirm}
+          reload={async () => {
+            setPreview(false);
+            await client.invalidateQueries({ queryKey: ['session'] });
+          }}
           action={async () => {
             await api(
               '/api/workspaces/' +
@@ -144,6 +150,7 @@ function Composer({
                 body: {
                   title,
                   destinationWorkspaceId: destination,
+                  expectedAuthorName: session.user!.displayName,
                   areaIds: areas,
                   fields,
                 },
@@ -272,6 +279,7 @@ function Copies({ id, session }: { id: string; session: Session }) {
       ),
     retry: false,
     networkMode: 'always',
+    refetchOnReconnect: 'always',
   });
   if (query.error)
     return <ReadError error={query.error} retry={() => void query.refetch()} />;

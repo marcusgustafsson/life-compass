@@ -1,3 +1,4 @@
+import { Revalidation } from '../account/revalidation';
 import { useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router';
@@ -23,24 +24,35 @@ export function WorkspaceFrame({
       api('/api/overview/' + id, overviewSchema, undefined, signal),
     retry: false,
     networkMode: 'always',
+    refetchOnReconnect: 'always',
   });
-  if (query.error)
+  if (query.error && !query.data)
     return <ReadError error={query.error} retry={() => void query.refetch()} />;
-  if (query.isPending || query.isFetching) return <Loading />;
+  if (!query.data) return <Loading />;
   const workspace = query.data.workspaces[0]!;
   return (
-    <div className={styles.page} key={id}>
-      <p className={styles.context}>
-        {workspace.kind === 'personal' ? m.personal : workspace.name}
-      </p>
-      <nav aria-label={m.overview} className={styles.actions}>
-        <Link to={'/overview/' + id}>{m.overview}</Link>
-        <Link to={'/workspaces/' + id + '/compass'}>{m.compass}</Link>
-        <Link to={'/workspaces/' + id + '/wheel'}>{m.wheel}</Link>
-        <Link to={'/workspaces/' + id + '/shared'}>{m.shared}</Link>
-      </nav>
-      {children(id!)}
-    </div>
+    <Revalidation
+      pending={query.isFetching}
+      error={query.error}
+      fallback={
+        query.error ? (
+          <ReadError error={query.error} retry={() => void query.refetch()} />
+        ) : undefined
+      }
+    >
+      <div className={styles.page} key={id}>
+        <p className={styles.context}>
+          {workspace.kind === 'personal' ? m.personal : workspace.name}
+        </p>
+        <nav aria-label={m.overview} className={styles.actions}>
+          <Link to={'/overview/' + id}>{m.overview}</Link>
+          <Link to={'/workspaces/' + id + '/compass'}>{m.compass}</Link>
+          <Link to={'/workspaces/' + id + '/wheel'}>{m.wheel}</Link>
+          <Link to={'/workspaces/' + id + '/shared'}>{m.shared}</Link>
+        </nav>
+        {children(id!)}
+      </div>
+    </Revalidation>
   );
 }
 export function ReadError({
@@ -105,9 +117,11 @@ export function SaveForm({
       {error !== undefined && (
         <div role="alert">
           <p>
-            {error instanceof ApiError && error.status === 409
-              ? m.conflict
-              : m.failed}
+            {error instanceof ApiError && error.code === 'PREVIEW_CHANGED'
+              ? m.previewChanged
+              : error instanceof ApiError && error.status === 409
+                ? m.conflict
+                : m.failed}
           </p>
           {error instanceof ApiError && error.status === 409 && reload && (
             <Button

@@ -371,3 +371,239 @@ test('previews only selected fields, shares a read-only copy and revokes it afte
     await other.close();
   }
 });
+
+async function delayedVisibilityCheck(page: Page) {
+  let release!: () => void, started!: () => void;
+  const gate = new Promise<void>((r) => {
+      release = r;
+    }),
+    arrived = new Promise<void>((r) => {
+      started = r;
+    });
+  await page.route('**/api/session', async (route) => {
+    const response = await route.fetch();
+    started();
+    await gate;
+    await route.fulfill({ response }).catch(() => {});
+  });
+  await page.evaluate(() =>
+    window.dispatchEvent(new Event('visibilitychange')),
+  );
+  await arrived;
+  return async () => {
+    release();
+    await page.unroute('**/api/session');
+  };
+}
+test('retains compass and wheel drafts across hidden successful session revalidation', async ({
+  page,
+  system,
+}) => {
+  const user = await login(page, system.url, 'alex@example.test');
+  await command(
+    page,
+    system.url,
+    '/api/workspaces/' + user.personalWorkspaceId + '/compass',
+    { kind: 'area', title: 'Vila' },
+  );
+  await page.goto(
+    system.url + '/workspaces/' + user.personalWorkspaceId + '/compass',
+  );
+  await page.getByRole('button', { name: 'Ny kompassdel' }).click();
+  await page.getByLabel('Rubrik', { exact: true }).fill('Oskickat utkast');
+  await page
+    .getByLabel('Vad betyder det för dig?')
+    .fill('Min långa osparade text');
+  let release = await delayedVisibilityCheck(page);
+  try {
+    await expect(page.getByLabel('Rubrik', { exact: true })).toBeHidden();
+  } finally {
+    await release();
+  }
+  await expect(page.getByLabel('Rubrik', { exact: true })).toHaveValue(
+    'Oskickat utkast',
+  );
+  await expect(page.getByLabel('Vad betyder det för dig?')).toHaveValue(
+    'Min långa osparade text',
+  );
+  await page.goto(
+    system.url + '/workspaces/' + user.personalWorkspaceId + '/wheel',
+  );
+  await page.getByRole('button', { name: 'Ny reflektion' }).click();
+  await page.getByLabel('Rubrik', { exact: true }).fill('Osparad reflektion');
+  await page.getByLabel('Vila', { exact: true }).check();
+  const field = page
+    .getByRole('group', { name: 'Vila' })
+    .getByLabel('Egna tankar');
+  await field.fill('Tankar att behålla');
+  release = await delayedVisibilityCheck(page);
+  try {
+    await expect(field).toBeHidden();
+  } finally {
+    await release();
+  }
+  await expect(field).toHaveValue('Tankar att behålla');
+  await expect(page.getByLabel('Rubrik', { exact: true })).toHaveValue(
+    'Osparad reflektion',
+  );
+  await command(page, system.url, '/auth/logout', {});
+  await page.evaluate(() =>
+    window.dispatchEvent(new Event('visibilitychange')),
+  );
+  await expect(
+    page.getByRole('link', { name: 'Logga in eller skapa konto' }),
+  ).toBeVisible();
+  await expect(field).toHaveCount(0);
+});
+test('clears inaccessible group cards and drafts after conflict reload is denied', async ({
+  page,
+  browser,
+  system,
+}) => {
+  const other = await browser.newContext(),
+    owner = await other.newPage();
+  try {
+    const user = await login(page, system.url, 'alex@example.test');
+    await login(owner, system.url, 'bea@example.test');
+    const group = await command(owner, system.url, '/api/groups', {
+      name: 'Grupp för utkast',
+    });
+    const invite = await command(
+      owner,
+      system.url,
+      '/api/groups/' + group.id + '/invitations',
+      { email: 'alex@example.test' },
+    );
+    await command(
+      page,
+      system.url,
+      '/api/invitations/' +
+        new URL(invite.url).pathname.split('/').pop() +
+        '/accept',
+      {},
+    );
+    const detail = await (
+        await page.request.get(system.url + '/api/groups/' + group.id)
+      ).json(),
+      root = '/api/workspaces/' + detail.workspaceId + '/compass';
+    const item = await command(owner, system.url, root, {
+      kind: 'area',
+      title: 'Grupphemlighet',
+      description: 'Skyddad grupptext',
+    });
+    await page.goto(
+      system.url + '/workspaces/' + detail.workspaceId + '/compass',
+    );
+    await page
+      .getByRole('article', { name: 'Grupphemlighet' })
+      .getByRole('button', { name: 'Redigera' })
+      .click();
+    await page.getByLabel('Rubrik', { exact: true }).fill('Hemligt utkast');
+    await command(owner, system.url, root + '/' + item.id, {
+      ...item,
+      title: 'Annan ändring',
+      archived: false,
+      expectedVersion: 1,
+    });
+    await page.getByRole('button', { name: 'Spara', exact: true }).click();
+    await expect(page.getByRole('alert')).toContainText('ändrats');
+    await command(
+      owner,
+      system.url,
+      '/api/groups/' + group.id + '/members/' + user.id,
+      {},
+      'DELETE',
+    );
+    let release!: () => void, started!: () => void;
+    const gate = new Promise<void>((r) => {
+        release = r;
+      }),
+      arrived = new Promise<void>((r) => {
+        started = r;
+      });
+    await page.route(system.url + root, async (route) => {
+      const response = await route.fetch();
+      started();
+      await gate;
+      await route.fulfill({ response }).catch(() => {});
+    });
+    await page.getByRole('button', { name: 'Hämta senaste version' }).click();
+    await arrived;
+    try {
+      await expect(page.getByRole('article')).toBeHidden();
+      await expect(page.getByLabel('Rubrik', { exact: true })).toBeHidden();
+    } finally {
+      release();
+      await page.unroute(system.url + root);
+    }
+    await expect(
+      page.getByText('Skyddad grupptext', { exact: false }),
+    ).toHaveCount(0);
+    await expect(page.getByLabel('Rubrik', { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('article')).toHaveCount(0);
+  } finally {
+    await other.close();
+  }
+});
+
+test('requires a new sharing preview after the author name changes', async ({
+  page,
+  system,
+}) => {
+  const user = await login(page, system.url, 'alex@example.test');
+  const root = '/api/workspaces/' + user.personalWorkspaceId;
+  const area = await command(page, system.url, root + '/compass', {
+    kind: 'area',
+    title: 'Vila',
+  });
+  await command(page, system.url, root + '/assessments', {
+    title: 'Namnbyte',
+    assessedOn: '2026-12-20',
+    entries: [{ areaId: area.id, satisfaction: 7, importance: 9 }],
+  });
+  const group = await command(page, system.url, '/api/groups', {
+    name: 'Profilgruppen',
+  });
+  const detail = await (
+    await page.request.get(system.url + '/api/groups/' + group.id)
+  ).json();
+  await page.goto(
+    system.url + '/workspaces/' + user.personalWorkspaceId + '/wheel',
+  );
+  await page.getByRole('button', { name: 'Dela valda delar' }).click();
+  const form = page.getByRole('region', { name: 'Välj vad du vill dela' });
+  await form
+    .getByLabel('Grupp', { exact: true })
+    .selectOption(detail.workspaceId);
+  await form.getByLabel('Vila', { exact: true }).check();
+  await form.getByLabel('Nöjdhet (1–10)', { exact: true }).check();
+  await form.getByRole('button', { name: 'Förhandsvisa delning' }).click();
+  const preview = page.getByRole('region', {
+    name: 'Förhandsvisning av delningen',
+  });
+  await expect(preview).toContainText('Delad av alex');
+  await command(page, system.url, '/api/onboarding', {
+    displayName: 'Alex uppdaterad',
+  });
+  await preview.getByRole('button', { name: 'Bekräfta och dela' }).click();
+  await expect(preview.getByRole('alert')).toContainText('namn har ändrats');
+  expect(
+    (
+      await (
+        await page.request.get(system.url + '/api/published-assessments')
+      ).json()
+    ).copies,
+  ).toEqual([]);
+  await preview.getByRole('button', { name: 'Hämta senaste version' }).click();
+  await form.getByRole('button', { name: 'Förhandsvisa delning' }).click();
+  await expect(preview).toContainText('Delad av Alex uppdaterad');
+  await preview.getByRole('button', { name: 'Bekräfta och dela' }).click();
+  await expect(page.getByRole('status')).toContainText('Delningen är sparad');
+  expect(
+    (
+      await (
+        await page.request.get(system.url + '/api/published-assessments')
+      ).json()
+    ).copies[0].authorName,
+  ).toBe('Alex uppdaterad');
+});

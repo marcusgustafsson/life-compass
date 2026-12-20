@@ -1,3 +1,4 @@
+import { Revalidation } from './revalidation';
 import { SharingPage } from '../planning/sharing';
 import { WheelPage } from '../planning/wheel';
 import { CompassPage } from '../planning/compass';
@@ -90,115 +91,128 @@ function AccountRoutes() {
   }, [location.pathname]);
   let content;
   if (remoteLogout) content = <SignInRequired />;
-  else if (resetting || query.isFetching) content = <Loading />;
-  else if (query.isError)
+  else if (resetting) content = <Loading />;
+  else if (query.isError && !query.data)
     content = (
       <ErrorNotice error={query.error} retry={() => void query.refetch()} />
     );
-  else if (query.isPending) content = <Loading />;
+  else if (!query.data) content = <Loading />;
   else {
     const session = query.data;
     content = (
-      <div key={session.user?.id ?? 'anonymous'} className={styles.page}>
-        {session.user && (
-          <IdentityBar
-            session={session}
-            logout={async () => {
-              const result = await api(
-                '/auth/logout',
-                z.object({ redirect: z.string() }),
-                { method: 'POST', csrf: session.csrfToken, body: {} },
-              );
-              announceSessionChange('logout');
-              abortPrivateRequests();
-              await client.cancelQueries();
-              client.clear();
-              window.location.assign(result.redirect);
-            }}
-          />
-        )}
-        {session.user && !session.user.onboarded ? (
-          <Onboarding session={session} refresh={() => query.refetch()} />
-        ) : (
-          <Routes>
-            <Route
-              path="/workspaces/:id/shared"
-              element={
-                session.user ? (
-                  <SharingPage session={session} />
-                ) : (
-                  <SignInRequired />
-                )
-              }
+      <Revalidation
+        pending={query.isFetching}
+        error={query.error}
+        fallback={
+          query.error ? (
+            <ErrorNotice
+              error={query.error}
+              retry={() => void query.refetch()}
             />
-            <Route
-              path="/workspaces/:id/wheel"
-              element={
-                session.user ? (
-                  <WheelPage session={session} />
-                ) : (
-                  <SignInRequired />
-                )
-              }
+          ) : undefined
+        }
+      >
+        <div key={session.user?.id ?? 'anonymous'} className={styles.page}>
+          {session.user && (
+            <IdentityBar
+              session={session}
+              logout={async () => {
+                const result = await api(
+                  '/auth/logout',
+                  z.object({ redirect: z.string() }),
+                  { method: 'POST', csrf: session.csrfToken, body: {} },
+                );
+                announceSessionChange('logout');
+                abortPrivateRequests();
+                await client.cancelQueries();
+                client.clear();
+                window.location.assign(result.redirect);
+              }}
             />
-            <Route
-              path="/workspaces/:id/compass"
-              element={
-                session.user ? (
-                  <CompassPage session={session} />
-                ) : (
-                  <SignInRequired />
-                )
-              }
-            />
-            <Route
-              path="/overview/:id?"
-              element={
-                session.user ? (
-                  <OverviewPage session={session} />
-                ) : (
-                  <SignInRequired />
-                )
-              }
-            />
-            <Route
-              path="/account"
-              element={<AccountPage session={session} />}
-            />
-            <Route
-              path="/groups"
-              element={
-                session.user ? (
-                  <GroupsPage session={session} />
-                ) : (
-                  <SignInRequired />
-                )
-              }
-            />
-            <Route
-              path="/groups/:id"
-              element={
-                session.user ? (
-                  <GroupPage session={session} />
-                ) : (
-                  <SignInRequired />
-                )
-              }
-            />
-            <Route
-              path="/join/:token"
-              element={
-                session.user ? (
-                  <JoinPage session={session} />
-                ) : (
-                  <SignInRequired />
-                )
-              }
-            />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        )}
-      </div>
+          )}
+          {session.user && !session.user.onboarded ? (
+            <Onboarding session={session} refresh={() => query.refetch()} />
+          ) : (
+            <Routes>
+              <Route
+                path="/workspaces/:id/shared"
+                element={
+                  session.user ? (
+                    <SharingPage session={session} />
+                  ) : (
+                    <SignInRequired />
+                  )
+                }
+              />
+              <Route
+                path="/workspaces/:id/wheel"
+                element={
+                  session.user ? (
+                    <WheelPage session={session} />
+                  ) : (
+                    <SignInRequired />
+                  )
+                }
+              />
+              <Route
+                path="/workspaces/:id/compass"
+                element={
+                  session.user ? (
+                    <CompassPage session={session} />
+                  ) : (
+                    <SignInRequired />
+                  )
+                }
+              />
+              <Route
+                path="/overview/:id?"
+                element={
+                  session.user ? (
+                    <OverviewPage session={session} />
+                  ) : (
+                    <SignInRequired />
+                  )
+                }
+              />
+              <Route
+                path="/account"
+                element={<AccountPage session={session} />}
+              />
+              <Route
+                path="/groups"
+                element={
+                  session.user ? (
+                    <GroupsPage session={session} />
+                  ) : (
+                    <SignInRequired />
+                  )
+                }
+              />
+              <Route
+                path="/groups/:id"
+                element={
+                  session.user ? (
+                    <GroupPage session={session} />
+                  ) : (
+                    <SignInRequired />
+                  )
+                }
+              />
+              <Route
+                path="/join/:token"
+                element={
+                  session.user ? (
+                    <JoinPage session={session} />
+                  ) : (
+                    <SignInRequired />
+                  )
+                }
+              />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          )}
+        </div>
+      </Revalidation>
     );
   }
   return (

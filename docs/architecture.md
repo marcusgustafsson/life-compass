@@ -1,6 +1,6 @@
 # Architecture
 
-Status: readiness, design system, accounts/sessions, group membership and workspace overview are locally implemented and verified. Cognito hosting and planning content remain unverified/planned. See [ADR 0001](adr/0001-initial-architecture.md).
+Status: readiness, design system, accounts/sessions, group membership, workspace overview and core life planning are locally implemented and verified. Cognito hosting and annual planning remain unverified/planned. See [ADR 0001](adr/0001-initial-architecture.md).
 
 ## Boundaries
 
@@ -39,3 +39,11 @@ Use structured redacted logs and request IDs. Readiness reports unavailable depe
 Add a transactional outbox only with the first background notification/integration. Jobs recheck current permissions, use idempotency keys and bounded retries with dead-letter handling. External calendar sync is deferred until ownership, deletion, conflicts, cursors and consent have explicit contracts.
 
 Hosting remains a deployment adapter choice; local core development needs no AWS account. See [deployment](deployment.md). Do not deploy from untrusted PR contexts.
+
+## Core planning content
+
+Compass items use optimistic versions, archive state and editable type/text fields. Workspace content writes serialize with assessment capture; group membership changes conflict with the content authorization lock. Forced RLS and composite assessment/area foreign keys provide database boundaries. Submitted assessments have immutable entries with recorded area names; runtime grants and a creation-transaction guard prohibit later mutation or append. See [ADR 0009](adr/0009-core-planning-and-selected-copies.md).
+
+Selected sharing copies only explicitly chosen fields and area labels into a currently authorized group. The server compares the expected preview author name with the current profile before publishing; a mismatch requires a new preview. Recipients cannot edit copies. Authors can list/revoke their own copies after leaving, without reading current group information. Group-list reads still require membership.
+
+Private form subtrees remain mounted, hidden and inert during transient revalidation so unsaved in-memory drafts survive. Successful revalidation restores them; actual denial, logout and identity/workspace changes discard the scoped subtree. Reads resume on reconnect. Conflict-reload reads hide content while pending and trigger the privacy reset on denial. No draft or query content is persisted to browser storage.

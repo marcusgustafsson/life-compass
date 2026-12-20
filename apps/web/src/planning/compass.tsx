@@ -1,3 +1,5 @@
+import { Revalidation, accessDenied } from '../account/revalidation';
+import { accessChanged } from '../account/privacy';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Field, Select, Textarea } from '@kompass/design-system';
@@ -28,7 +30,9 @@ function Compass({ id, session }: { id: string; session: Session }) {
     queryFn: ({ signal }) => api(endpoint, compassSchema, undefined, signal),
     retry: false,
     networkMode: 'always',
+    refetchOnReconnect: 'always',
   });
+  const [reloading, setReloading] = useState(false);
   const [editor, setEditor] = useState<CompassItem | null>(),
     [showArchived, setShowArchived] = useState(false);
   const refresh = async () => {
@@ -36,11 +40,19 @@ function Compass({ id, session }: { id: string; session: Session }) {
   };
   const write = async (path: string, body: object) =>
     api(path, compassItem, { method: 'POST', csrf: session.csrfToken, body });
-  if (query.error)
+  if (query.error && !query.data)
     return <ReadError error={query.error} retry={() => void query.refetch()} />;
-  if (query.isPending || query.isFetching) return <Loading />;
+  if (!query.data) return <Loading />;
   return (
-    <>
+    <Revalidation
+      pending={query.isFetching || reloading}
+      error={query.error}
+      fallback={
+        query.error ? (
+          <ReadError error={query.error} retry={() => void query.refetch()} />
+        ) : undefined
+      }
+    >
       <h1>{m.compass}</h1>
       <p className={styles.lead}>{m.intro}</p>
       <p>{m.privacy}</p>
@@ -72,9 +84,18 @@ function Compass({ id, session }: { id: string; session: Session }) {
               await refresh();
             }}
             reload={async () => {
-              const fresh = await api(endpoint, compassSchema);
-              const row = fresh.items.find((x) => x.id === editor?.id);
-              if (row) setEditor(row);
+              setReloading(true);
+              try {
+                const fresh = await api(endpoint, compassSchema);
+                const row = fresh.items.find((x) => x.id === editor?.id);
+                if (row) setEditor(row);
+              } catch (error) {
+                if (accessDenied(error))
+                  window.dispatchEvent(new Event(accessChanged));
+                throw error;
+              } finally {
+                setReloading(false);
+              }
             }}
             secondary={
               <Button type="button" onClick={() => setEditor(undefined)}>
@@ -176,6 +197,6 @@ function Compass({ id, session }: { id: string; session: Session }) {
             </article>
           ))}
       </div>
-    </>
+    </Revalidation>
   );
 }

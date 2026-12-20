@@ -99,6 +99,7 @@ export async function accountRoutes(
       INVALID_INVITATION: 404,
       OWNER_REQUIRED: 409,
       CONFLICT: 409,
+      PREVIEW_CHANGED: 409,
       INVALID_INPUT: 400,
     };
     const status =

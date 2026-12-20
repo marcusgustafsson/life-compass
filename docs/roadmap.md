@@ -115,7 +115,7 @@ Status: completed and verified locally at the workspace/metadata boundary on `fe
 - [x] Verify API/direct-DB denials, pooled identity reset, ownership changes, removal, delayed responses, keyboard selection, history and signed-out direct links.
 - [x] Update documentation and record actual results.
 
-Boundary: existing workspace/ownership/member foreign keys are verified. Content-specific authorization and composite workspace/resource foreign keys must be added and verified when phase 4+ introduces those tables. This overview shows real workspace metadata only; it is not a content-sharing or planning dashboard yet. See [design](superpowers/specs/2026-12-20-workspace-overview-design.md), [implementation evidence](implementation-log.md) and [PR checks](https://github.com/marcusgustafsson/life-compass/pull/1/checks).
+Boundary: existing workspace/ownership/member foreign keys are verified. Phase 4 now implements and verifies compass/assessment/copy authorization and composite references. Later modules must add and verify their own workspace/resource boundaries. This overview shows real workspace metadata only; it is not a content-sharing or planning dashboard yet. See [design](superpowers/specs/2026-12-20-workspace-overview-design.md), [implementation evidence](implementation-log.md) and [PR checks](https://github.com/marcusgustafsson/life-compass/pull/1/checks).
 
 ## Phase 4 — Core life planning
 
@@ -123,30 +123,32 @@ Dependencies: 3. Exit criteria: Independent personal/shared direction and histor
 
 ### Epic 4.1: Life Compass
 
-Status: implemented locally; final independent review and delivery verification in progress.
+Status: completed and verified locally on `feat/engineering-foundation`; awaiting merge via PR #1.
 
-- [ ] Define acceptance and write/run failing behavior tests.
-- [ ] Implement: Configurable areas, roles, mission, values, principles, boundaries and long-term direction.
-- [ ] Verify: Create/edit/archive in each workspace; private content excluded from shared view.
-- [ ] Update documentation and record actual results.
+- [x] Define acceptance and write/run failing behavior tests.
+- [x] Implement: Configurable areas, roles, mission, values, principles, boundaries and long-term direction.
+- [x] Verify: Create/edit/archive in each workspace; private content excluded from shared view.
+- [x] Update documentation and record actual results.
 
 ### Epic 4.2: Life Wheel and history
 
-Status: implemented locally; final independent review and delivery verification in progress.
+Status: completed and verified locally on `feat/engineering-foundation`; awaiting merge via PR #1.
 
-- [ ] Define acceptance and write/run failing behavior tests.
-- [ ] Implement: Assessment entries, qualitative reflections, interactive chart plus accessible equivalent, historical comparisons.
-- [ ] Verify: Submitted assessments stay stable; chart/table agree; keyboard use verified.
-- [ ] Update documentation and record actual results.
+- [x] Define acceptance and write/run failing behavior tests.
+- [x] Implement: Assessment entries, qualitative reflections, interactive chart plus accessible equivalent, historical comparisons.
+- [x] Verify: Submitted assessments stay stable; chart/table agree; keyboard use verified.
+- [x] Update documentation and record actual results.
 
 ### Epic 4.3: Selected assessment sharing
 
-Status: implemented locally; final independent review and delivery verification in progress.
+Status: completed and verified locally on `feat/engineering-foundation`; awaiting merge via PR #1.
 
-- [ ] Define acceptance and write/run failing behavior tests.
-- [ ] Implement: Preview chosen fields and publish deliberate copy into an authorized shared workspace; include dashboard links.
-- [ ] Verify: Omitted private notes never appear; permission rechecked at publish; provenance retained without private dereference.
-- [ ] Update documentation and record actual results.
+- [x] Define acceptance and write/run failing behavior tests.
+- [x] Implement: Preview chosen fields and publish deliberate copy into an authorized shared workspace; include dashboard links.
+- [x] Verify: Omitted private notes never appear; permission rechecked at publish; provenance retained without private dereference.
+- [x] Update documentation and record actual results.
+
+Evidence: [core planning execution record](implementation-log.md), [ADR 0009](adr/0009-core-planning-and-selected-copies.md) and [PR checks](https://github.com/marcusgustafsson/life-compass/pull/1/checks). Selected copies are author-revocable; recipients cannot edit them. No hosted production readiness is claimed.
 
 ## Phase 5 — Annual planning — MVP milestone
 
@@ -344,4 +346,6 @@ Minor deferred: retry demo uses Storybook Reload story for reset; its check-agai
 
 2026-12-20: phase 3.3 adds the authorized workspace overview, native selector and review regressions. The local suite now has 131 tests (25 unit/API/component/contract, 29 PostgreSQL, 4 infrastructure, 20 app browser and 53 catalog). See the [execution record](implementation-log.md) for precise boundaries and the one deferred selector-label edge case.
 
-Next task: phase 4.1 Life Compass, including content-specific workspace authorization.
+2026-12-20: phases 4.1–4.3 passed local review and 164 tests (26 unit/API/component/contract, 39 PostgreSQL, 4 infrastructure, 34 app browser, 61 catalog). See the [execution record](implementation-log.md) for scope and deferred minor follow-ups.
+
+Next task: phase 5.1 annual plans and foundational goals.
