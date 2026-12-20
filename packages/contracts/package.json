@@ -4,7 +4,8 @@
   "type": "module",
   "exports": {
     ".": "./src/readiness.ts",
-    "./accounts": "./src/accounts.ts"
+    "./accounts": "./src/accounts.ts",
+    "./overview": "./src/overview.ts"
   },
   "scripts": {
     "test": "vitest run --root ../.. packages/contracts/src"

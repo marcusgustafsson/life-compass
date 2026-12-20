@@ -45,3 +45,9 @@ it('accepts only bounded internal group and invitation return paths', () => {
   ])
     expect(returnPath.safeParse(path).success).toBe(false);
 });
+it('preserves bounded personal/group overview paths across sign-in', () => {
+  expect(returnPath.parse('/overview')).toBe('/overview');
+  const path = '/overview/12345678-1234-4234-8234-123456789abc';
+  expect(returnPath.parse(path)).toBe(path);
+  expect(returnPath.safeParse('/overview//elsewhere.test').success).toBe(false);
+});

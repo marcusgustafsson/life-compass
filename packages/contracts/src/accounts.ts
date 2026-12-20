@@ -7,7 +7,9 @@ export const emailAddress = z
 export const returnPath = z
   .string()
   .max(200)
-  .regex(/^\/(?:groups(?:\/[0-9a-f-]{36})?|join\/[A-Za-z0-9_-]{43})$/);
+  .regex(
+    /^\/(?:(?:groups|overview)(?:\/[0-9a-f-]{36})?|join\/[A-Za-z0-9_-]{43})$/,
+  );
 export const developmentAccountInput = z.strictObject({
   email: emailAddress.refine((v) => v.endsWith('.test')),
   displayName,

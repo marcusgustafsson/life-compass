@@ -1,3 +1,4 @@
+import { registerOverviewRoutes } from '../overview-routes';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import cookie from '@fastify/cookie';
 import session from '@fastify/session';
@@ -222,6 +223,7 @@ export async function accountRoutes(
       return { ok: true };
     },
   );
+  registerOverviewRoutes(app, pool, actor);
   app.get(
     '/api/groups',
     { schema: { response: { 200: json(z.array(groupSchema)) } } },
