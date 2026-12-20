@@ -36,6 +36,7 @@ export const test = base.extend<{
     try {
       await migrateDatabase(owner.toString());
       const apiPort = await freePort();
+      const port = await freePort();
       const runtime = new URL(owner);
       runtime.username = 'kompass_app';
       runtime.password = 'local_app_only';
@@ -44,6 +45,9 @@ export const test = base.extend<{
           ...process.env,
           DATABASE_URL: runtime.toString(),
           PORT: String(apiPort),
+          NODE_ENV: 'test',
+          AUTH_MODE: 'development',
+          PUBLIC_ORIGIN: `http://127.0.0.1:${port}`,
         },
         stdio: ['ignore', 'pipe', 'pipe'],
       });
@@ -68,7 +72,6 @@ export const test = base.extend<{
         });
         api!.stderr!.on('data', (data: Buffer) => process.stderr.write(data));
       });
-      const port = await freePort();
       web = await preview({
         configFile: false,
         root: 'apps/web',
@@ -76,7 +79,12 @@ export const test = base.extend<{
           host: '127.0.0.1',
           port,
           strictPort: true,
-          proxy: { '/health': `http://127.0.0.1:${apiPort}` },
+          proxy: Object.fromEntries(
+            ['/health', '/api', '/auth'].map((path) => [
+              path,
+              `http://127.0.0.1:${apiPort}`,
+            ]),
+          ),
         },
       });
       await use({

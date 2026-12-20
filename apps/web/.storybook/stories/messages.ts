@@ -1,4 +1,7 @@
 export const exampleMessages = {
+  groupName: 'Gruppens namn',
+  groupHint: 'Till exempel Vännerna.',
+  groupError: 'Skriv ett namn.',
   landmark: 'Komponentexempel',
   activate: 'Prova knappen',
   disabled: 'Inte tillgänglig',

@@ -1,6 +1,7 @@
 import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: './component-tests',
+  outputDir: './test-results/catalog',
   workers: 1,
   retries: 0,
   reporter: 'list',
@@ -18,7 +19,7 @@ export default defineConfig({
         { name: 'mobile', viewport: { width: 320, height: 740 } },
       ].map(({ name, viewport }) => ({
         name: `${name}-${colorScheme}`,
-        testMatch: '**/catalog.spec.ts',
+        testMatch: ['**/catalog.spec.ts', '**/field.spec.ts'],
         use: {
           viewport,
           colorScheme: colorScheme as 'light' | 'dark',

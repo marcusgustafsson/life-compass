@@ -7,6 +7,11 @@ export default defineConfig({
   external: [
     'fastify',
     '@fastify/swagger',
+    '@fastify/cookie',
+    '@fastify/session',
+    '@fastify/csrf-protection',
+    '@fastify/rate-limit',
+    'openid-client',
     'pg',
     'drizzle-orm',
     'drizzle-orm/node-postgres',

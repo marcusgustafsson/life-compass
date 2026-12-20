@@ -5,7 +5,13 @@ function navigate(event: MouseEvent<HTMLAnchorElement>) {
   const target = document.getElementById(event.currentTarget.hash.slice(1));
   target?.focus();
 }
-export function Shell({ children }: { children: ReactNode }) {
+export function Shell({
+  children,
+  accountMode = false,
+}: {
+  children: ReactNode;
+  accountMode?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const menu = useRef<HTMLButtonElement>(null);
   return (
@@ -43,7 +49,7 @@ export function Shell({ children }: { children: ReactNode }) {
           data-open={open}
         >
           <a
-            href="#main-content"
+            href={accountMode ? '/' : '#main-content'}
             onClick={(event) => {
               navigate(event);
               setOpen(false);
@@ -52,7 +58,7 @@ export function Shell({ children }: { children: ReactNode }) {
             {sv.start}
           </a>
           <a
-            href="#connection"
+            href={accountMode ? '/#connection' : '#connection'}
             onClick={(event) => {
               navigate(event);
               setOpen(false);
@@ -60,13 +66,14 @@ export function Shell({ children }: { children: ReactNode }) {
           >
             {sv.connection}
           </a>
+          <a href="/groups">{sv.account}</a>
         </nav>
         <p className={styles.sidebarNote}>{sv.footer}</p>
       </aside>
       <div className={styles.body}>
         <header className={styles.context}>
           <span>{sv.previewContext}</span>
-          <span>{sv.noWorkspace}</span>
+          <span>{accountMode ? sv.account : sv.noWorkspace}</span>
         </header>
         <main id="main-content" tabIndex={-1} className={styles.content}>
           {children}

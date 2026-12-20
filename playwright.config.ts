@@ -1,6 +1,7 @@
 import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: './e2e',
+  outputDir: './test-results/app',
   fullyParallel: false,
   workers: 1,
   retries: 0,
