@@ -48,7 +48,7 @@ Interfaces: consume Task 2 DTOs; preserve invitation return path across sign-in;
 
 ### Task 4: Review and delivery
 
-- [ ] Run all test layers, built app/catalog and credential-free synth; visually inspect key mobile and focus states.
-- [ ] One independent final review; important findings get reproducing red–green tests and full regression verification.
-- [ ] Update ADR/security/architecture/roadmap terminology from household to groups where current, preserve original source. Record implementation vs live Cognito/deployment limits.
-- [ ] Push existing branch/PR, verify real GitHub CI and record evidence. Keep worktree and draft PR; no merge or deployment.
+- [x] Run all test layers, built app/catalog and credential-free synth; visually inspect key mobile and focus states.
+- [x] One independent final review; important findings get reproducing red–green tests and full regression verification.
+- [x] Update ADR/security/architecture/roadmap terminology from household to groups where current, preserve original source. Record implementation vs live Cognito/deployment limits.
+- [x] Push existing branch/PR, verify real GitHub CI and record evidence. Keep worktree and draft PR; no merge or deployment.

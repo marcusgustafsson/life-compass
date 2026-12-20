@@ -16,13 +16,13 @@
 
 Only show implemented destinations. Prefer contextual links over a sidebar full of future modules. Mobile uses a compact navigation menu with visible selected context.
 
-The workspace selector uses Mitt liv, Vårt liv (actual workspace name where there are several) and Samlad översikt. Combined views label source workspaces; create/edit actions require one explicit destination. Persisting a remembered workspace is only a preference and never proof of access.
+The planned workspace selector uses Mitt liv, a selected group name and Samlad översikt. Combined views label source workspaces; create/edit actions require one explicit destination. Persisting a remembered workspace is only a preference and never proof of access.
 
 ## Journeys
 
-**Get useful quickly:** create account → personal workspace → optional family invitation → optional suggested areas → first direction or goal. Nonessential reflection can be skipped and resumed. Existing content survives interrupted onboarding.
+**Get useful quickly:** create account → personal workspace → optional group invitation → optional suggested areas → first direction or goal. Nonessential reflection can be skipped and resumed. Existing content survives interrupted onboarding.
 
-**Plan privately and together:** select personal workspace → set direction → choose year → save personal theme/priorities. Switch to family workspace and author a separate plan. Nothing is copied implicitly.
+**Plan privately and together:** select personal workspace → set direction → choose year → save personal theme/priorities. Switch to a group workspace and author a separate plan. Nothing is copied implicitly.
 
 **Reflect before sharing:** create private assessment → save snapshot → compare earlier assessment → choose selected fields → preview destination/content → confirm a shared copy. Explain that people who have already read a shared copy cannot be made to forget it.
 
@@ -35,3 +35,7 @@ The workspace selector uses Mitt liv, Vårt liv (actual workspace name where the
 ## Feedback and accessibility
 
 Every save announces success or recoverable failure; retain unsaved input on transient failure. Validation messages link to fields. Warn about unsaved edits before switching context. Charts have text/table equivalents and never rely on color alone. Design keyboard interactions and focus restoration with each feature.
+
+## Current account/group routes
+
+`/account` offers configured Cognito login/registration or explicitly fictional local accounts. `/groups` lists memberships and creates groups. `/groups/:id` shows the group/member lifecycle; `/join/:token` preserves the invitation across login and requires explicit acceptance. The shell exposes Konto och grupper alongside Start/Anslutning. Planning navigation and the workspace selector above remain future features.
