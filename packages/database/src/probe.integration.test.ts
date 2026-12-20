@@ -1,3 +1,6 @@
+import { mkdtemp, mkdir, copyFile, writeFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { afterEach, beforeEach, expect, it } from 'vitest';
@@ -39,7 +42,7 @@ it('applies migrations, permits restricted readiness and safely replays', async 
   const before = await database.pool.query(
     'SELECT hash, created_at FROM drizzle.__drizzle_migrations',
   );
-  expect(before.rows).toHaveLength(1);
+  expect(before.rows).toHaveLength(2);
   await migrateDatabase(ownerUrl);
   expect(
     (
@@ -63,5 +66,38 @@ it('rejects an unreachable database', async () => {
     await expect(down.probe()).rejects.toThrow();
   } finally {
     await down.close();
+  }
+});
+
+it('rejects an old database that lacks identity and group tables', async () => {
+  const folder = await mkdtemp(join(tmpdir(), 'kompass-old-schema-'));
+  try {
+    await mkdir(join(folder, 'meta'));
+    await copyFile(
+      new URL('../migrations/0000_runtime_schema.sql', import.meta.url),
+      join(folder, '0000_runtime_schema.sql'),
+    );
+    await writeFile(
+      join(folder, 'meta/_journal.json'),
+      JSON.stringify({
+        version: '7',
+        dialect: 'postgresql',
+        entries: [
+          {
+            idx: 0,
+            version: '7',
+            when: 1797760000000,
+            tag: '0000_runtime_schema',
+            breakpoints: true,
+          },
+        ],
+      }),
+    );
+    await migrateDatabase(ownerUrl, { migrationsFolder: folder });
+    await expect(database.probe()).rejects.toThrow(
+      'Required migration unavailable',
+    );
+  } finally {
+    await rm(folder, { recursive: true, force: true });
   }
 });

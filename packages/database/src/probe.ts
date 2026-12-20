@@ -17,7 +17,7 @@ export function createDatabase(connectionString: string) {
     pool,
     async probe() {
       const result = await db.execute<{ ready: boolean }>(
-        sql`SELECT EXISTS(SELECT 1 FROM drizzle.__drizzle_migrations WHERE created_at = 1797760000000) AS ready`,
+        sql`SELECT EXISTS(SELECT 1 FROM drizzle.__drizzle_migrations WHERE created_at = 1797760001000) AS ready`,
       );
       if (result.rows[0]?.ready !== true)
         throw new Error('Required migration unavailable');
