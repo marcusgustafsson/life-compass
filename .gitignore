@@ -12,3 +12,5 @@ cdk.out/
 *.key
 .DS_Store
 *.log
+
+storybook-static/

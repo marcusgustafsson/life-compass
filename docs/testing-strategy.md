@@ -51,3 +51,9 @@ Phase 0 is documentation-only: check links, source fidelity and consistency. No 
 `pnpm test:infra` checks the synthesized frontend stacks for private/versioned/encrypted retained assets, scoped CloudFront read access, TLS and dev/prod separation. `pnpm infra:synth` emits templates without AWS lookups or deployment. Both run in the credential-free `quality` job.
 
 PostgreSQL upgrade fixtures exercise preservation of fictional records, exact decimals/timestamps, constraints and runtime grants; replay; failure rollback and corrected retry; serialization of concurrent runners; rejection of changed applied history, unordered versions and files changed while waiting for the migration lock. Fixtures remain outside product migrations.
+
+## Implemented phase 2.2 checks
+
+`pnpm build:storybook` builds the isolated developer catalog; `pnpm test:storybook` serves that artifact and tests eight real component/composition examples in four viewport/theme combinations, plus generated documentation. No DB fixture or mocked API is needed. Tests verify observable keyboard activation counts, disabled behavior, pending semantics, status text/live-region semantics, neutral empty content, error-to-ready focus retention, no horizontal overflow and zero axe A/AA violations. Screenshots support visual inspection; they are not snapshot assertions or a complete WCAG audit.
+
+CI keeps Storybook build/test under the existing `quality` check. Storybook's Accessibility panel is for interactive inspection; CI failure is enforced by Playwright/axe rather than an unconfigured addon test runner. App E2E remains responsible for real service failure/recovery and responsive shell behavior.

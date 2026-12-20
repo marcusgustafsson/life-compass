@@ -28,7 +28,7 @@ PWA installability and offline behavior are separate. Cache static assets only i
 
 `@kompass/design-tokens/theme.css` defines primitives (palette, spacing, typography, controls) and semantic colors. `prefers-color-scheme` switches semantic assignments to the dark theme. Components use semantic colors, not palette literals. The web app imports tokens once. Future consuming applications must do the same. No theme toggle or persisted preference is introduced.
 
-`@kompass/design-system` exports Button (native props, disabled behavior and ref preserved) and StatusMessage (polite live status with a decorative state indicator). Domain fetching remains in the web feature; the design-system package contains no business logic. Storybook is the next epic (2.2).
+`@kompass/design-system` exports Button (native props, disabled behavior and ref preserved) and StatusMessage (polite live status with a decorative state indicator). Domain fetching remains in the web feature; the design-system package contains no business logic. Storybook documents these components in epic 2.2.
 
 The web Shell uses a desktop sidebar, a mobile disclosure navigation below 760px, a keyboard skip link and a preview-context header. Start and Anslutning point to real page sections. Escape closes mobile navigation and returns focus; choosing a destination closes it and focuses content. There is no workspace selector until identity and authorization exist. The menu is an ordinary disclosure, not a modal or ARIA menu widget.
 
@@ -37,3 +37,15 @@ Verification includes actual built-browser keyboard navigation, 320px layout, li
 Measured WCAG contrast ratios for the implemented colors (light / dark): text on surface 13.44 / 14.63; muted text on surface 5.86 / 9.64; action on muted surface 7.98 / 9.50; button text on action 10.14 / 10.94; focus on surface 5.81 / 8.89; focus on muted surface 4.99 / 7.72. Decorative borders do not carry state by themselves. Status is always conveyed in text.
 
 Review identified suppressed focus outlines on anchor destinations. A built-browser regression reproduced the missing outline before replacing it with token-based `:focus-visible` styles. Keyboard-only tests cover skip-to-content, the following Tab to retry, mobile disclosure, Escape focus return and section navigation. Axe also scans the expanded mobile navigation.
+
+## Component catalog (phase 2.2)
+
+Run `pnpm storybook` for the local catalog at port 6007. Stories live in `apps/web/.storybook/stories` and consume the design-system public exports. They are outside the application entrypoint. Native props, state semantics and keyboard expectations are documented in the generated Docs pages; Swedish example messages are centralized in `messages.ts`.
+
+Button examples cover enabled, disabled and pending states, with a local activation counter. StatusMessage covers loading, ready and error. Feedback compositions demonstrate neutral empty content and synchronous retry with retained focus. The retry story is explicitly a local state demonstration; application E2E continues to verify real database failure and recovery. No unused public EmptyState component or fictional planning screen is introduced.
+
+Playwright tests the built catalog instead of adding a second browser runner. The accessibility addon remains available for interactive inspection, while explicit axe assertions fail CI. All eight examples run at desktop and 320px in both system themes. Autodocs prop tables and feedback documentation have an additional smoke test. The developer catalog is local and is not included in frontend deployment assets.
+
+Visual focus review: the mobile dark enabled-button screenshot shows an unobscured gold outline after both Enter and Space; the desktop light retry screenshot shows retained focus on the same button after the status changes. Automated focus/axe checks do not replace manual assistive-technology testing. Storybook's own generated documentation chrome is outside the component WCAG scan scope.
+
+Reference: [Storybook React/Vite](https://storybook.js.org/docs/get-started/frameworks/react-vite) and [accessibility testing](https://storybook.js.org/docs/writing-tests/accessibility-testing). Dependencies are pinned to 11.0.7 after checking compatibility with this workspace's React, Vite and TypeScript versions.

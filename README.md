@@ -2,7 +2,7 @@
 
 A personal and family life OS connecting values, annual direction, everyday choices and reflection.
 
-**Status: first engineering slice implemented.** A Swedish responsive preview checks a real Fastify API and PostgreSQL migration state. No accounts or private planning data exist yet. Source is public; application data will remain authorization-controlled.
+**Status: local foundation, responsive shell and component catalog implemented.** A Swedish responsive preview checks a real Fastify API and PostgreSQL migration state. No accounts or private planning data exist yet. Source is public; application data will remain authorization-controlled.
 
 ## Start here
 
@@ -14,7 +14,7 @@ A personal and family life OS connecting values, annual direction, everyday choi
 - [Security](docs/security.md) · [Testing](docs/testing-strategy.md)
 - [Design system](docs/design-system.md)
 - [AWS and GitHub deployment](docs/deployment.md)
-- [Next implementation slice](docs/plans/2026-12-20-engineering-foundation.md)
+- [Latest implementation slice](docs/plans/2026-12-20-component-documentation.md)
 - [Agent instructions](AGENTS.md)
 
 ## Development
@@ -56,7 +56,7 @@ Stop local services with Ctrl+C and `docker compose down`; the named volume pres
 
 See [execution evidence](docs/implementation-log.md). GitHub Actions runs formatting, lint, typecheck, unit/component/contract tests, real PostgreSQL integration, build and Chromium E2E. Required check name: `quality`. Branch protection still needs repository configuration; a workflow alone does not enforce it.
 
-Authentication, workspace isolation/RLS, application features, Storybook and deployment are later tasks. CDK definitions are locally verified as described below. This preview stores no private user data and is not production-ready. Automated keyboard/focus checks and visual inspection do not constitute a complete screen-reader/WCAG audit.
+Authentication, workspace isolation/RLS, application features and deployment are later tasks. CDK definitions are locally verified as described below. This preview stores no private user data and is not production-ready. Automated keyboard/focus checks and visual inspection do not constitute a complete screen-reader/WCAG audit.
 
 ## Hosting
 
@@ -77,4 +77,17 @@ The migration runner serializes concurrent runs and rejects changes to already-a
 
 ## Application shell
 
-The preview now uses shared design tokens and native Button/StatusMessage primitives. Desktop navigation becomes a keyboard-accessible disclosure on mobile. Start and Anslutning navigate within the existing page; private/shared workspace controls arrive with identity in phase 3. The theme follows the operating system. `pnpm test:e2e` verifies light/dark accessibility and mobile navigation as well as real database failure/recovery. Component stories are the next roadmap step.
+The preview now uses shared design tokens and native Button/StatusMessage primitives. Desktop navigation becomes a keyboard-accessible disclosure on mobile. Start and Anslutning navigate within the existing page; private/shared workspace controls arrive with identity in phase 3. The theme follows the operating system. `pnpm test:e2e` verifies light/dark accessibility and mobile navigation as well as real database failure/recovery. Component examples and usage guidance are available in the local Storybook catalog.
+
+## Component catalog
+
+```sh
+pnpm storybook
+# Open http://localhost:6007
+pnpm build:storybook
+pnpm test:storybook
+```
+
+Storybook 11.0.7 uses the same Button, StatusMessage and theme CSS as the application. Eight examples document native keyboard activation, disabled/pending actions, loading/ready/error status, empty content and local retry composition. Docs pages include prop tables and usage/focus guidance. Swedish examples are fictional and require no API, database or AWS credentials. Use the operating system/browser color-scheme preference to inspect light and dark themes; the background tool is disabled so it cannot hide the actual theme.
+
+The static artifact is `storybook-static/`, separate from `apps/web/dist`. `pnpm test:storybook` requires that build and Chromium; it starts a temporary local server on port 6006 and runs 32 example checks (desktop/320px × light/dark) plus a docs smoke test. CI runs both build and tests. The Accessibility panel supports interactive inspection; CI explicitly runs axe against the built examples. Screenshots are inspection artifacts, not visual-regression baselines. No Storybook hosting/publishing is configured.

@@ -15,6 +15,13 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["apps", "packages", "e2e", "*.ts"],
+  "include": [
+    "apps",
+    "packages",
+    "e2e",
+    "*.ts",
+    "component-tests",
+    "apps/web/.storybook"
+  ],
   "exclude": ["**/dist", "node_modules"]
 }

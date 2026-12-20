@@ -18,7 +18,10 @@
     "build": "pnpm --filter @kompass/web build && tsup",
     "db:migrate": "tsx packages/database/src/migrate-cli.ts",
     "test:infra": "vitest run --config vitest.infrastructure.config.ts",
-    "infra:synth": "cdk synth '*' --no-lookups --no-telemetry --quiet"
+    "infra:synth": "cdk synth '*' --no-lookups --no-telemetry --quiet",
+    "storybook": "pnpm --filter @kompass/web storybook",
+    "build:storybook": "pnpm --filter @kompass/web build:storybook",
+    "test:storybook": "playwright test --config playwright.storybook.config.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

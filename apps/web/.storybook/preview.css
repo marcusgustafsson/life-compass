@@ -1,0 +1,13 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  color: var(--text);
+  background: var(--surface);
+  font-family: var(--font-body);
+  line-height: var(--line-body);
+}
+#storybook-root {
+  max-width: var(--content-width);
+}

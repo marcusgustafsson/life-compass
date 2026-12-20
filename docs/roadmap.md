@@ -73,12 +73,14 @@ Evidence: [2.1 execution plan/log](plans/2026-12-20-shell.md), [design system](d
 
 ### Epic 2.2: Component documentation
 
-Status: planned.
+Status: implemented and locally verified; independent review and GitHub CI pending.
 
-- [ ] Define acceptance and write/run failing behavior tests.
-- [ ] Implement: Add Storybook stories and tests for used controls and loading/empty/error states.
-- [ ] Verify: Component interactions and accessibility checks pass; manual focus review recorded.
-- [ ] Update documentation and record actual results.
+- [x] Define acceptance and write/run failing behavior tests (eight missing catalog examples).
+- [x] Add Storybook docs and examples for Button, StatusMessage and empty/retry compositions.
+- [x] Verify component interactions, accessibility and visual focus review.
+- [ ] Record local and actual GitHub CI evidence.
+
+Evidence: [2.2 execution plan/log](plans/2026-12-20-component-documentation.md). Storybook remains a local/static developer catalog; application behavior and cloud resources are unchanged.
 
 ## Phase 3 — Identity and workspaces
 
