@@ -1,3 +1,4 @@
+import { registerPlanningRoutes } from '../planning-routes';
 import { registerOverviewRoutes } from '../overview-routes';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import cookie from '@fastify/cookie';
@@ -97,6 +98,8 @@ export async function accountRoutes(
       NOT_FOUND: 404,
       INVALID_INVITATION: 404,
       OWNER_REQUIRED: 409,
+      CONFLICT: 409,
+      INVALID_INPUT: 400,
     };
     const status =
       codes[e.message] ??
@@ -224,6 +227,7 @@ export async function accountRoutes(
     },
   );
   registerOverviewRoutes(app, pool, actor);
+  registerPlanningRoutes(app, pool, actor);
   app.get(
     '/api/groups',
     { schema: { response: { 200: json(z.array(groupSchema)) } } },

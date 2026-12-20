@@ -1,4 +1,6 @@
 export const exampleMessages = {
+  reflection: 'Reflektion',
+  reflectionHint: 'Skriv med egna ord.',
   workspaceLabel: 'Visa arbetsyta',
   workspaceHint: 'Välj en personlig eller gemensam arbetsyta.',
   combinedWorkspace: 'Samlad översikt',

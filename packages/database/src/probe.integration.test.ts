@@ -2,6 +2,7 @@ import { mkdtemp, mkdir, copyFile, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
+import journal from '../migrations/meta/_journal.json';
 import pg from 'pg';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { createDatabase } from './probe';
@@ -42,7 +43,7 @@ it('applies migrations, permits restricted readiness and safely replays', async 
   const before = await database.pool.query(
     'SELECT hash, created_at FROM drizzle.__drizzle_migrations',
   );
-  expect(before.rows).toHaveLength(3);
+  expect(before.rows).toHaveLength(journal.entries.length);
   await migrateDatabase(ownerUrl);
   expect(
     (

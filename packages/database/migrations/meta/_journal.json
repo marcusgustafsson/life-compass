@@ -22,6 +22,13 @@
       "when": 1797760002000,
       "tag": "0002_unique_invitation_recipient",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797760003000,
+      "tag": "0003_compass",
+      "breakpoints": true
     }
   ]
 }

@@ -23,6 +23,7 @@ export default defineConfig({
           '**/catalog.spec.ts',
           '**/field.spec.ts',
           '**/select.spec.ts',
+          '**/textarea.spec.ts',
         ],
         use: {
           viewport,

@@ -54,6 +54,7 @@ function Card({
       </div>
       <p>{workspace.kind === 'personal' ? m.privateNote : m.groupNote}</p>
       <div className={styles.actions}>
+        <Link to={'/workspaces/' + workspace.id + '/compass'}>{m.compass}</Link>
         {combined ? (
           <Link to={'/overview/' + workspace.id}>{m.open}</Link>
         ) : workspace.kind === 'personal' ? (

@@ -7,7 +7,8 @@
   font-weight: 600;
 }
 .field input,
-.field select {
+.field select,
+.field textarea {
   width: 100%;
   min-width: 0;
   font: inherit;
@@ -19,7 +20,8 @@
   border-radius: var(--radius-control);
 }
 .field input:focus-visible,
-.field select:focus-visible {
+.field select:focus-visible,
+.field textarea:focus-visible {
   outline: var(--focus-width) solid var(--focus);
   outline-offset: var(--space-1);
 }
@@ -36,4 +38,8 @@
 }
 .error {
   color: var(--danger);
+}
+
+.field textarea {
+  resize: vertical;
 }

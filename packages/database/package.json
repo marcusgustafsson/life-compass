@@ -5,7 +5,8 @@
   "exports": {
     ".": "./src/probe.ts",
     "./groups": "./src/groups.ts",
-    "./overview": "./src/overview.ts"
+    "./overview": "./src/overview.ts",
+    "./planning": "./src/planning.ts"
   },
   "scripts": {
     "test": "vitest run --root ../.. packages/database/src",

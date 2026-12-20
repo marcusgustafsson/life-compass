@@ -8,7 +8,7 @@ export const returnPath = z
   .string()
   .max(200)
   .regex(
-    /^\/(?:(?:groups|overview)(?:\/[0-9a-f-]{36})?|join\/[A-Za-z0-9_-]{43})$/,
+    /^\/(?:(?:groups|overview)(?:\/[0-9a-f-]{36})?|join\/[A-Za-z0-9_-]{43}|workspaces\/[0-9a-f-]{36}\/(?:compass|wheel|shared))$/,
   );
 export const developmentAccountInput = z.strictObject({
   email: emailAddress.refine((v) => v.endsWith('.test')),

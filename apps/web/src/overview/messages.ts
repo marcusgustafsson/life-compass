@@ -1,5 +1,6 @@
 export const m = {
   overview: 'Översikt',
+  compass: 'Livskompass',
   combined: 'Samlad översikt',
   personal: 'Mitt liv',
   selector: 'Visa arbetsyta',
@@ -23,7 +24,7 @@ export const m = {
   account: 'Ditt konto',
   members: 'Hantera medlemskap',
   nextTitle: 'Plats för er riktning',
-  next: 'Livskompass, mål och planering kommer i kommande steg. Här kan du redan nu välja arbetsyta och se vilka utrymmen du har tillgång till.',
+  next: 'Börja med livsområden och värderingar i din livskompass. Mål och årsplanering kommer i nästa steg.',
   manageGroups: 'Dina grupper',
   back: 'Till samlad översikt',
   unavailable: 'Du har inte tillgång till den här arbetsytan.',

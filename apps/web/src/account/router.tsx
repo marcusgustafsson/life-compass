@@ -1,3 +1,4 @@
+import { CompassPage } from '../planning/compass';
 import { OverviewPage } from '../overview/page';
 import { sv } from '../messages/sv';
 import { useEffect, useState, useCallback, useRef } from 'react';
@@ -118,6 +119,16 @@ function AccountRoutes() {
           <Onboarding session={session} refresh={() => query.refetch()} />
         ) : (
           <Routes>
+            <Route
+              path="/workspaces/:id/compass"
+              element={
+                session.user ? (
+                  <CompassPage session={session} />
+                ) : (
+                  <SignInRequired />
+                )
+              }
+            />
             <Route
               path="/overview/:id?"
               element={

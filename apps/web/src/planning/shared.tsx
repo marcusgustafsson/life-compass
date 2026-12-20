@@ -1,0 +1,128 @@
+import { useState, type ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Link, useParams } from 'react-router';
+import type { Session } from '@kompass/contracts/accounts';
+import { overviewSchema } from '@kompass/contracts/overview';
+import { Button } from '@kompass/design-system';
+import { api, ApiError } from '../account/api';
+import { Loading, ErrorNotice } from '../account/shared';
+import { m } from './messages';
+import styles from './styles.module.css';
+export { styles };
+export function WorkspaceFrame({
+  session,
+  children,
+}: {
+  session: Session;
+  children: (id: string) => ReactNode;
+}) {
+  const { id } = useParams();
+  const query = useQuery({
+    queryKey: ['planning-workspace', session.user!.id, id],
+    queryFn: ({ signal }) =>
+      api('/api/overview/' + id, overviewSchema, undefined, signal),
+    retry: false,
+    networkMode: 'always',
+  });
+  if (query.error)
+    return <ReadError error={query.error} retry={() => void query.refetch()} />;
+  if (query.isPending || query.isFetching) return <Loading />;
+  const workspace = query.data.workspaces[0]!;
+  return (
+    <div className={styles.page} key={id}>
+      <p className={styles.context}>
+        {workspace.kind === 'personal' ? m.personal : workspace.name}
+      </p>
+      <nav aria-label={m.overview} className={styles.actions}>
+        <Link to={'/overview/' + id}>{m.overview}</Link>
+        <Link to={'/workspaces/' + id + '/compass'}>{m.compass}</Link>
+      </nav>
+      {children(id!)}
+    </div>
+  );
+}
+export function ReadError({
+  error,
+  retry,
+}: {
+  error: unknown;
+  retry: () => void;
+}) {
+  return (
+    <div className={styles.page}>
+      {error instanceof ApiError && error.status === 404 ? (
+        <p role="alert">{m.unavailable}</p>
+      ) : (
+        <ErrorNotice error={error} retry={retry} />
+      )}
+      <Link to="/overview">{m.overview}</Link>
+    </div>
+  );
+}
+export function SaveForm({
+  children,
+  action,
+  label = m.save,
+  reload,
+  secondary,
+}: {
+  children?: ReactNode;
+  action: (data: FormData) => Promise<void>;
+  label?: string;
+  reload?: () => Promise<void>;
+  secondary?: ReactNode;
+}) {
+  const [pending, setPending] = useState(false),
+    [error, setError] = useState<unknown>();
+  return (
+    <form
+      className={styles.form}
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (pending) return;
+        const data = new FormData(e.currentTarget);
+        setPending(true);
+        setError(undefined);
+        try {
+          await action(data);
+        } catch (e) {
+          setError(e);
+        } finally {
+          setPending(false);
+        }
+      }}
+    >
+      {children}
+      <div className={styles.actions}>
+        <Button type="submit" disabled={pending} aria-busy={pending}>
+          {label}
+        </Button>
+        {secondary}
+      </div>
+      {pending && <p role="status">{m.saving}</p>}
+      {error !== undefined && (
+        <div role="alert">
+          <p>
+            {error instanceof ApiError && error.status === 409
+              ? m.conflict
+              : m.failed}
+          </p>
+          {error instanceof ApiError && error.status === 409 && reload && (
+            <Button
+              type="button"
+              onClick={async () => {
+                try {
+                  await reload();
+                } catch (e) {
+                  setError(e);
+                }
+              }}
+            >
+              {m.reload}
+            </Button>
+          )}
+        </div>
+      )}
+    </form>
+  );
+}
