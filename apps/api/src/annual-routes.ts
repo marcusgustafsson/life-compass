@@ -1,0 +1,149 @@
+import type { FastifyInstance, FastifyRequest } from 'fastify';
+import type pg from 'pg';
+import { z } from 'zod';
+import {
+  yearParams,
+  goalParams,
+  planInput,
+  planUpdate,
+  annualPlan,
+  annualRead,
+  goalsSchema,
+  goalInput,
+  goalUpdate,
+  goalSchema,
+  goalLinkInput,
+} from '@kompass/contracts/annual';
+import { workspaceParams } from '@kompass/contracts/planning';
+import { createAnnualStore } from '@kompass/database/annual';
+const json = (schema: z.ZodType) =>
+  z.toJSONSchema(schema, { target: 'draft-7' });
+export function registerAnnualRoutes(
+  app: FastifyInstance,
+  pool: pg.Pool,
+  actor: (req: FastifyRequest) => string,
+) {
+  const store = createAnnualStore(pool),
+    path = '/api/workspaces/:id/plans/:year';
+  app.get(
+    path,
+    {
+      schema: { params: json(yearParams), response: { 200: json(annualRead) } },
+    },
+    async (req) => {
+      const p = yearParams.parse(req.params);
+      return store.read(actor(req), p.id, Number(p.year));
+    },
+  );
+  app.post(
+    path,
+    {
+      schema: {
+        params: json(yearParams),
+        body: json(planInput),
+        response: { 200: json(annualPlan) },
+      },
+    },
+    async (req) => {
+      const p = yearParams.parse(req.params);
+      return store.savePlan(
+        actor(req),
+        p.id,
+        Number(p.year),
+        planInput.parse(req.body),
+      );
+    },
+  );
+  app.post(
+    path + '/edit',
+    {
+      schema: {
+        params: json(yearParams),
+        body: json(planUpdate),
+        response: { 200: json(annualPlan) },
+      },
+    },
+    async (req) => {
+      const p = yearParams.parse(req.params),
+        input = planUpdate.parse(req.body);
+      return store.savePlan(
+        actor(req),
+        p.id,
+        Number(p.year),
+        input,
+        input.expectedVersion,
+      );
+    },
+  );
+  app.post(
+    path + '/goals',
+    {
+      schema: {
+        params: json(yearParams),
+        body: json(goalLinkInput),
+        response: { 200: json(annualPlan) },
+      },
+    },
+    async (req) => {
+      const p = yearParams.parse(req.params),
+        i = goalLinkInput.parse(req.body);
+      return store.link(
+        actor(req),
+        p.id,
+        Number(p.year),
+        i.goalId,
+        i.attached,
+        i.expectedVersion,
+      );
+    },
+  );
+  app.get(
+    '/api/workspaces/:id/goals',
+    {
+      schema: {
+        params: json(workspaceParams),
+        response: { 200: json(goalsSchema) },
+      },
+    },
+    async (req) =>
+      store.goals(actor(req), workspaceParams.parse(req.params).id),
+  );
+  app.post(
+    '/api/workspaces/:id/goals',
+    {
+      schema: {
+        params: json(workspaceParams),
+        body: json(goalInput),
+        response: { 200: json(goalSchema) },
+      },
+    },
+    async (req) =>
+      store.saveGoal(
+        actor(req),
+        workspaceParams.parse(req.params).id,
+        goalInput.parse(req.body),
+      ),
+  );
+  app.post(
+    '/api/workspaces/:id/goals/:goalId/edit',
+    {
+      schema: {
+        params: json(goalParams),
+        body: json(goalUpdate),
+        response: { 200: json(goalSchema) },
+      },
+    },
+    async (req) => {
+      const p = goalParams.parse(req.params),
+        i = goalUpdate.parse(req.body);
+      return store.saveGoal(
+        actor(req),
+        p.id,
+        i,
+        p.goalId,
+        i.expectedVersion,
+        i.archived,
+      );
+    },
+  );
+}

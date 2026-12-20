@@ -1,3 +1,4 @@
+import { a } from '../planning/annual-messages';
 import { useEffect, useId } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -56,6 +57,13 @@ function Card({
       <div className={styles.actions}>
         <Link to={'/workspaces/' + workspace.id + '/compass'}>{m.compass}</Link>
         <Link to={'/workspaces/' + workspace.id + '/wheel'}>{m.wheel}</Link>
+        <Link
+          to={
+            '/workspaces/' + workspace.id + '/year/' + new Date().getFullYear()
+          }
+        >
+          {a.annual}
+        </Link>
         <Link to={'/workspaces/' + workspace.id + '/shared'}>{m.shared}</Link>
         {combined ? (
           <Link to={'/overview/' + workspace.id}>{m.open}</Link>

@@ -1,3 +1,4 @@
+import { AnnualPage } from '../planning/annual-page';
 import { Revalidation } from './revalidation';
 import { SharingPage } from '../planning/sharing';
 import { WheelPage } from '../planning/wheel';
@@ -159,6 +160,16 @@ function AccountRoutes() {
                 element={
                   session.user ? (
                     <CompassPage session={session} />
+                  ) : (
+                    <SignInRequired />
+                  )
+                }
+              />
+              <Route
+                path="/workspaces/:id/year/:year"
+                element={
+                  session.user ? (
+                    <AnnualPage session={session} />
                   ) : (
                     <SignInRequired />
                   )

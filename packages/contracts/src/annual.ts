@@ -1,0 +1,117 @@
+import { z } from 'zod';
+export const year = z.number().int().min(1900).max(2200);
+export const yearParams = z.object({
+  id: z.uuid(),
+  year: z.string().regex(/^(19[0-9]{2}|20[0-9]{2}|21[0-9]{2}|2200)$/),
+});
+export const goalParams = z.object({ id: z.uuid(), goalId: z.uuid() });
+const text = z.string().max(4000);
+export const quarter = z.object({
+  quarter: z.number().int().min(1).max(4),
+  theme: text,
+  priorities: text,
+});
+export const planInput = z.object({
+  timeZone: z
+    .string()
+    .min(1)
+    .max(80)
+    .refine((v) => {
+      try {
+        new Intl.DateTimeFormat('sv-SE', { timeZone: v });
+        return true;
+      } catch {
+        return false;
+      }
+    }, 'Invalid time zone'),
+  vision: text,
+  theme: text,
+  priorities: text,
+  more: text,
+  less: text,
+  quarters: z
+    .array(quarter)
+    .length(4)
+    .refine(
+      (v) => new Set(v.map((q) => q.quarter)).size === 4,
+      'Duplicate quarter',
+    ),
+});
+export const planUpdate = planInput.extend({
+  expectedVersion: z.number().int().positive(),
+});
+export const annualPlan = planInput.extend({
+  id: z.uuid(),
+  workspaceId: z.uuid(),
+  year,
+  version: z.number().int().positive(),
+});
+export const goalType = z.enum(['qualitative', 'numeric', 'milestone']);
+export const status = z.enum([
+  'planned',
+  'in_progress',
+  'needs_attention',
+  'completed',
+  'paused',
+]);
+export const decimal = z
+  .string()
+  .regex(/^-?(?:0|[1-9][0-9]{0,12})(?:\.[0-9]{1,3})?$/);
+function scaled(v: string) {
+  const [a, b = ''] = v.split('.');
+  return BigInt(a! + b.padEnd(3, '0'));
+}
+const goalFields = z.object({
+  type: goalType,
+  title: z.string().trim().min(1).max(80),
+  description: text,
+  motivation: text,
+  progressNote: text,
+  areaId: z.uuid().nullable(),
+  status,
+  baseline: decimal.nullable(),
+  current: decimal.nullable(),
+  target: decimal.nullable(),
+  unit: z.string().max(80),
+});
+const validGoal = (v: z.infer<typeof goalFields>) =>
+  v.type === 'numeric'
+    ? v.baseline !== null &&
+      v.current !== null &&
+      v.target !== null &&
+      scaled(v.baseline) !== scaled(v.target)
+    : v.baseline === null &&
+      v.current === null &&
+      v.target === null &&
+      v.unit === '';
+export const goalInput = goalFields.refine(
+  validGoal,
+  'Fields must match goal type',
+);
+export const goalUpdate = goalFields
+  .extend({
+    archived: z.boolean(),
+    expectedVersion: z.number().int().positive(),
+  })
+  .refine(validGoal, 'Fields must match goal type');
+export const goalSchema = goalFields.extend({
+  id: z.uuid(),
+  workspaceId: z.uuid(),
+  archived: z.boolean(),
+  version: z.number().int().positive(),
+  progress: z.object({ percent: z.number().min(0).max(100).nullable() }),
+});
+export const goalsSchema = z.object({ goals: z.array(goalSchema) });
+export const annualRead = z.object({
+  plan: annualPlan.nullable(),
+  goals: z.array(goalSchema),
+});
+export const goalLinkInput = z.object({
+  goalId: z.uuid(),
+  attached: z.boolean(),
+  expectedVersion: z.number().int().positive(),
+});
+export type AnnualPlan = z.infer<typeof annualPlan>;
+export type PlanInput = z.infer<typeof planInput>;
+export type GoalInput = z.infer<typeof goalInput>;
+export type Goal = z.infer<typeof goalSchema>;

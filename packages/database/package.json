@@ -8,7 +8,8 @@
     "./overview": "./src/overview.ts",
     "./planning": "./src/planning.ts",
     "./assessments": "./src/assessments.ts",
-    "./sharing": "./src/sharing.ts"
+    "./sharing": "./src/sharing.ts",
+    "./annual": "./src/annual.ts"
   },
   "scripts": {
     "test": "vitest run --root ../.. packages/database/src",
@@ -16,6 +17,7 @@
   },
   "dependencies": {
     "drizzle-orm": "0.45.4",
-    "pg": "8.23.1"
+    "pg": "8.23.1",
+    "@kompass/contracts": "workspace:*"
   }
 }

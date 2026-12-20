@@ -1,3 +1,4 @@
+import { a } from '../planning/annual-messages';
 import { Revalidation } from '../account/revalidation';
 import { useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -48,6 +49,9 @@ export function WorkspaceFrame({
           <Link to={'/overview/' + id}>{m.overview}</Link>
           <Link to={'/workspaces/' + id + '/compass'}>{m.compass}</Link>
           <Link to={'/workspaces/' + id + '/wheel'}>{m.wheel}</Link>
+          <Link to={'/workspaces/' + id + '/year/' + new Date().getFullYear()}>
+            {a.annual}
+          </Link>
           <Link to={'/workspaces/' + id + '/shared'}>{m.shared}</Link>
         </nav>
         {children(id!)}

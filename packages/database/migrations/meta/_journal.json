@@ -43,6 +43,13 @@
       "when": 1797760005000,
       "tag": "0005_shared_assessments",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797760006000,
+      "tag": "0006_annual_plans",
+      "breakpoints": true
     }
   ]
 }

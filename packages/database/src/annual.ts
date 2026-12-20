@@ -1,0 +1,202 @@
+import type pg from 'pg';
+import type { PlanInput, GoalInput } from '@kompass/contracts/annual';
+import { withActor } from './groups';
+import { requireWorkspace } from './planning';
+import { numericProgress } from './annual-metrics';
+const planColumns =
+  'id,workspace_id AS "workspaceId",year,time_zone AS "timeZone",vision,theme,priorities,more,less,quarters,version';
+const goalColumns =
+  'id,workspace_id AS "workspaceId",type,title,description,motivation,progress_note AS "progressNote",area_id AS "areaId",status,baseline::text,current::text,target::text,unit,archived,version';
+export async function readPlan(c: pg.PoolClient, w: string, year: number) {
+  return (
+    (
+      await c.query(
+        `SELECT ${planColumns} FROM kompass.annual_plans WHERE workspace_id=$1 AND year=$2`,
+        [w, year],
+      )
+    ).rows[0] ?? null
+  );
+}
+export async function readGoals(c: pg.PoolClient, w: string, planId?: string) {
+  const rows = (
+    await c.query(
+      `SELECT ${goalColumns} FROM kompass.goals g WHERE workspace_id=$1 ${planId ? 'AND EXISTS(SELECT 1 FROM kompass.annual_plan_goals l WHERE l.workspace_id=g.workspace_id AND l.goal_id=g.id AND l.plan_id=$2)' : ''} ORDER BY title,id`,
+      planId ? [w, planId] : [w],
+    )
+  ).rows;
+  return rows.map((g) => ({
+    ...g,
+    progress: {
+      percent:
+        g.type === 'numeric'
+          ? numericProgress(g.baseline, g.current, g.target)
+          : null,
+    },
+  }));
+}
+export async function activeArea(
+  c: pg.PoolClient,
+  w: string,
+  id: string | null,
+) {
+  if (
+    id &&
+    !(
+      await c.query(
+        "SELECT id FROM kompass.compass_items WHERE workspace_id=$1 AND id=$2 AND kind='area' AND NOT archived",
+        [w, id],
+      )
+    ).rowCount
+  )
+    throw new Error('INVALID_INPUT');
+}
+export async function bumpPlan(c: pg.PoolClient, w: string, id: string) {
+  await c.query(
+    'UPDATE kompass.annual_plans SET version=version+1 WHERE workspace_id=$1 AND id=$2',
+    [w, id],
+  );
+}
+export function expectVersion(
+  row: { version: number } | null,
+  expected: number,
+) {
+  if (!row) throw new Error('NOT_FOUND');
+  if (row.version !== expected) throw new Error('CONFLICT');
+}
+export function createAnnualStore(pool: pg.Pool) {
+  return {
+    read(actor: string, w: string, year: number) {
+      return withActor(pool, actor, async (c) => {
+        await requireWorkspace(c, w);
+        const plan = await readPlan(c, w, year);
+        return { plan, goals: plan ? await readGoals(c, w, plan.id) : [] };
+      });
+    },
+    goals(actor: string, w: string) {
+      return withActor(pool, actor, async (c) => {
+        await requireWorkspace(c, w);
+        return { goals: await readGoals(c, w) };
+      });
+    },
+    savePlan(
+      actor: string,
+      w: string,
+      year: number,
+      input: PlanInput,
+      expected?: number,
+    ) {
+      return withActor(pool, actor, async (c) => {
+        await c.query('SELECT kompass.lock_content_workspace($1)', [w]);
+        const old = await readPlan(c, w, year);
+        if (expected === undefined) {
+          if (old) throw new Error('CONFLICT');
+        } else expectVersion(old, expected);
+        const values = [
+          w,
+          year,
+          input.timeZone,
+          input.vision,
+          input.theme,
+          input.priorities,
+          input.more,
+          input.less,
+          JSON.stringify(input.quarters),
+        ];
+        return (
+          await c.query(
+            expected === undefined
+              ? `INSERT INTO kompass.annual_plans(workspace_id,year,time_zone,vision,theme,priorities,more,less,quarters) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING ${planColumns}`
+              : `UPDATE kompass.annual_plans SET time_zone=$3,vision=$4,theme=$5,priorities=$6,more=$7,less=$8,quarters=$9,version=version+1 WHERE workspace_id=$1 AND year=$2 RETURNING ${planColumns}`,
+            values,
+          )
+        ).rows[0];
+      });
+    },
+    saveGoal(
+      actor: string,
+      w: string,
+      input: GoalInput,
+      id?: string,
+      expected?: number,
+      archived = false,
+    ) {
+      return withActor(pool, actor, async (c) => {
+        await c.query('SELECT kompass.lock_content_workspace($1)', [w]);
+        const old = id
+          ? (
+              await c.query(
+                'SELECT version,area_id FROM kompass.goals WHERE workspace_id=$1 AND id=$2',
+                [w, id],
+              )
+            ).rows[0]
+          : null;
+        if (id) expectVersion(old, expected!);
+        if (!old || old.area_id !== input.areaId)
+          await activeArea(c, w, input.areaId);
+        const values = [
+          w,
+          input.type,
+          input.title,
+          input.description,
+          input.motivation,
+          input.progressNote,
+          input.areaId,
+          input.status,
+          input.baseline,
+          input.current,
+          input.target,
+          input.unit,
+        ];
+        const saved = (
+          await c.query(
+            id
+              ? `UPDATE kompass.goals SET type=$2,title=$3,description=$4,motivation=$5,progress_note=$6,area_id=$7,status=$8,baseline=$9,current=$10,target=$11,unit=$12,archived=$13,version=version+1 WHERE workspace_id=$1 AND id=$14 RETURNING id`
+              : `INSERT INTO kompass.goals(workspace_id,type,title,description,motivation,progress_note,area_id,status,baseline,current,target,unit) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id`,
+            id ? [...values, archived, id] : values,
+          )
+        ).rows[0];
+        if (id)
+          await c.query(
+            'UPDATE kompass.annual_plans p SET version=version+1 WHERE workspace_id=$1 AND EXISTS(SELECT 1 FROM kompass.annual_plan_goals l WHERE l.workspace_id=p.workspace_id AND l.plan_id=p.id AND l.goal_id=$2)',
+            [w, id],
+          );
+        return (await readGoals(c, w)).find((g) => g.id === saved.id)!;
+      });
+    },
+    link(
+      actor: string,
+      w: string,
+      year: number,
+      goalId: string,
+      attached: boolean,
+      expected: number,
+    ) {
+      return withActor(pool, actor, async (c) => {
+        await c.query('SELECT kompass.lock_content_workspace($1)', [w]);
+        const plan = await readPlan(c, w, year);
+        expectVersion(plan, expected);
+        if (attached) {
+          if (
+            !(
+              await c.query(
+                'SELECT id FROM kompass.goals WHERE workspace_id=$1 AND id=$2 AND NOT archived',
+                [w, goalId],
+              )
+            ).rowCount
+          )
+            throw new Error('INVALID_INPUT');
+          await c.query(
+            'INSERT INTO kompass.annual_plan_goals(workspace_id,plan_id,goal_id) VALUES($1,$2,$3) ON CONFLICT DO NOTHING',
+            [w, plan.id, goalId],
+          );
+        } else
+          await c.query(
+            'DELETE FROM kompass.annual_plan_goals WHERE workspace_id=$1 AND plan_id=$2 AND goal_id=$3',
+            [w, plan.id, goalId],
+          );
+        await bumpPlan(c, w, plan.id);
+        return await readPlan(c, w, year);
+      });
+    },
+  };
+}
