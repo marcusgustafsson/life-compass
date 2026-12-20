@@ -4,6 +4,7 @@ import { Button, Field } from '@kompass/design-system';
 import { useLocation } from 'react-router';
 import { z } from 'zod';
 import { api } from './api';
+import { announceSessionChange } from './privacy';
 import { m } from './messages';
 import { ActionForm } from './shared';
 import styles from './pages.module.css';
@@ -47,6 +48,7 @@ export function AccountPage({ session }: { session: Session }) {
                   },
                 },
               );
+              announceSessionChange();
               location.assign(result.redirect);
             }}
           >

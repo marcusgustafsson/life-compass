@@ -36,3 +36,17 @@ Local verification: frozen install, db:migrate, 14 unit/component/contract tests
 Final verification: 14 unit/component/contract, 3 PostgreSQL integration and 2 built browser tests pass after review fixes. CI passed on a fresh Ubuntu runner. `pnpm dev` verified with HTTP ready response through the frontend proxy. Text contrast ratios: body 13.44:1, muted 5.86:1, button 10.14:1, focus 5.81:1. Chromium emits only an inherited FORCE_COLOR/NO_COLOR environment warning, not an application failure.
 
 The branch and worktree are retained for PR feedback. Public technical readiness endpoints intentionally have no authentication; there are no personal records/endpoints. No production readiness or deployment is claimed.
+
+## 2026-12-20 — Accounts, groups and invitations (3.1–3.2)
+
+Implemented the user's group model for families/friends: independent accounts and personal workspaces, multiple groups, email-bound shareable links, explicit acceptance, seven-day expiry, revocation, member removal, ownership transfer and leaving. No invitation mail is sent. Personal read-sharing and separately editable group content remain with future content modules; membership alone exposes no personal workspace.
+
+Identity uses a Cognito/OIDC adapter and server-side PostgreSQL sessions; local preview uses clearly fictional `.test` accounts. Production configuration rejects local auth. Cognito resources/live interoperability have not been provisioned or verified. See [ADR 0008](adr/0008-accounts-groups-and-invitations.md) for precise hosted setup and release gates.
+
+TDD evidence: missing database functions, three absent API journeys and the missing account page were observed failing before implementation. Missing Field catalog entries also failed before their examples were added. Final review identified elevated runtime credentials, stale data after cross-tab identity changes/denied actions, and ambiguous verified emails. Each received a reproducing failing test, a fix and full-suite verification. A separate upgrade test preserves existing account IDs, groups and private workspaces through migration 0002. Previously applied migration files were not edited.
+
+Final local verification: **108 passing tests** — 24 unit/API/component/contract, 26 PostgreSQL integration, four infrastructure assertions, ten built app browser tests, and 44 built Storybook checks. Typecheck, lint, formatting, production build and credential-free CDK synth passed. Desktop/mobile group views and focus states were visually inspected in light/dark themes. Browser tests include the complete two-account journey, remote removal without manual reload, and delayed responses across logout/account switch. The local migration was applied and the running API returned ready/development session state.
+
+Independent review's two minor test additions are deferred: inline Field Docs associations/contrast (standalone examples are covered), and direct late session-store write after database expiry (normal expiry and late writes after logout/rotation are covered). No remaining Critical/Important findings are unaddressed. Manual assistive-technology auditing remains a release gate.
+
+Review scope decisions: live Cognito/networking stays a separate release verification step; goals/reflection sharing cannot yet be used; invitation links are shared manually per the user's choice. Final documentation, CI and infrastructure checks remain delivery obligations, not deferred functionality. GitHub CI evidence is recorded below after the pushed revision finishes.

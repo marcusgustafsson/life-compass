@@ -1,8 +1,8 @@
 # Kompass
 
-A personal and family life OS connecting values, annual direction, everyday choices and reflection.
+A personal and group life OS for family and friends connecting values, annual direction, everyday choices and reflection.
 
-**Status: local foundation, responsive shell and component catalog implemented.** A Swedish responsive preview checks a real Fastify API and PostgreSQL migration state. No accounts or private planning data exist yet. Source is public; application data will remain authorization-controlled.
+**Status: accounts and groups implemented and verified locally.** Create fictional test accounts, create groups and accept email-bound invitation links. Cognito registration/login is implemented as an adapter but has not been configured or verified in AWS. Personal planning and content sharing remain future work. Source is public; application data is authorization-controlled.
 
 ## Start here
 
@@ -14,7 +14,7 @@ A personal and family life OS connecting values, annual direction, everyday choi
 - [Security](docs/security.md) · [Testing](docs/testing-strategy.md)
 - [Design system](docs/design-system.md)
 - [AWS and GitHub deployment](docs/deployment.md)
-- [Latest implementation slice](docs/plans/2026-12-20-component-documentation.md)
+- [Latest implementation slice](docs/superpowers/plans/2026-12-20-accounts-groups.md)
 - [Agent instructions](AGENTS.md)
 
 ## Development
@@ -29,11 +29,11 @@ pnpm db:migrate
 pnpm dev
 ```
 
-Open http://localhost:5173. Vite proxies `/health` to the API at `127.0.0.1:3001`. PostgreSQL listens only on `127.0.0.1:55432`. If that port is occupied, set `KOMPASS_DB_PORT` and adjust database URLs. The API uses `kompass_app`; migrations use `kompass_owner`. Do not substitute the owner URL into the API configuration.
+Open http://localhost:5173. Vite proxies `/health`, `/api` and `/auth` to the API at `127.0.0.1:3001`. PostgreSQL listens only on `127.0.0.1:55432`. If that port is occupied, set `KOMPASS_DB_PORT` and adjust database URLs. The API uses `kompass_app`; migrations use `kompass_owner`. Do not substitute the owner URL into the API configuration.
 
 Readiness checks the committed migration journal through the restricted runtime role. Liveness remains healthy during a database outage. Dependency failures return only a generic status; no connection details reach the browser. The browser has a five-second request deadline, and the API bounds its readiness response to two seconds.
 
-Public technical endpoints: `/health/live`, `/health/ready`, `/openapi.json`. No personal or household endpoints are implemented.
+Public technical endpoints: `/health/live`, `/health/ready`, `/openapi.json`. Account/group routes are documented in OpenAPI. Open `/account` to use fictional `.test` accounts; `/groups` lists your groups. Create an invitation for a second fictional address, then open its link in a separate browser profile/private window. The recipient signs in with that address and explicitly accepts. No email is sent.
 
 ```sh
 pnpm test
@@ -48,7 +48,7 @@ TEST_DATABASE_URL=postgres://kompass_owner:local_owner_only@127.0.0.1:55432/post
 
 Integration and browser tests create randomly named databases on the **dedicated local test server** and remove only those databases on completion. Never set `TEST_DATABASE_URL` to a production server. E2E starts built API and frontend on temporary ports, tests desktop/mobile, and retains traces on failure. Browser tests include an actual database permission interruption and recovery. No AWS account is needed.
 
-`pnpm build` creates `apps/web/dist` and `apps/api/dist`. To run the built API, supply `DATABASE_URL` and run `node apps/api/dist/server.js`; do not serve the Vite preview server as production infrastructure. The runtime binds to loopback for local development; cloud binding/hosting is a future deployment task.
+`pnpm build` creates `apps/web/dist` and `apps/api/dist`. To run the built API, supply `DATABASE_URL` and the authentication settings from `.env.example`, then run `node apps/api/dist/server.js`; do not serve the Vite preview server as production infrastructure. The runtime binds to loopback for local development; cloud binding/hosting is a future deployment task.
 
 Stop local services with Ctrl+C and `docker compose down`; the named volume preserves development data. Only use `docker compose down -v` when you deliberately want to delete that local database.
 
@@ -56,7 +56,7 @@ Stop local services with Ctrl+C and `docker compose down`; the named volume pres
 
 See [execution evidence](docs/implementation-log.md). GitHub Actions runs formatting, lint, typecheck, unit/component/contract tests, real PostgreSQL integration, build and Chromium E2E. Required check name: `quality`. Branch protection still needs repository configuration; a workflow alone does not enforce it.
 
-Authentication, workspace isolation/RLS, application features and deployment are later tasks. CDK definitions are locally verified as described below. This preview stores no private user data and is not production-ready. Automated keyboard/focus checks and visual inspection do not constitute a complete screen-reader/WCAG audit.
+Account/session and group authorization with RLS are locally verified. Use fictional data only until the hosted-beta gates are complete. Content modules and deployment remain future tasks. CDK definitions are locally verified as described below; this preview is not production-ready. See [account setup and deployment gates](docs/adr/0008-accounts-groups-and-invitations.md). Automated keyboard/focus checks and visual inspection do not constitute a complete screen-reader/WCAG audit.
 
 ## Hosting
 
@@ -77,7 +77,7 @@ The migration runner serializes concurrent runs and rejects changes to already-a
 
 ## Application shell
 
-The preview now uses shared design tokens and native Button/StatusMessage primitives. Desktop navigation becomes a keyboard-accessible disclosure on mobile. Start and Anslutning navigate within the existing page; private/shared workspace controls arrive with identity in phase 3. The theme follows the operating system. `pnpm test:e2e` verifies light/dark accessibility and mobile navigation as well as real database failure/recovery. Component examples and usage guidance are available in the local Storybook catalog.
+The preview now uses shared design tokens and native Button/StatusMessage primitives. Desktop navigation becomes a keyboard-accessible disclosure on mobile. Start and Anslutning navigate within the existing page; Konto och grupper opens the account/group routes. Workspace content switching and dashboard projections remain the next phase. The theme follows the operating system. `pnpm test:e2e` verifies light/dark accessibility and mobile navigation as well as real database failure/recovery. Component examples and usage guidance are available in the local Storybook catalog.
 
 ## Component catalog
 
@@ -88,6 +88,6 @@ pnpm build:storybook
 pnpm test:storybook
 ```
 
-Storybook 11.0.7 uses the same Button, StatusMessage and theme CSS as the application. Eight examples document native keyboard activation, disabled/pending actions, loading/ready/error status, empty content and local retry composition. Docs pages include prop tables and usage/focus guidance. Swedish examples are fictional and require no API, database or AWS credentials. Use the operating system/browser color-scheme preference to inspect light and dark themes; the background tool is disabled so it cannot hide the actual theme.
+Storybook 11.0.7 uses the same Button, StatusMessage, Field and theme CSS as the application. Ten examples document native keyboard activation, disabled/pending actions, loading/ready/error status, empty content local retry composition, and labeled fields with hints/errors. Docs pages include prop tables and usage/focus guidance. Swedish examples are fictional and require no API, database or AWS credentials. Use the operating system/browser color-scheme preference to inspect light and dark themes; the background tool is disabled so it cannot hide the actual theme.
 
-The static artifact is `storybook-static/`, separate from `apps/web/dist`. `pnpm test:storybook` requires that build and Chromium; it starts a temporary local server on port 6006 and runs 32 example checks (desktop/320px × light/dark) plus four Docs checks. CI runs both build and tests. The Accessibility panel supports interactive inspection; CI explicitly runs axe against the built examples. Screenshots are inspection artifacts, not visual-regression baselines. No Storybook hosting/publishing is configured.
+The static artifact is `storybook-static/`, separate from `apps/web/dist`. `pnpm test:storybook` requires that build and Chromium; it starts a temporary local server on port 6006 and runs 40 example checks (desktop/320px × light/dark) plus four Docs checks. CI runs both build and tests. The Accessibility panel supports interactive inspection; CI explicitly runs axe against the built examples. Screenshots are inspection artifacts, not visual-regression baselines. No Storybook hosting/publishing is configured.

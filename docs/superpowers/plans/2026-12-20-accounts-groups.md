@@ -24,27 +24,27 @@ Concurrent accept/revoke/remove/transfer must serialize on the group row; expire
 Files: packages/database/migrations/0001_identity_groups.sql, journal, packages/database/src/groups.ts and groups.integration.test.ts, probe readiness integration tests.
 Interfaces: verified identity provisioning returns internal UUID; withActor(pool,userId,fn) scopes one transaction; group operations accept actor UUID and validated values and return explicit DTOs.
 
-- [ ] RED: real restricted-role tests for idempotent provisioning, private isolation, group membership visibility, wrong recipient/unverified/expired/revoked/replayed/concurrent invitations, owner transfer/leave/remove, rollback and pooled identity reset. Run pnpm test:integration; expect missing tables/functions.
-- [ ] GREEN: explicit migration, FORCE RLS, narrow SECURITY DEFINER functions with fixed search_path/PUBLIC revoked, owner-only admin policy, no runtime direct mutations. One owner foreign-keyed to membership, deferred for atomic creation/transfer.
-- [ ] Verify all integration tests and update required readiness migration. Commit.
+- [x] RED: real restricted-role tests for idempotent provisioning, private isolation, group membership visibility, wrong recipient/unverified/expired/revoked/replayed/concurrent invitations, owner transfer/leave/remove, rollback and pooled identity reset. Run pnpm test:integration; expect missing tables/functions.
+- [x] GREEN: explicit migration, FORCE RLS, narrow SECURITY DEFINER functions with fixed search_path/PUBLIC revoked, owner-only admin policy, no runtime direct mutations. One owner foreign-keyed to membership, deferred for atomic creation/transfer.
+- [x] Verify all integration tests and update required readiness migration. Commit.
 
 ### Task 2: Sessions, identity and API
 
 Files: apps/api/src/identity/_, apps/api/src/groups/_, packages/contracts/src/accounts.ts, app/server configuration, .env.example, API/integration tests.
 Interfaces: identity adapter begin/complete; PostgreSQL session store; GET /api/session returns nullable current user, mode and CSRF token. Protected /api/groups CRUD/membership/invitations call Task 1; /auth/start,/auth/callback,/auth/logout and development account endpoint manage sessions.
 
-- [ ] RED: configuration and session/API tests for production rejection, registration provisioning, anonymous denial, verified recipient, CSRF/Origin, expiry/revocation/rotation, internal-only return paths and stable errors. OIDC test fixture verifies actual code/PKCE exchange through maintained libraries.
-- [ ] GREEN: install pinned libraries, implement identity/session/store contracts and validated routes. Cognito signup uses managed login; local fictional registration takes .test email and display name only. Add bounded rate limits.
-- [ ] Verify unit/API and PostgreSQL integration suites, typecheck/lint. Commit.
+- [x] RED: configuration and session/API tests for production rejection, registration provisioning, anonymous denial, verified recipient, CSRF/Origin, expiry/revocation/rotation, internal-only return paths and stable errors. OIDC test fixture verifies actual code/PKCE exchange through maintained libraries.
+- [x] GREEN: install pinned libraries, implement identity/session/store contracts and validated routes. Cognito signup uses managed login; local fictional registration takes .test email and display name only. Add bounded rate limits.
+- [x] Verify unit/API and PostgreSQL integration suites, typecheck/lint. Commit.
 
 ### Task 3: Account and group journeys
 
 Files: apps/web/src/account/*, routes/main/Shell/messages, design-system Field and stories, e2e account/group tests.
 Interfaces: consume Task 2 DTOs; preserve invitation return path across sign-in; render loading/error/no-access states explicitly.
 
-- [ ] RED: component/browser cases for create test account, skippable onboarding, create group, invitation acceptance by a second account, removal denial, owner transfer/leave and logout. Verify keyboard/mobile behavior and no private workspace disclosure.
-- [ ] GREEN: Swedish account/groups/detail/join pages using React Router, Field and existing buttons/tokens. Development labels remain explicit; Cognito mode offers real provider registration/sign-in. No fabricated goals or private-content sharing UI.
-- [ ] Verify app E2E, Storybook/axe, build, typecheck/lint/format. Commit.
+- [x] RED: component/browser cases for create test account, skippable onboarding, create group, invitation acceptance by a second account, removal denial, owner transfer/leave and logout. Verify keyboard/mobile behavior and no private workspace disclosure.
+- [x] GREEN: Swedish account/groups/detail/join pages using React Router, Field and existing buttons/tokens. Development labels remain explicit; Cognito mode offers real provider registration/sign-in. No fabricated goals or private-content sharing UI.
+- [x] Verify app E2E, Storybook/axe, build, typecheck/lint/format. Commit.
 
 ### Task 4: Review and delivery
 

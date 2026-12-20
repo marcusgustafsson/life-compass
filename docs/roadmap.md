@@ -88,25 +88,27 @@ Dependencies: 1, 2. Exit criteria: Two users securely operate private workspaces
 
 ### Epic 3.1: Account and onboarding
 
-Status: planned.
+Status: completed and verified locally on `feat/engineering-foundation`; live Cognito interoperability and hosted signup blocked on AWS configuration/release approval.
 
-- [ ] Define acceptance and write/run failing behavior tests.
-- [ ] Implement: Cognito/session adapter, local fictional adapter, minimal skippable onboarding, personal workspace provisioning.
-- [ ] Verify: Auth/session tests pass; production rejects development authentication; provisioning is idempotent.
-- [ ] Update documentation and record actual results.
+- [x] Define acceptance and write/run failing behavior tests.
+- [x] Implement Cognito/session adapter, explicit fictional local accounts, minimal skippable onboarding and idempotent personal workspace provisioning.
+- [x] Verify session rotation/expiry/logout, CSRF/Origin, production configuration rejection, and OIDC code/PKCE using a local standards fixture.
+- [x] Update documentation and record actual results.
 
-### Epic 3.2: Household membership
+### Epic 3.2: Group membership (family, friends and other collaborators)
 
-Status: planned.
+Status: completed and verified locally on `feat/engineering-foundation`; awaiting merge via PR #1.
 
-- [ ] Define acceptance and write/run failing behavior tests.
-- [ ] Implement: Household/shared-workspace creation, invites, verified acceptance, expiry/revocation, owner transfer and membership changes.
-- [ ] Verify: Two authorized users share; outsider/revoked user denied; expired or reused invite denied.
-- [ ] Update documentation and record actual results.
+- [x] Define acceptance and write/run failing behavior tests.
+- [x] Implement group/shared-workspace creation, email-bound invitation links, explicit verified acceptance, expiry/revocation, owner transfer and membership changes.
+- [x] Verify two-account desktop/mobile journeys; outsiders, removed members, wrong/unverified recipients and expired/reused/revoked links are denied. Group membership never exposes personal workspaces.
+- [x] Update documentation and record actual results.
+
+Evidence: [implementation log](implementation-log.md), [design/acceptance](superpowers/specs/2026-12-20-accounts-groups-design.md), [ADR 0008](adr/0008-accounts-groups-and-invitations.md). Personal read-sharing and editable group content remain planned with their content modules. Invitation email delivery is intentionally excluded by user choice.
 
 ### Epic 3.3: Authorization and dashboard
 
-Status: planned.
+Status: planned. Account/group RLS and transaction-local identity are already verified in 3.1–3.2; content authorization, workspace switching and dashboard projections are still required.
 
 - [ ] Define acceptance and write/run failing behavior tests.
 - [ ] Implement: Restricted-role RLS, composite FKs, workspace switch and authorized dashboard projection.

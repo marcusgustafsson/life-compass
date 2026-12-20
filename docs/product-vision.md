@@ -2,19 +2,19 @@
 
 ## Purpose
 
-Help individuals and families choose how to spend their time, energy and resources. The organizing relationship is vision → values and roles → long-term goals → annual direction → quarterly priorities → weekly planning → daily action → reflection.
+Help individuals and groups of family or friends choose how to spend their time, energy and resources. The organizing relationship is vision → values and roles → long-term goals → annual direction → quarterly priorities → weekly planning → daily action → reflection.
 
 A useful outcome is a clearer decision or meaningful conversation, not a higher productivity score. Qualitative goals and rest are first-class. Users can change plans without being punished for changing circumstances.
 
 ## Initial audience
 
-Two adults each have a private workspace and voluntarily collaborate in a separate family workspace. The model supports more people, several households and independent personal plans. Children, guardianship and age-specific access are outside the first release and require their own policy design.
+Two adults each have a private workspace and voluntarily collaborate in a separate group workspace. The model supports more people, several groups and independent personal plans. Children, guardianship and age-specific access are outside the first release and require their own policy design.
 
 ## First product milestone (MVP)
 
-1. Account, minimal onboarding, personal workspace, family workspace, invitation and membership lifecycle.
+1. Account, minimal onboarding, personal workspace, group workspace, invitation and membership lifecycle.
 2. Personal/shared/combined dashboard with a small fixed selection of authorized information.
-3. Configurable life areas, values, roles and mission; independent personal and family Life Compasses.
+3. Configurable life areas, values, roles and mission; independent personal and group Life Compasses.
 4. Life Wheel assessments with qualitative reflection, history and deliberate sharing of a selected snapshot.
 5. Annual plans by workspace and year: vision, theme, priorities, quarterly direction, foundational goals and milestones.
 6. Accessible Year Wheel plus timeline/month detail; clear milestone progress and goal-specific metrics.
@@ -41,3 +41,7 @@ Phase 6 connects direction to tasks, projects, weekly planning, an internal cale
 ## Open product choices
 
 Validate default life-area suggestions, annual-review prompts and the proposed navigation with the user at the first UI checkpoint. Choose a monthly cloud budget and recovery targets before deployment. These do not block local development.
+
+## Group sharing decision
+
+Accounts may join multiple groups through email-bound invitations. Personal content stays private by default; explicitly shared personal content is read-only for recipients, while group-owned content is edited collaboratively. The accounts/groups slice creates membership and workspaces only; sharing controls arrive with the relevant content modules.

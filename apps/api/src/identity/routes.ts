@@ -6,6 +6,7 @@ import rateLimit from '@fastify/rate-limit';
 import { z } from 'zod';
 import { createHash, randomBytes } from 'node:crypto';
 import type pg from 'pg';
+import { assertRuntimeRole } from '@kompass/database';
 import { createGroupStore } from '@kompass/database/groups';
 import {
   developmentAccountInput,
@@ -49,6 +50,7 @@ export async function accountRoutes(
   app: FastifyInstance,
   { pool, config, provider }: AccountsOptions,
 ) {
+  await assertRuntimeRole(pool);
   if (config.mode === 'disabled') {
     app.get('/api/session', async () => ({
       mode: 'disabled',
@@ -102,19 +104,17 @@ export async function accountRoutes(
         : e.statusCode && e.statusCode < 500
           ? e.statusCode
           : 503);
-    reply
-      .code(status)
-      .send({
-        code: codes[e.message]
-          ? e.message
-          : status === 400
-            ? 'INVALID_INPUT'
-            : status === 403
-              ? 'FORBIDDEN'
-              : status === 429
-                ? 'RATE_LIMITED'
-                : 'UNAVAILABLE',
-      });
+    reply.code(status).send({
+      code: codes[e.message]
+        ? e.message
+        : status === 400
+          ? 'INVALID_INPUT'
+          : status === 403
+            ? 'FORBIDDEN'
+            : status === 429
+              ? 'RATE_LIMITED'
+              : 'UNAVAILABLE',
+    });
   });
   app.addHook('onRequest', (req, reply, done) => {
     if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
@@ -198,7 +198,7 @@ export async function accountRoutes(
       await req.session.regenerate();
       req.session.actorId = id;
       req.session.expiresAt = result.expiresAt;
-      return reply.redirect(returnPath.parse(flow.returnTo));
+      return reply.redirect(returnPath.parse(flow.returnTo) + '?auth=changed');
     } catch {
       return reply.redirect('/account?error=login');
     }

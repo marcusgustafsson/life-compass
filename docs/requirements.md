@@ -4,7 +4,7 @@ The [original brief](source/kompass-brief.md) is preserved verbatim from the sup
 
 ## Source precedence
 
-Explicit subsequent user direction takes precedence. On 2026-12-20 the user selected `marcusgustafsson/life-compass`, accepted its public visibility, and selected the user's own AWS account in `eu-north-1`. Account ID, budget and production provisioning approval have not been provided.
+Explicit subsequent user direction takes precedence. On 2026-12-20 the user selected `marcusgustafsson/life-compass`, accepted its public visibility, and selected the user's own AWS account in `eu-north-1`. Account ID, budget and production provisioning approval have not been provided. Later that day the user generalized families to groups (including friends), selected shareable email-bound invitation links without mail delivery, and chose read-only personal sharing plus separately editable group content. These choices supersede family-only terminology; content sharing is implemented with its own modules.
 
 | Requirement family                      | Brief sections | Delivery                        | Essential acceptance                                                               |
 | --------------------------------------- | -------------- | ------------------------------- | ---------------------------------------------------------------------------------- |

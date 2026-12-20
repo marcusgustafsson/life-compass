@@ -1,6 +1,6 @@
 # Kompass engineering instructions
 
-Kompass helps people and families live intentionally. Read [product direction](docs/product-vision.md), [requirements](docs/requirements.md), and [roadmap](docs/roadmap.md) before changing behavior.
+Kompass helps people and groups of family or friends live intentionally. Read [product direction](docs/product-vision.md), [requirements](docs/requirements.md), and [roadmap](docs/roadmap.md) before changing behavior.
 
 ## Architecture and technology
 
@@ -24,11 +24,11 @@ Never weaken tests to hide defects. Write regression tests before bug fixes and 
 
 ## Privacy and security
 
-- Authenticate on the server and authorize every workspace/resource operation. Household membership gives no access to personal workspaces.
+- Authenticate on the server and authorize every workspace/resource operation. Group membership gives no access to personal workspaces.
 - Use database constraints and RLS as defense in depth; normal requests must use a non-owner, non-BYPASSRLS role with transaction-local identity context.
 - Prevent cross-workspace references and check both reads and writes. Scope caches by user/workspace; clear them and cancel old requests on logout or identity change.
 - Snapshot reviews transactionally; never reconstruct historical progress from mutable state.
-- Validate input, fail closed, redact logs, and keep secrets and real household data out of source, tests and build artifacts.
+- Validate input, fail closed, redact logs, and keep secrets and real personal/group data out of source, tests and build artifacts.
 - Never enable development authentication in production. Never connect calendars or AI providers without consent.
 - All schema changes require reviewed migrations. Preserve data; test upgrades and recovery.
 

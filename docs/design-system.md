@@ -49,3 +49,7 @@ Playwright tests the built catalog instead of adding a second browser runner. Th
 Visual focus review: the mobile dark enabled-button screenshot shows an unobscured gold outline after both Enter and Space; the desktop light retry screenshot shows retained focus on the same button after the status changes. Automated focus/axe checks do not replace manual assistive-technology testing. Storybook's own generated documentation chrome is outside the component WCAG scan scope.
 
 Reference: [Storybook React/Vite](https://storybook.js.org/docs/get-started/frameworks/react-vite) and [accessibility testing](https://storybook.js.org/docs/writing-tests/accessibility-testing). Dependencies are pinned to 11.0.7 after checking compatibility with this workspace's React, Vite and TypeScript versions.
+
+## Account/group form fields
+
+Field wraps a native input with a visible label, unique generated ID, associated hint/error descriptions and focus styling. It is used in account onboarding and group invitations. Default/error Storybook examples are tested in light/dark desktop/mobile; form owners decide when to show validation errors. The catalog now has ten examples, 40 viewport/theme checks and four Docs checks.

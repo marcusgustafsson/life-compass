@@ -241,3 +241,25 @@ it('cannot resurrect logged-out or rotated sessions through late persistence wri
     ),
   ).toBeNull();
 });
+it('refuses to start account routes with elevated migration credentials', async () => {
+  const elevated = buildApp({
+    probe: async () => {},
+    accounts: {
+      pool: control,
+      config: {
+        mode: 'development',
+        origin,
+        secret: 'fictional-secret-at-least-32-characters',
+      },
+    },
+  });
+  try {
+    const result = await elevated.ready().then(
+      () => 'ready',
+      (error: Error) => error.message,
+    );
+    expect(result).toBe('Restricted runtime database role required');
+  } finally {
+    await elevated.close();
+  }
+});

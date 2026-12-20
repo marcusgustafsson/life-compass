@@ -1,6 +1,6 @@
 # Architecture
 
-Status: design baseline with the first web/API/PostgreSQL readiness slice implemented. Authentication and domain features remain planned. See [ADR 0001](adr/0001-initial-architecture.md).
+Status: readiness, design system, accounts/sessions and group membership are locally implemented and verified. Cognito hosting and planning content remain unverified/planned. See [ADR 0001](adr/0001-initial-architecture.md).
 
 ## Boundaries
 
@@ -20,7 +20,7 @@ A combined dashboard performs authorized server-side aggregation across selected
 
 ## Authentication
 
-Target Cognito using standards-based OIDC and an established library. Prefer an API-managed session with Secure, HttpOnly, SameSite cookies and server-side token storage. Validate CSRF/origin on state-changing requests, session rotation/revocation and expiry. Choose the concrete library in phase 3 with current compatibility review. Do not implement cryptographic primitives.
+Target Cognito using standards-based OIDC and an established library. Prefer an API-managed session with Secure, HttpOnly, SameSite cookies and server-side token storage. Validate CSRF/origin on state-changing requests, session rotation/revocation and expiry. The implemented adapter uses openid-client and Fastify session/cookie/CSRF/rate-limit plugins; see [ADR 0008](adr/0008-accounts-groups-and-invitations.md) for session and deployment boundaries. Do not implement cryptographic primitives.
 
 Local development uses an explicit fictional-user adapter behind a development-only configuration; production startup rejects that adapter. Authentication and membership authorization are separate boundaries.
 

@@ -42,7 +42,7 @@ it('applies migrations, permits restricted readiness and safely replays', async 
   const before = await database.pool.query(
     'SELECT hash, created_at FROM drizzle.__drizzle_migrations',
   );
-  expect(before.rows).toHaveLength(2);
+  expect(before.rows).toHaveLength(3);
   await migrateDatabase(ownerUrl);
   expect(
     (
@@ -96,6 +96,73 @@ it('rejects an old database that lacks identity and group tables', async () => {
     await migrateDatabase(ownerUrl, { migrationsFolder: folder });
     await expect(database.probe()).rejects.toThrow(
       'Required migration unavailable',
+    );
+  } finally {
+    await rm(folder, { recursive: true, force: true });
+  }
+});
+it('upgrades existing account/group data without merging identities and requires the new recipient migration', async () => {
+  const { createGroupStore } = await import('./groups');
+  const { createHash } = await import('node:crypto');
+  const folder = await mkdtemp(join(tmpdir(), 'kompass-identity-upgrade-'));
+  try {
+    await mkdir(join(folder, 'meta'));
+    for (const tag of ['0000_runtime_schema', '0001_identity_groups'])
+      await copyFile(
+        new URL('../migrations/' + tag + '.sql', import.meta.url),
+        join(folder, tag + '.sql'),
+      );
+    await writeFile(
+      join(folder, 'meta/_journal.json'),
+      JSON.stringify({
+        version: '7',
+        dialect: 'postgresql',
+        entries: [
+          {
+            idx: 0,
+            version: '7',
+            when: 1797760000000,
+            tag: '0000_runtime_schema',
+            breakpoints: true,
+          },
+          {
+            idx: 1,
+            version: '7',
+            when: 1797760001000,
+            tag: '0001_identity_groups',
+            breakpoints: true,
+          },
+        ],
+      }),
+    );
+    await migrateDatabase(ownerUrl, { migrationsFolder: folder });
+    const store = createGroupStore(database.pool);
+    const identity = {
+      issuer: 'fixture',
+      email: 'shared@example.test',
+      emailVerified: true,
+      displayName: 'Test',
+    };
+    const a = await store.provision({ ...identity, subject: 'a' });
+    const b = await store.provision({ ...identity, subject: 'b' });
+    const g = await store.create(a, 'Bevarad grupp');
+    const token = createHash('sha256')
+      .update('fictional-upgrade-invite')
+      .digest('hex');
+    await store.createInvitation(a, g, identity.email, token);
+    await expect(database.probe()).rejects.toThrow(
+      'Required migration unavailable',
+    );
+    await migrateDatabase(ownerUrl);
+    await expect(database.probe()).resolves.toBeUndefined();
+    expect(await store.provision({ ...identity, subject: 'a' })).toBe(a);
+    expect(await store.provision({ ...identity, subject: 'b' })).toBe(b);
+    expect((await store.detail(a, g))?.name).toBe('Bevarad grupp');
+    expect((await store.profile(a))?.personalWorkspaceId).not.toBe(
+      (await store.profile(b))?.personalWorkspaceId,
+    );
+    await expect(store.acceptInvitation(b, token)).rejects.toThrow(
+      'INVALID_INVITATION',
     );
   } finally {
     await rm(folder, { recursive: true, force: true });

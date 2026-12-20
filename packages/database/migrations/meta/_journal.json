@@ -15,6 +15,13 @@
       "when": 1797760001000,
       "tag": "0001_identity_groups",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797760002000,
+      "tag": "0002_unique_invitation_recipient",
+      "breakpoints": true
     }
   ]
 }

@@ -134,3 +134,179 @@ test('two accounts join a group, revoke invitations, transfer ownership and leav
     await second.close();
   }
 });
+async function command(
+  page: Page,
+  base: string,
+  path: string,
+  body: object,
+  method = 'POST',
+) {
+  const session = await (await page.request.get(base + '/api/session')).json();
+  const response = await page.request.fetch(base + path, {
+    method,
+    headers: { origin: base, 'x-csrf-token': session.csrfToken },
+    data: body,
+  });
+  expect(response.ok()).toBe(true);
+  return response.json();
+}
+test('removes private group data after a denied action without requiring a manual reload', async ({
+  page,
+  browser,
+  system,
+}) => {
+  const second = await browser.newContext();
+  const member = await second.newPage();
+  try {
+    await command(page, system.url, '/api/development/accounts', {
+      email: 'owner@example.test',
+      displayName: 'Alex',
+    });
+    await command(page, system.url, '/api/onboarding', {});
+    await command(member, system.url, '/api/development/accounts', {
+      email: 'member@example.test',
+      displayName: 'Bea',
+    });
+    await command(member, system.url, '/api/onboarding', {});
+    const group = await command(page, system.url, '/api/groups', {
+      name: 'Privat gruppnamn',
+    });
+    const invitation = await command(
+      page,
+      system.url,
+      `/api/groups/${group.id}/invitations`,
+      { email: 'member@example.test' },
+    );
+    const token = new URL(invitation.url).pathname.split('/').pop();
+    await command(member, system.url, `/api/invitations/${token}/accept`, {});
+    const profile = (
+      await (await member.request.get(system.url + '/api/session')).json()
+    ).user;
+    await member.goto(system.url + '/groups/' + group.id);
+    await expect(
+      member.getByRole('heading', { name: 'Privat gruppnamn' }),
+    ).toBeVisible();
+    await command(
+      page,
+      system.url,
+      `/api/groups/${group.id}/members/${profile.id}`,
+      {},
+      'DELETE',
+    );
+    await member.getByRole('button', { name: 'Lämna gruppen' }).click();
+    await expect(member.getByRole('alert')).toContainText(
+      'Du har inte tillgång',
+    );
+    await expect(
+      member.getByRole('heading', { name: 'Privat gruppnamn' }),
+    ).toHaveCount(0);
+    const again = await command(
+      page,
+      system.url,
+      `/api/groups/${group.id}/invitations`,
+      { email: 'member@example.test' },
+    );
+    await command(
+      member,
+      system.url,
+      `/api/invitations/${new URL(again.url).pathname.split('/').pop()}/accept`,
+      {},
+    );
+    await page.goto(system.url + '/groups/' + group.id);
+    await page.getByLabel('Mottagarens e-post').fill('secret@example.test');
+    await page.getByRole('button', { name: 'Skapa inbjudningslänk' }).click();
+    await expect(
+      page.getByLabel('Inbjudningslänk', { exact: true }),
+    ).toBeVisible();
+    await command(page, system.url, `/api/groups/${group.id}/transfer`, {
+      userId: profile.id,
+    });
+    await page.getByRole('button', { name: 'Skapa inbjudningslänk' }).click();
+    await expect(
+      page.getByLabel('Inbjudningslänk', { exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByText('secret@example.test', { exact: true }),
+    ).toHaveCount(0);
+    await expect(page.getByText('Du är medlem.')).toBeVisible();
+  } finally {
+    await second.close();
+  }
+});
+test('clears another tab on logout and prevents delayed old responses returning after account switch', async ({
+  page,
+  context,
+  system,
+}) => {
+  await command(page, system.url, '/api/development/accounts', {
+    email: 'old@example.test',
+    displayName: 'Gamla kontot',
+  });
+  await command(page, system.url, '/api/onboarding', {});
+  const group = await command(page, system.url, '/api/groups', {
+    name: 'Gamla gruppen',
+  });
+  await page.goto(system.url + '/groups/' + group.id);
+  await page.getByLabel('Mottagarens e-post').fill('private@example.test');
+  await page.getByRole('button', { name: 'Skapa inbjudningslänk' }).click();
+  await expect(
+    page.getByLabel('Inbjudningslänk', { exact: true }),
+  ).toBeVisible();
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let observed!: () => void;
+  const started = new Promise<void>((resolve) => {
+    observed = resolve;
+  });
+  await page.route('**/api/session', async (route) => {
+    const response = await route.fetch();
+    observed();
+    await held;
+    await route.fulfill({ response }).catch(() => {});
+  });
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      value: 'hidden',
+    });
+    window.dispatchEvent(new Event('visibilitychange'));
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      value: 'visible',
+    });
+    window.dispatchEvent(new Event('visibilitychange'));
+  });
+  await started;
+  const other = await context.newPage();
+  try {
+    await other.goto(system.url + '/account');
+    await other.getByRole('button', { name: 'Logga ut' }).click();
+    await expect(
+      other.getByRole('heading', { name: 'Lokalt testkonto' }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Gamla gruppen' }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByLabel('Inbjudningslänk', { exact: true }),
+    ).toHaveCount(0);
+    await register(other, 'new@example.test', 'Nya kontot');
+    await expect(
+      other.getByRole('heading', { name: 'Dina grupper' }),
+    ).toBeVisible();
+    release();
+    await expect(
+      page.getByRole('heading', { name: 'Gamla gruppen' }),
+    ).toHaveCount(0);
+    await expect(page.getByText('Gamla kontot', { exact: true })).toHaveCount(
+      0,
+    );
+    await page.reload();
+    await expect(page.getByRole('alert')).toContainText('Du har inte tillgång');
+  } finally {
+    release();
+    await other.close();
+  }
+});

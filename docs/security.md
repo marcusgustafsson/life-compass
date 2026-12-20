@@ -1,16 +1,16 @@
 # Security and privacy model
 
-Status: requirements and design; controls have not yet been implemented or verified.
+Status: account sessions, group membership and personal/group workspace isolation are implemented and verified locally. Content-specific authorization, audit, hosted identity and operational controls remain release work. See [ADR 0008](adr/0008-accounts-groups-and-invitations.md).
 
 ## Authorization matrix
 
-| Actor                     | Own personal workspace | Partner's personal workspace | Shared workspace                | Manage shared members          |
-| ------------------------- | ---------------------- | ---------------------------- | ------------------------------- | ------------------------------ |
-| Personal owner            | Read/write/admin       | Denied                       | Only with explicit membership   | Only if shared owner           |
-| Shared member             | Own only               | Denied                       | Read/write shared content       | Denied                         |
-| Shared owner              | Own only               | Denied                       | Read/write/admin shared content | Allowed; preserve a last owner |
-| Unrelated or revoked user | Own only               | Denied                       | Denied                          | Denied                         |
-| Unauthenticated           | Denied                 | Denied                       | Denied                          | Denied                         |
+| Actor                     | Own personal workspace | Other member’s personal workspace | Shared workspace                | Manage shared members                       |
+| ------------------------- | ---------------------- | --------------------------------- | ------------------------------- | ------------------------------------------- |
+| Personal owner            | Read/write/admin       | Denied                            | Only with explicit membership   | Only if shared owner                        |
+| Shared member             | Own only               | Denied                            | Read/write shared content       | Denied                                      |
+| Shared owner              | Own only               | Denied                            | Read/write/admin shared content | Allowed; one owner; transfer before leaving |
+| Unrelated or revoked user | Own only               | Denied                            | Denied                          | Denied                                      |
+| Unauthenticated           | Denied                 | Denied                            | Denied                          | Denied                                      |
 
 Resolve identity from a verified server session. Resolve membership from persisted records, not client claims. Unauthorized resource IDs return a consistent not-found response where appropriate to avoid existence disclosure. Administrative operations need stronger role checks than content edits.
 
@@ -39,3 +39,7 @@ Encrypt transport and storage with established platform capabilities. Keep datab
 Verify backups through a restore exercise, not only configuration. Proposed beta recovery targets: RPO 24 hours and RTO 24 hours, to be accepted or changed before provisioning. Set alarms for failed jobs, elevated errors and backup failure.
 
 Provide export and deletion before hosted beta. Document how shared records are retained/transferred, how personal content is erased, and when backups expire. Never promise instant erasure from already-read shared copies.
+
+## Implemented account/group boundary
+
+FORCE RLS protects users, groups, memberships, workspaces and invitations. Runtime reads explicit authorized DTOs and invokes narrow mutation functions; it has no direct mutation grants on these tables. Auth-session persistence is server-only and precedes identity lookup. No API accepts a caller-selected actor. Group members see display names/roles, not other users’ email/profile/private-workspace records. Invitations and personal sharing are distinct capabilities. The read/write content matrix above remains a requirement for future resource modules.

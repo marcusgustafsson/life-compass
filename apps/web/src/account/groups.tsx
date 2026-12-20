@@ -21,7 +21,8 @@ export function GroupsPage({ session }: { session: Session }) {
   const navigate = useNavigate();
   const query = useQuery({
     queryKey: ['groups', session.user!.id],
-    queryFn: () => api('/api/groups', z.array(groupSchema)),
+    queryFn: ({ signal }) =>
+      api('/api/groups', z.array(groupSchema), undefined, signal),
     retry: false,
   });
   return (
@@ -34,7 +35,7 @@ export function GroupsPage({ session }: { session: Session }) {
       </section>
       {query.isError ? (
         <ErrorNotice error={query.error} retry={() => void query.refetch()} />
-      ) : query.isPending ? (
+      ) : query.isPending || query.isFetching ? (
         <Loading />
       ) : query.data.length ? (
         <ul className={styles.list}>
@@ -82,8 +83,13 @@ function Invitations({
   const [copied, setCopied] = useState('');
   const query = useQuery({
     queryKey: ['invitations', session.user!.id, group.id],
-    queryFn: () =>
-      api(`/api/groups/${group.id}/invitations`, z.array(invitationSchema)),
+    queryFn: ({ signal }) =>
+      api(
+        `/api/groups/${group.id}/invitations`,
+        z.array(invitationSchema),
+        undefined,
+        signal,
+      ),
     retry: false,
   });
   return (
@@ -143,7 +149,7 @@ function Invitations({
         <h2>{m.invitations}</h2>
         {query.isError ? (
           <ErrorNotice error={query.error} retry={() => void query.refetch()} />
-        ) : query.isPending ? (
+        ) : query.isPending || query.isFetching ? (
           <Loading />
         ) : query.data.length ? (
           <ul className={styles.list}>
@@ -187,14 +193,15 @@ export function GroupPage({ session }: { session: Session }) {
   const client = useQueryClient();
   const query = useQuery({
     queryKey: ['group', session.user!.id, id],
-    queryFn: () => api('/api/groups/' + id, groupDetailSchema),
+    queryFn: ({ signal }) =>
+      api('/api/groups/' + id, groupDetailSchema, undefined, signal),
     retry: false,
   });
   if (query.isError)
     return (
       <ErrorNotice error={query.error} retry={() => void query.refetch()} />
     );
-  if (query.isPending) return <Loading />;
+  if (query.isPending || query.isFetching) return <Loading />;
   const group = query.data;
   const refresh = async () => {
     await client.invalidateQueries({
@@ -277,7 +284,13 @@ export function JoinPage({ session }: { session: Session }) {
   const navigate = useNavigate();
   const query = useQuery({
     queryKey: ['invitation', session.user!.id, token],
-    queryFn: () => api('/api/invitations/' + token, invitationPreviewSchema),
+    queryFn: ({ signal }) =>
+      api(
+        '/api/invitations/' + token,
+        invitationPreviewSchema,
+        undefined,
+        signal,
+      ),
     retry: false,
     gcTime: 0,
   });
@@ -289,7 +302,7 @@ export function JoinPage({ session }: { session: Session }) {
         retry={() => void query.refetch()}
       />
     );
-  if (query.isPending) return <Loading />;
+  if (query.isPending || query.isFetching) return <Loading />;
   return (
     <div className={styles.page}>
       <p className={styles.meta}>{m.invitation}</p>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router';
 import {
   QueryClient,
@@ -10,7 +10,12 @@ import { z } from 'zod';
 import { sessionSchema } from '@kompass/contracts/accounts';
 import { Shell } from '../shell';
 import { App } from '../app';
-import { api } from './api';
+import { api, abortPrivateRequests } from './api';
+import {
+  announceSessionChange,
+  listenForSessionChange,
+  type PrivacyChange,
+} from './privacy';
 import {
   AccountPage,
   Onboarding,
@@ -24,17 +29,59 @@ import styles from './pages.module.css';
 function AccountRoutes() {
   const location = useLocation();
   const client = useQueryClient();
+  const [remoteLogout, setRemoteLogout] = useState(false);
   const query = useQuery({
+    enabled: !remoteLogout,
     queryKey: ['session'],
-    queryFn: () => api('/api/session', sessionSchema),
+    queryFn: ({ signal }) =>
+      api('/api/session', sessionSchema, undefined, signal),
     retry: false,
     staleTime: 0,
   });
+  const [resetting, setResetting] = useState(false);
+  const resetVersion = useRef(0);
+  const reset = useCallback(
+    async (kind: PrivacyChange) => {
+      const version = ++resetVersion.current;
+      setResetting(true);
+      setRemoteLogout(kind === 'logout');
+      abortPrivateRequests();
+      await client.cancelQueries();
+      client.removeQueries({ predicate: (q) => q.queryKey[0] !== 'session' });
+      if (kind !== 'logout')
+        await client.invalidateQueries({ queryKey: ['session'] });
+      if (resetVersion.current === version) setResetting(false);
+    },
+    [client],
+  );
+  useEffect(
+    () =>
+      listenForSessionChange((kind) => {
+        void reset(kind);
+      }),
+    [reset],
+  );
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get('auth') === 'changed') {
+      announceSessionChange();
+      window.history.replaceState(window.history.state, '', location.pathname);
+    }
+  }, [location.search, location.pathname]);
+  const userId = query.data?.user?.id;
+  useEffect(() => {
+    const stale = {
+      predicate: (q: { queryKey: readonly unknown[] }) =>
+        q.queryKey[0] !== 'session' && q.queryKey[1] !== userId,
+    };
+    void client.cancelQueries(stale).then(() => client.removeQueries(stale));
+  }, [client, userId]);
   useEffect(() => {
     document.getElementById('main-content')?.focus();
   }, [location.pathname]);
   let content;
-  if (query.isError)
+  if (remoteLogout) content = <SignInRequired />;
+  else if (resetting || query.isFetching) content = <Loading />;
+  else if (query.isError)
     content = (
       <ErrorNotice error={query.error} retry={() => void query.refetch()} />
     );
@@ -42,7 +89,7 @@ function AccountRoutes() {
   else {
     const session = query.data;
     content = (
-      <div className={styles.page}>
+      <div key={session.user?.id ?? 'anonymous'} className={styles.page}>
         {session.user && (
           <IdentityBar
             session={session}
@@ -52,6 +99,8 @@ function AccountRoutes() {
                 z.object({ redirect: z.string() }),
                 { method: 'POST', csrf: session.csrfToken, body: {} },
               );
+              announceSessionChange('logout');
+              abortPrivateRequests();
               await client.cancelQueries();
               client.clear();
               window.location.assign(result.redirect);

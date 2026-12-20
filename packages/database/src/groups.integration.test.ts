@@ -318,3 +318,31 @@ it('rechecks revocation after waiting for the group lock', async () => {
     (await asActor(b, (c) => c.query('SELECT * FROM kompass.groups'))).rowCount,
   ).toBe(0);
 });
+it('fails closed for both distinct subjects when a verified email becomes ambiguous', async () => {
+  const ownerId = await user('owner@example.test');
+  const former = await user('reassigned@example.test', true, 'former-subject');
+  const g = await group(ownerId);
+  const link = await invite(ownerId, g, 'reassigned@example.test');
+  expect(
+    (
+      await createGroupStore(runtime).previewInvitation(
+        former,
+        hash(link.token),
+      )
+    ).groupId,
+  ).toBe(g);
+  const current = await user(
+    'reassigned@example.test',
+    true,
+    'current-subject',
+  );
+  for (const id of [former, current]) {
+    await expect(
+      createGroupStore(runtime).previewInvitation(id, hash(link.token)),
+    ).rejects.toThrow('INVALID_INVITATION');
+    await expect(accept(id, link.token)).rejects.toThrow('INVALID_INVITATION');
+  }
+  await user('updated@example.test', true, 'former-subject');
+  expect(await accept(current, link.token)).toBe(g);
+  expect(await createGroupStore(runtime).list(former)).toEqual([]);
+});

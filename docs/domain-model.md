@@ -5,9 +5,9 @@ Conceptual invariants, not a speculative complete database schema. Implement onl
 | Entity                            | Ownership and relations                              | Invariants                                                                                     |
 | --------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | User                              | External identity maps to internal UUID              | Unique identity issuer + subject; never trust submitted user ID                                |
-| Household                         | Groups shared workspaces and household membership    | Household membership alone never authorizes personal data                                      |
-| Workspace                         | Personal owner or shared household                   | Personal has exactly one owner; shared can have several authorized members                     |
-| WorkspaceMember                   | workspace + user + role                              | Unique pair; shared owner/member roles; last owner cannot leave without transfer               |
+| Group                             | Shared workspace and group membership                | Group membership alone never authorizes personal data                                          |
+| Workspace                         | Personal owner or shared group                       | Personal has exactly one owner; shared can have several authorized members                     |
+| GroupMember                       | group + user; owner on group                         | Unique pair; owner/member roles; one owner must transfer before leaving                        |
 | Invitation                        | Shared workspace, intended recipient, expiry, status | Single-use acceptance; invited email verified; revoke/expiry checked transactionally           |
 | LifeArea / Role / Value / Mission | workspace                                            | User configurable; archive referenced areas instead of destroying history                      |
 | Assessment / AssessmentEntry      | workspace, area entries                              | Submitted assessment is a dated snapshot; corrections create another version                   |
@@ -24,7 +24,7 @@ Conceptual invariants, not a speculative complete database schema. Implement onl
 
 Resource tables expose unique `(workspace_id, id)` keys. Child references use composite foreign keys such as `(workspace_id, goal_id)`; a guessed UUID from another workspace must be rejected even if the application has a bug. Add indexes beginning with workspace to actual list/filter queries, plus membership lookup indexes on user/workspace.
 
-Personal workspace owner is unique per user. Shared memberships can span households; do not model a global partner ID. Assignees must have active membership in the resource workspace at assignment time. A former assignee may remain as historical attribution but has no continuing access.
+Personal workspace owner is unique per user. Shared memberships can span groups; do not model a global partner ID. Assignees must have active membership in the resource workspace at assignment time. A former assignee may remain as historical attribution but has no continuing access.
 
 Use `date` for annual milestone target dates and explicit review period boundaries. Use UTC `timestamptz` for instants; keep IANA time zone separately for local-time scheduling. Money uses currency plus exact decimal/minor-unit representation. Validate measurement units and avoid division by zero.
 
@@ -42,4 +42,8 @@ Serialize snapshot capture and relevant updates using a defined transaction isol
 
 ## Lifecycle
 
-Archive plans/goals/areas to preserve links; exclude archived records by default. Revoking membership immediately denies subsequent access including exports/reviews/jobs. Delete accounts through an explicit lifecycle that considers shared ownership, audit minimization and backup retention. Data export/deletion must be implemented before real household data is accepted in a hosted beta.
+Archive plans/goals/areas to preserve links; exclude archived records by default. Revoking membership immediately denies subsequent access including exports/reviews/jobs. Delete accounts through an explicit lifecycle that considers shared ownership, audit minimization and backup retention. Data export/deletion must be implemented before real personal/group data is accepted in a hosted beta.
+
+## Implemented identity slice
+
+Migration 0001 implements users, groups, group_members, workspaces, invitations and auth_sessions. One personal workspace per user and one shared workspace per group are unique. A deferred group-owner membership FK and serialized group mutations preserve ownership. The future content entities above do not yet exist. See [ADR 0008](adr/0008-accounts-groups-and-invitations.md).
