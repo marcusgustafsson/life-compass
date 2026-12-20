@@ -32,3 +32,13 @@ GREEN: all 33 catalog checks pass (eight stories × four viewport/theme combinat
 Regression verification: 17 API/component/contract tests, 10 PostgreSQL integration tests, 4 CDK assertion tests and 4 built app browser tests passed. Typecheck, lint, formatting, application build, Storybook build and credential-free CDK synthesis passed. App asset hashes remained unchanged after the catalog integration. Visual review covered unobscured button focus on mobile dark and retry focus on desktop light. No complete manual screen-reader audit is claimed.
 
 The developer-only Storybook build reports large Docs/axe chunks. These are isolated from the application artifact; no size threshold is raised to hide the warning. See ADR 0007 for the built-catalog testing decision. Final review and GitHub CI evidence are pending.
+
+Independent review found two important Docs rendering issues: inherited near-white text on Storybook's white canvas in dark mode, and repeated main landmarks/English language inheritance plus duplicate feedback heading IDs. Three regression tests failed on the built catalog before changes (contrast violations, non-Swedish inherited language, two unique IDs for three sections). Fix: give each example its own semantic surface/text/padding; use a Swedish group for inline Docs and main only for standalone stories; use React useId for composition headings. All 36 catalog checks now pass.
+
+Minor deferred: after the local retry demo reaches ready, its check-again action has no visible state change. Storybook's Reload story control resets the example; a dedicated reset action can be added later. This does not affect the application's real retry behavior.
+
+CI follow-up: both initial runs built Storybook successfully, then exposed an existing app E2E teardown timeout. Raw `web.httpServer.close()` can wait indefinitely for browser preconnections. A one-off local reproduction opened a TCP preconnection and observed the old shutdown still blocked after 500ms; Vite's `web.close()` completed immediately for the same input. The fixture now uses Vite's public close method, which closes its tracked sockets and cleanup hooks. No timeout or assertion is weakened.
+
+Review scope decisions: authentication and hosting remain later roadmap work (no hosted/private app is claimed); full manual screen-reader certification remains a release gate (automated checks are not a substitute); GitHub CI is verified after the fixes rather than inferred from local results.
+
+After the fix pass: all 71 tests passed (17 API/component/contract, 10 PostgreSQL, 4 CDK, 4 app browser, 36 catalog). Typecheck, lint and formatting passed. Corrected remote CI is pending.

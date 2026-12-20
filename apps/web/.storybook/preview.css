@@ -11,3 +11,11 @@ body {
 #storybook-root {
   max-width: var(--content-width);
 }
+
+.kompassExample {
+  color: var(--text);
+  background: var(--surface);
+  padding: var(--space-4);
+  font-family: var(--font-body);
+  line-height: var(--line-body);
+}

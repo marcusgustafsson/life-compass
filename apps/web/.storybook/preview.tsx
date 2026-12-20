@@ -10,11 +10,19 @@ const preview: Preview = {
     a11y: { test: 'error' },
   },
   decorators: [
-    (Story) => (
-      <main aria-label={exampleMessages.landmark}>
-        <Story />
-      </main>
-    ),
+    (Story, context) => {
+      const Wrapper = context.viewMode === 'docs' ? 'div' : 'main';
+      return (
+        <Wrapper
+          className="kompassExample"
+          role={context.viewMode === 'docs' ? 'group' : undefined}
+          aria-label={exampleMessages.landmark}
+          lang="sv"
+        >
+          <Story />
+        </Wrapper>
+      );
+    },
   ],
 };
 export default preview;

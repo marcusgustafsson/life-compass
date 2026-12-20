@@ -25,3 +25,65 @@ test('built documentation renders component props and feedback examples', async 
   ).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('dark documentation examples retain readable contrast', async ({
+  page,
+}, testInfo) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  for (const id of [
+    'components-button',
+    'components-status-message',
+    'patterns-feedback',
+  ]) {
+    await page.goto(`/iframe.html?id=${id}--docs&viewMode=docs`);
+    await expect(page.getByRole('status').first()).toBeVisible();
+    const { default: AxeBuilder } = await import('@axe-core/playwright');
+    const result = await new AxeBuilder({ page })
+      .include('[aria-label="Komponentexempel"]')
+      .withRules(['color-contrast'])
+      .analyze();
+    expect(result.violations).toEqual([]);
+    await page.screenshot({
+      path: testInfo.outputPath(`${id}-dark-docs.png`),
+      fullPage: true,
+    });
+  }
+});
+
+test('inline examples declare Swedish without repeating main landmarks', async ({
+  page,
+}) => {
+  await page.goto(
+    '/iframe.html?id=components-status-message--docs&viewMode=docs',
+  );
+  await expect(page.getByRole('status').first()).toBeVisible();
+  const languages = await page
+    .getByRole('status')
+    .evaluateAll((statuses) =>
+      statuses.map((status) => status.closest('[lang]')?.getAttribute('lang')),
+    );
+  expect(languages.every((language) => language === 'sv')).toBe(true);
+  await expect(
+    page.getByRole('main', { name: 'Komponentexempel' }),
+  ).toHaveCount(0);
+});
+
+test('inline feedback sections reference their own unique heading', async ({
+  page,
+}) => {
+  await page.goto('/iframe.html?id=patterns-feedback--docs&viewMode=docs');
+  await expect(page.getByRole('region').first()).toBeVisible();
+  const ids = await page
+    .locator('section[aria-labelledby]')
+    .evaluateAll((sections) =>
+      sections.map((section) => ({
+        id: section.getAttribute('aria-labelledby'),
+        ownsHeading: section.contains(
+          document.getElementById(section.getAttribute('aria-labelledby')!),
+        ),
+      })),
+    );
+  expect(ids.length).toBeGreaterThan(1);
+  expect(new Set(ids.map(({ id }) => id)).size).toBe(ids.length);
+  expect(ids.every(({ ownsHeading }) => ownsHeading)).toBe(true);
+});

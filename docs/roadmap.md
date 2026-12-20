@@ -73,7 +73,7 @@ Evidence: [2.1 execution plan/log](plans/2026-12-20-shell.md), [design system](d
 
 ### Epic 2.2: Component documentation
 
-Status: implemented and locally verified; independent review and GitHub CI pending.
+Status: implemented, independently reviewed and locally verified; GitHub CI pending.
 
 - [x] Define acceptance and write/run failing behavior tests (eight missing catalog examples).
 - [x] Add Storybook docs and examples for Button, StatusMessage and empty/retry compositions.

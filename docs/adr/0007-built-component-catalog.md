@@ -6,7 +6,7 @@ Date: 2026-12-20. Status: implemented.
 
 Use pinned Storybook React/Vite 11.0.7 with Docs and Accessibility addons. Keep stories in the web application's `.storybook` directory, importing the design-system public exports and real token stylesheet. Developer guidance is English; example UI is Swedish and fictional. Empty and retry are documented compositions, not new public components or application features.
 
-Build `storybook-static` separately from the deployed application assets. Test the actual static catalog with the existing Playwright and axe toolchain: eight stories at desktop and 320px in light/dark system themes, plus a documentation-page smoke test. Keep app E2E for actual API/database recovery. Disable Storybook telemetry and do not configure external publishing or cloud credentials.
+Build `storybook-static` separately from the deployed application assets. Test the actual static catalog with the existing Playwright and axe toolchain: eight stories at desktop and 320px in light/dark system themes, plus four Docs checks. Keep app E2E for actual API/database recovery. Disable Storybook telemetry and do not configure external publishing or cloud credentials.
 
 ## Alternatives and tradeoffs
 

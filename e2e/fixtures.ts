@@ -90,10 +90,8 @@ export const test = base.extend<{
         },
       });
     } finally {
-      if (web)
-        await new Promise<void>((resolve, reject) =>
-          web!.httpServer.close((error) => (error ? reject(error) : resolve())),
-        );
+      // Vite also closes browser preconnections and runs preview cleanup hooks.
+      if (web) await web.close();
       if (api && api.exitCode === null) {
         const exited = once(api, 'exit');
         api.kill('SIGTERM');

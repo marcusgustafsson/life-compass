@@ -1,12 +1,13 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Button, StatusMessage } from '@kompass/design-system';
 import { exampleMessages as m } from './messages';
 function RetryExample() {
+  const headingId = useId();
   const [ready, setReady] = useState(false);
   return (
-    <section aria-labelledby="retry-heading">
-      <h1 id="retry-heading">{m.retryTitle}</h1>
+    <section aria-labelledby={headingId}>
+      <h1 id={headingId}>{m.retryTitle}</h1>
       <p>{m.exampleNote}</p>
       <StatusMessage state={ready ? 'ready' : 'error'}>
         {ready ? m.ready : m.error}
@@ -14,6 +15,15 @@ function RetryExample() {
       <Button onClick={() => setReady(true)}>
         {ready ? m.check : m.retry}
       </Button>
+    </section>
+  );
+}
+function EmptyExample() {
+  const headingId = useId();
+  return (
+    <section aria-labelledby={headingId}>
+      <h1 id={headingId}>{m.emptyTitle}</h1>
+      <p>{m.emptyBody}</p>
     </section>
   );
 }
@@ -31,12 +41,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Empty: Story = {
-  render: () => (
-    <section aria-labelledby="empty-heading">
-      <h1 id="empty-heading">{m.emptyTitle}</h1>
-      <p>{m.emptyBody}</p>
-    </section>
-  ),
+  render: () => <EmptyExample />,
   parameters: {
     docs: {
       description: {
