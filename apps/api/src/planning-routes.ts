@@ -1,3 +1,10 @@
+import { createSharingStore } from '@kompass/database/sharing';
+import {
+  sharedCopies,
+  sharedCopy,
+  shareInput,
+  assessmentParams,
+} from '@kompass/contracts/planning';
 import { createAssessmentStore } from '@kompass/database/assessments';
 import {
   assessmentInput,
@@ -24,6 +31,54 @@ export function registerPlanningRoutes(
   actor: (req: FastifyRequest) => string,
 ) {
   const store = createPlanningStore(pool);
+  const sharing = createSharingStore(pool);
+  app.get(
+    '/api/workspaces/:id/shared',
+    {
+      schema: {
+        params: json(workspaceParams),
+        response: { 200: json(sharedCopies) },
+      },
+    },
+    async (req) =>
+      sharing.list(actor(req), workspaceParams.parse(req.params).id),
+  );
+  app.get(
+    '/api/published-assessments',
+    { schema: { response: { 200: json(sharedCopies) } } },
+    async (req) => sharing.published(actor(req)),
+  );
+  app.post(
+    '/api/workspaces/:id/assessments/:assessmentId/share',
+    {
+      schema: {
+        params: json(assessmentParams),
+        body: json(shareInput),
+        response: { 200: json(sharedCopy) },
+      },
+    },
+    async (req) => {
+      const p = assessmentParams.parse(req.params);
+      return sharing.publish(
+        actor(req),
+        p.id,
+        p.assessmentId,
+        shareInput.parse(req.body),
+      );
+    },
+  );
+  app.post(
+    '/api/published-assessments/:id/revoke',
+    {
+      schema: {
+        params: json(workspaceParams),
+        body: json(z.object({})),
+        response: { 200: json(z.object({ ok: z.boolean() })) },
+      },
+    },
+    async (req) =>
+      sharing.revoke(actor(req), workspaceParams.parse(req.params).id),
+  );
   const assessments = createAssessmentStore(pool);
   app.get(
     '/api/workspaces/:id/assessments',

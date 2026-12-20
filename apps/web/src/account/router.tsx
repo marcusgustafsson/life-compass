@@ -1,3 +1,4 @@
+import { SharingPage } from '../planning/sharing';
 import { WheelPage } from '../planning/wheel';
 import { CompassPage } from '../planning/compass';
 import { OverviewPage } from '../overview/page';
@@ -120,6 +121,16 @@ function AccountRoutes() {
           <Onboarding session={session} refresh={() => query.refetch()} />
         ) : (
           <Routes>
+            <Route
+              path="/workspaces/:id/shared"
+              element={
+                session.user ? (
+                  <SharingPage session={session} />
+                ) : (
+                  <SignInRequired />
+                )
+              }
+            />
             <Route
               path="/workspaces/:id/wheel"
               element={

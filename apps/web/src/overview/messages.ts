@@ -1,6 +1,8 @@
 export const m = {
   overview: 'Översikt',
   compass: 'Livskompass',
+  wheel: 'Livshjul',
+  shared: 'Delade reflektioner',
   combined: 'Samlad översikt',
   personal: 'Mitt liv',
   selector: 'Visa arbetsyta',

@@ -1,3 +1,4 @@
+import { ShareComposer } from './sharing';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Session } from '@kompass/contracts/accounts';
@@ -237,6 +238,13 @@ function Wheel({ id, session }: { id: string; session: Session }) {
               }).format(new Date(current.recordedAt))}
             </p>
             <AssessmentChart current={current} previous={previous} />
+            {id === session.user!.personalWorkspaceId && (
+              <ShareComposer
+                key={current.id}
+                assessment={current}
+                session={session}
+              />
+            )}
           </>
         )
       )}

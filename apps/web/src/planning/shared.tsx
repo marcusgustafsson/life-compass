@@ -37,6 +37,7 @@ export function WorkspaceFrame({
         <Link to={'/overview/' + id}>{m.overview}</Link>
         <Link to={'/workspaces/' + id + '/compass'}>{m.compass}</Link>
         <Link to={'/workspaces/' + id + '/wheel'}>{m.wheel}</Link>
+        <Link to={'/workspaces/' + id + '/shared'}>{m.shared}</Link>
       </nav>
       {children(id!)}
     </div>

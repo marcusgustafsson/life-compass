@@ -73,3 +73,31 @@ export const wheelMessages = {
   selected: 'Valt område',
   rating: (name: string, value: number) => `${name}: ${value} av 10`,
 } as const;
+export const sharingMessages = {
+  open: 'Dela valda delar',
+  choose: 'Välj vad du vill dela',
+  group: 'Grupp',
+  chooseGroup: 'Välj grupp',
+  title: 'Rubrik för delningen',
+  areas: 'Områden',
+  fields: 'Fält att ta med',
+  preview: 'Förhandsvisa delning',
+  previewTitle: 'Förhandsvisning av delningen',
+  confirm: 'Bekräfta och dela',
+  back: 'Ändra urval',
+  notice:
+    'Bara det som visas i förhandsvisningen delas. Kopian ändras inte med ditt original. Du kan återkalla den under Delade reflektioner.',
+  noGroups:
+    'Du behöver vara med i en grupp för att dela. Dina tankar stannar här tills du väljer att dela dem.',
+  missing: 'Välj en grupp, minst ett område och minst ett fält.',
+  success: 'Delningen är sparad.',
+  readOnly: 'Läskopia',
+  by: 'Delad av',
+  date: 'Reflektionsdatum',
+  to: 'Till',
+  revoke: 'Återkalla delning',
+  empty: 'Här finns inga delade reflektioner än.',
+  own: 'Dina delningar till alla grupper. Du kan återkalla dem även om du har lämnat gruppen.',
+  groupIntro:
+    'Här visas bara det som någon uttryckligen har valt att dela med den här gruppen.',
+} as const;

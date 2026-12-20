@@ -65,3 +65,50 @@ export const assessmentsSchema = z.object({
   assessments: z.array(assessmentSchema),
 });
 export type Assessment = z.infer<typeof assessmentSchema>;
+
+export const sharedField = z.enum([
+  'satisfaction',
+  'importance',
+  'desired',
+  'priority',
+  'reflection',
+  'improvement',
+]);
+export const shareInput = z
+  .object({
+    destinationWorkspaceId: z.uuid(),
+    title: z.string().trim().min(1).max(80),
+    areaIds: z.array(z.uuid()).min(1).max(30),
+    fields: z.array(sharedField).min(1).max(6),
+  })
+  .refine(
+    (v) =>
+      new Set(v.areaIds).size === v.areaIds.length &&
+      new Set(v.fields).size === v.fields.length,
+    'Duplicate selection',
+  );
+export const sharedEntry = z.object({
+  areaTitle: z.string(),
+  satisfaction: z.number().int().min(1).max(10).optional(),
+  importance: z.number().int().min(1).max(10).optional(),
+  desired: z.string().optional(),
+  priority: z.string().optional(),
+  reflection: z.string().optional(),
+  improvement: z.string().optional(),
+});
+export const sharedCopy = z.object({
+  id: z.uuid(),
+  title: z.string(),
+  assessedOn: z.iso.date(),
+  publishedAt: z.iso.datetime(),
+  authorId: z.uuid(),
+  authorName: z.string(),
+  destinationName: z.string(),
+  entries: z.array(sharedEntry),
+});
+export const sharedCopies = z.object({ copies: z.array(sharedCopy) });
+export const assessmentParams = workspaceParams.extend({
+  assessmentId: z.uuid(),
+});
+export type SharedCopy = z.infer<typeof sharedCopy>;
+export type SharedField = z.infer<typeof sharedField>;

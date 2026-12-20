@@ -123,7 +123,7 @@ Dependencies: 3. Exit criteria: Independent personal/shared direction and histor
 
 ### Epic 4.1: Life Compass
 
-Status: planned.
+Status: implemented locally; final independent review and delivery verification in progress.
 
 - [ ] Define acceptance and write/run failing behavior tests.
 - [ ] Implement: Configurable areas, roles, mission, values, principles, boundaries and long-term direction.
@@ -132,7 +132,7 @@ Status: planned.
 
 ### Epic 4.2: Life Wheel and history
 
-Status: planned.
+Status: implemented locally; final independent review and delivery verification in progress.
 
 - [ ] Define acceptance and write/run failing behavior tests.
 - [ ] Implement: Assessment entries, qualitative reflections, interactive chart plus accessible equivalent, historical comparisons.
@@ -141,7 +141,7 @@ Status: planned.
 
 ### Epic 4.3: Selected assessment sharing
 
-Status: planned.
+Status: implemented locally; final independent review and delivery verification in progress.
 
 - [ ] Define acceptance and write/run failing behavior tests.
 - [ ] Implement: Preview chosen fields and publish deliberate copy into an authorized shared workspace; include dashboard links.

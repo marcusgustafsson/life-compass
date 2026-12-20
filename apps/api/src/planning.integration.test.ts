@@ -428,3 +428,194 @@ it('prevents appending entries to an already submitted assessment through the ru
     ),
   ).rejects.toThrow();
 });
+
+it('publishes exactly selected personal fields as an immutable group copy without private source identifiers', async () => {
+  const a = identities.alex!,
+    b = identities.bea!;
+  const g = await store.create(b.id, 'Delningsgruppen'),
+    token = randomUUID().replaceAll('-', '').repeat(2);
+  await store.createInvitation(b.id, g, 'alex@example.test', token);
+  await store.acceptInvitation(a.id, token);
+  const destination = (await store.list(a.id)).find(
+    (x) => x.id === g,
+  )!.workspaceId;
+  const area = (await post('alex', path('alex'), item('Valt område'))).json(),
+    omitted = (await post('alex', path('alex'), item('Hemligt område'))).json();
+  const source = (
+    await post(
+      'alex',
+      '/api/workspaces/' + a.personalWorkspaceId + '/assessments',
+      {
+        title: 'Privat källrubrik',
+        assessedOn: '2026-12-20',
+        entries: [
+          reflection(area.id),
+          {
+            ...reflection(omitted.id),
+            reflection: 'Ska aldrig lämna min arbetsyta',
+          },
+        ],
+      },
+    )
+  ).json();
+  const endpoint =
+    '/api/workspaces/' +
+    a.personalWorkspaceId +
+    '/assessments/' +
+    source.id +
+    '/share';
+  const input = {
+    destinationWorkspaceId: destination,
+    title: 'Till gruppen',
+    areaIds: [area.id],
+    fields: ['satisfaction', 'desired'],
+  };
+  const published = await post('alex', endpoint, input);
+  expect(published.statusCode).toBe(200);
+  const copy = published.json();
+  expect(copy.entries).toEqual([
+    { areaTitle: 'Valt område', satisfaction: 6, desired: 'Mer lugn' },
+  ]);
+  expect(copy.authorId).toBe(a.id);
+  expect(copy.authorName).toBe('alex');
+  expect(copy.destinationName).toBe('Delningsgruppen');
+  const read = await get('bea', '/api/workspaces/' + destination + '/shared');
+  expect(read.statusCode).toBe(200);
+  expect(read.json().copies).toContainEqual(copy);
+  const serialized = JSON.stringify(read.json());
+  for (const value of [
+    source.id,
+    a.personalWorkspaceId,
+    area.id,
+    omitted.id,
+    'Privata tankar',
+    'Hemligt område',
+    'Privat källrubrik',
+    'reflection',
+    'improvement',
+  ])
+    expect(serialized).not.toContain(value);
+  await post('alex', path('alex') + '/' + area.id, {
+    ...item('Senare namn'),
+    archived: true,
+    expectedVersion: 1,
+  });
+  expect(
+    (await get('bea', '/api/workspaces/' + destination + '/shared')).json()
+      .copies,
+  ).toContainEqual(copy);
+  await expect(
+    withActor(runtime, a.id, (c) =>
+      c.query('UPDATE kompass.shared_assessments SET title=$1 WHERE id=$2', [
+        'Ändring',
+        copy.id,
+      ]),
+    ),
+  ).rejects.toThrow();
+  expect(
+    (await post('bea', '/api/published-assessments/' + copy.id + '/revoke', {}))
+      .statusCode,
+  ).toBe(404);
+  expect(
+    (await post('alex', endpoint, { ...input, fields: [] })).statusCode,
+  ).toBe(400);
+  expect(
+    (
+      await post('alex', endpoint, {
+        ...input,
+        destinationWorkspaceId: a.personalWorkspaceId,
+      })
+    ).statusCode,
+  ).toBe(400);
+  expect(
+    (await post('alex', endpoint, { ...input, areaIds: [randomUUID()] }))
+      .statusCode,
+  ).toBe(400);
+  await store.removeMember(b.id, g, a.id);
+  expect(
+    (await get('alex', '/api/workspaces/' + destination + '/shared'))
+      .statusCode,
+  ).toBe(404);
+  expect((await post('alex', endpoint, input)).statusCode).toBe(404);
+  expect(
+    (await get('alex', '/api/published-assessments')).json().copies,
+  ).toContainEqual(copy);
+  expect(
+    (await get('outsider', '/api/published-assessments')).json().copies,
+  ).toEqual([]);
+  expect(
+    (
+      await post(
+        'alex',
+        '/api/published-assessments/' + copy.id + '/revoke',
+        {},
+      )
+    ).statusCode,
+  ).toBe(200);
+  expect(
+    (await get('bea', '/api/workspaces/' + destination + '/shared')).json()
+      .copies,
+  ).toEqual([]);
+});
+it('rejects publishing another person or a group assessment and forbids forged copy authors', async () => {
+  const a = identities.alex!,
+    b = identities.bea!;
+  const g = await store.create(a.id, 'Gemensam källa');
+  const destination = (await store.list(a.id)).find(
+    (x) => x.id === g,
+  )!.workspaceId;
+  const groupArea = (
+    await post(
+      'alex',
+      '/api/workspaces/' + destination + '/compass',
+      item('Gemensamt område'),
+    )
+  ).json();
+  const source = (
+    await post('alex', '/api/workspaces/' + destination + '/assessments', {
+      title: 'Gruppens reflektion',
+      assessedOn: '2026-12-20',
+      entries: [reflection(groupArea.id)],
+    })
+  ).json();
+  const input = {
+    destinationWorkspaceId: destination,
+    title: 'Kopia',
+    areaIds: [groupArea.id],
+    fields: ['reflection'],
+  };
+  expect(
+    (
+      await post(
+        'alex',
+        '/api/workspaces/' +
+          destination +
+          '/assessments/' +
+          source.id +
+          '/share',
+        input,
+      )
+    ).statusCode,
+  ).toBe(400);
+  expect(
+    (
+      await post(
+        'bea',
+        '/api/workspaces/' +
+          a.personalWorkspaceId +
+          '/assessments/' +
+          baselineAssessment +
+          '/share',
+        input,
+      )
+    ).statusCode,
+  ).toBe(404);
+  await expect(
+    withActor(runtime, a.id, (c) =>
+      c.query(
+        "INSERT INTO kompass.shared_assessments(workspace_id,author_id,author_name,destination_name,title,assessed_on,entries) VALUES($1,$2,'Bea','Grupp','Otillåtet','2026-12-20','[{\"areaTitle\":\"Område\",\"satisfaction\":5}]')",
+        [destination, b.id],
+      ),
+    ),
+  ).rejects.toThrow();
+});

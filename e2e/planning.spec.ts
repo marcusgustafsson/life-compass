@@ -249,3 +249,125 @@ test('records immutable wheel history and compares renamed and archived areas wi
     });
   }
 });
+
+test('previews only selected fields, shares a read-only copy and revokes it after leaving the group', async ({
+  page,
+  browser,
+  system,
+}, info) => {
+  const other = await browser.newContext();
+  const recipient = await other.newPage();
+  try {
+    const user = await login(page, system.url, 'alex@example.test');
+    await login(recipient, system.url, 'bea@example.test');
+    const group = await command(recipient, system.url, '/api/groups', {
+      name: 'Vännernas reflektioner',
+    });
+    const invite = await command(
+      recipient,
+      system.url,
+      '/api/groups/' + group.id + '/invitations',
+      { email: 'alex@example.test' },
+    );
+    await command(
+      page,
+      system.url,
+      '/api/invitations/' +
+        new URL(invite.url).pathname.split('/').pop() +
+        '/accept',
+      {},
+    );
+    const detail = await (
+      await page.request.get(system.url + '/api/groups/' + group.id)
+    ).json();
+    const root = '/api/workspaces/' + user.personalWorkspaceId;
+    const area = await command(page, system.url, root + '/compass', {
+      kind: 'area',
+      title: 'Återhämtning',
+    });
+    await command(page, system.url, root + '/assessments', {
+      title: 'Privat rubrik',
+      assessedOn: '2026-12-20',
+      entries: [
+        {
+          areaId: area.id,
+          satisfaction: 7,
+          importance: 9,
+          desired: 'Mer lugn',
+          reflection: 'HEMLIG REFLEKTION',
+          improvement: 'HEMLIG FÖRBÄTTRING',
+        },
+      ],
+    });
+    await page.goto(
+      system.url + '/workspaces/' + user.personalWorkspaceId + '/wheel',
+    );
+    await page.getByRole('button', { name: 'Dela valda delar' }).click();
+    const form = page.getByRole('region', { name: 'Välj vad du vill dela' });
+    await expect(form.locator('input[type="checkbox"]:checked')).toHaveCount(0);
+    await form
+      .getByLabel('Grupp', { exact: true })
+      .selectOption(detail.workspaceId);
+    await form.getByLabel('Rubrik för delningen').fill('Något att prata om');
+    await form.getByRole('button', { name: 'Förhandsvisa delning' }).click();
+    await expect(form.getByRole('alert')).toContainText('minst ett område');
+    await form.getByLabel('Återhämtning', { exact: true }).check();
+    await form.getByLabel('Nöjdhet (1–10)', { exact: true }).check();
+    await form.getByLabel('Önskad framtid', { exact: true }).check();
+    await form.getByRole('button', { name: 'Förhandsvisa delning' }).click();
+    const preview = page.getByRole('region', {
+      name: 'Förhandsvisning av delningen',
+    });
+    await expect(preview).toContainText('Mer lugn');
+    await expect(preview).not.toContainText('HEMLIG');
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme });
+      expect(
+        (
+          await new AxeBuilder({ page })
+            .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+            .analyze()
+        ).violations,
+      ).toEqual([]);
+      await page.screenshot({
+        path: info.outputPath('sharing-' + colorScheme + '.png'),
+        fullPage: true,
+      });
+    }
+    await preview.getByRole('button', { name: 'Bekräfta och dela' }).click();
+    await expect(page.getByRole('status')).toContainText('Delningen är sparad');
+    await recipient.goto(
+      system.url + '/workspaces/' + detail.workspaceId + '/shared',
+    );
+    const copy = recipient.getByRole('article', { name: 'Något att prata om' });
+    await expect(copy).toContainText('Mer lugn');
+    await expect(recipient.getByText('HEMLIG', { exact: false })).toHaveCount(
+      0,
+    );
+    await expect(copy.getByRole('button')).toHaveCount(0);
+    await command(
+      recipient,
+      system.url,
+      '/api/groups/' + group.id + '/members/' + user.id,
+      {},
+      'DELETE',
+    );
+    await page.goto(
+      system.url + '/workspaces/' + user.personalWorkspaceId + '/shared',
+    );
+    await page
+      .getByRole('article', { name: 'Något att prata om' })
+      .getByRole('button', { name: 'Återkalla delning' })
+      .click();
+    await expect(
+      page.getByRole('article', { name: 'Något att prata om' }),
+    ).toHaveCount(0);
+    await recipient.reload();
+    await expect(
+      recipient.getByRole('heading', { name: 'Delade reflektioner', level: 1 }),
+    ).toBeVisible();
+    await expect(recipient.getByRole('article')).toHaveCount(0);
+  } finally {
+    await other.close();
+  }
+});
