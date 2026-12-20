@@ -73,12 +73,12 @@ Evidence: [2.1 execution plan/log](plans/2026-12-20-shell.md), [design system](d
 
 ### Epic 2.2: Component documentation
 
-Status: implemented, independently reviewed and locally verified; GitHub CI pending.
+Status: completed and verified on branch `feat/engineering-foundation`; awaiting merge via PR #1.
 
 - [x] Define acceptance and write/run failing behavior tests (eight missing catalog examples).
 - [x] Add Storybook docs and examples for Button, StatusMessage and empty/retry compositions.
 - [x] Verify component interactions, accessibility and visual focus review.
-- [ ] Record local and actual GitHub CI evidence.
+- [x] Record local and actual GitHub CI evidence: [quality passed](https://github.com/marcusgustafsson/life-compass/actions/runs/50659804803) on `8ec0f8b`.
 
 Evidence: [2.2 execution plan/log](plans/2026-12-20-component-documentation.md). Storybook remains a local/static developer catalog; application behavior and cloud resources are unchanged.
 
@@ -332,8 +332,10 @@ Status: planned.
 
 ## Current verification record
 
-2026-12-20: phases 1.1–2.1 passed local and [GitHub CI](https://github.com/marcusgustafsson/life-compass/actions/runs/50656134470) verification: 17 API/component/contract tests, 10 real PostgreSQL integration tests, 4 CDK assertion tests and 4 built desktop/mobile browser tests. Frozen installation, typecheck, lint, formatting, build and credential-free CDK synthesis passed. Browser checks cover light/dark themes, 320px layout, keyboard focus and axe scans including expanded mobile navigation. See the [2.1 execution record](plans/2026-12-20-shell.md) for red–green evidence, independent review and the CI fixture-cleanup correction.
+2026-12-20: phases 1.1–2.2 passed local and [GitHub CI](https://github.com/marcusgustafsson/life-compass/actions/runs/50659804803) verification: 17 API/component/contract tests, 10 real PostgreSQL integration tests, 4 CDK assertion tests, 4 built app browser tests and 36 built Storybook checks (71 total). Frozen installation, typecheck, lint, formatting, application/Storybook builds and credential-free CDK synthesis passed. Catalog checks cover desktop/320px, both themes, keyboard behavior and axe, plus generated Docs props, dark inline contrast, Swedish language/landmarks and unique section labels.
 
-Implementation commits `60e326c` and `b580409`; [PR #1](https://github.com/marcusgustafsson/life-compass/pull/1). No application authentication/private-workspace behavior, complete manual accessibility audit or cloud deployment is claimed. Repository branch protection remains a settings task before merging/release; required check name is `quality`.
+Implementation commits `a7def4c` and `8ec0f8b`; [PR #1](https://github.com/marcusgustafsson/life-compass/pull/1). Independent review fixes were proven red–green; a reproducible fixture shutdown hang was corrected without weakening assertions/timeouts. See the [2.2 execution record](plans/2026-12-20-component-documentation.md) and [ADR 0007](adr/0007-built-component-catalog.md).
 
-Next task: phase 2.2 component documentation and Storybook.
+Minor deferred: retry demo uses Storybook Reload story for reset; its check-again action has no visible state change once ready. No application authentication/private-workspace behavior, complete manual accessibility audit or cloud/catalog hosting is claimed. Repository branch protection remains a settings task before merging/release; required check name is `quality`.
+
+Next task: phase 3.1 account and onboarding.

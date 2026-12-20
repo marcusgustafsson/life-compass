@@ -31,7 +31,7 @@ GREEN: all 33 catalog checks pass (eight stories × four viewport/theme combinat
 
 Regression verification: 17 API/component/contract tests, 10 PostgreSQL integration tests, 4 CDK assertion tests and 4 built app browser tests passed. Typecheck, lint, formatting, application build, Storybook build and credential-free CDK synthesis passed. App asset hashes remained unchanged after the catalog integration. Visual review covered unobscured button focus on mobile dark and retry focus on desktop light. No complete manual screen-reader audit is claimed.
 
-The developer-only Storybook build reports large Docs/axe chunks. These are isolated from the application artifact; no size threshold is raised to hide the warning. See ADR 0007 for the built-catalog testing decision. Final review and GitHub CI evidence are pending.
+The developer-only Storybook build reports large Docs/axe chunks. These are isolated from the application artifact; no size threshold is raised to hide the warning. See ADR 0007 for the built-catalog testing decision. Final review and CI follow-up are recorded below.
 
 Independent review found two important Docs rendering issues: inherited near-white text on Storybook's white canvas in dark mode, and repeated main landmarks/English language inheritance plus duplicate feedback heading IDs. Three regression tests failed on the built catalog before changes (contrast violations, non-Swedish inherited language, two unique IDs for three sections). Fix: give each example its own semantic surface/text/padding; use a Swedish group for inline Docs and main only for standalone stories; use React useId for composition headings. All 36 catalog checks now pass.
 
@@ -41,4 +41,6 @@ CI follow-up: both initial runs built Storybook successfully, then exposed an ex
 
 Review scope decisions: authentication and hosting remain later roadmap work (no hosted/private app is claimed); full manual screen-reader certification remains a release gate (automated checks are not a substitute); GitHub CI is verified after the fixes rather than inferred from local results.
 
-After the fix pass: all 71 tests passed (17 API/component/contract, 10 PostgreSQL, 4 CDK, 4 app browser, 36 catalog). Typecheck, lint and formatting passed. Corrected remote CI is pending.
+After the fix pass: all 71 tests passed (17 API/component/contract, 10 PostgreSQL, 4 CDK, 4 app browser, 36 catalog). Typecheck, lint and formatting passed. Corrected [GitHub quality passed](https://github.com/marcusgustafsson/life-compass/actions/runs/50659804803) on `8ec0f8b`; the duplicate push run also passed.
+
+Phase 2.2 is completed and verified. Next: phase 3.1 account and onboarding. The existing draft PR/worktree is retained for continued review; no merge or deployment was performed.
