@@ -104,7 +104,7 @@ Status: completed and verified locally on `feat/engineering-foundation`; awaitin
 - [x] Verify two-account desktop/mobile journeys; outsiders, removed members, wrong/unverified recipients and expired/reused/revoked links are denied. Group membership never exposes personal workspaces.
 - [x] Update documentation and record actual results.
 
-Evidence: [implementation log](implementation-log.md), [design/acceptance](superpowers/specs/2026-12-20-accounts-groups-design.md), [ADR 0008](adr/0008-accounts-groups-and-invitations.md). Personal read-sharing and editable group content remain planned with their content modules. Invitation email delivery is intentionally excluded by user choice. [GitHub quality passed](https://github.com/marcusgustafsson/life-compass/actions/runs/50664936702) for implementation commit `a4c9b98` (108 tests plus build/static checks).
+Evidence: [implementation log](implementation-log.md), [design/acceptance](superpowers/specs/2026-12-20-accounts-groups-design.md), [ADR 0008](adr/0008-accounts-groups-and-invitations.md). Personal read-sharing and editable group content remain planned with their content modules. Invitation email delivery is intentionally excluded by user choice. [GitHub quality passed](https://github.com/marcusgustafsson/life-compass/actions/runs/50664936702) for initial implementation commit `a4c9b98` (108 tests plus build/static checks). A later concurrent-login regression brings the local suite to 109; see [latest PR checks](https://github.com/marcusgustafsson/life-compass/pull/1/checks).
 
 ### Epic 3.3: Authorization and dashboard
 

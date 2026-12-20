@@ -147,7 +147,7 @@ export async function accountRoutes(
         schema: { body: json(developmentAccountInput) },
         config: { rateLimit: { max: 15, timeWindow: '1 minute' } },
       },
-      async (req) => {
+      async (req, reply) => {
         const input = developmentAccountInput.parse(req.body);
         const id = await store.provision({
           issuer: 'kompass-development',
@@ -159,6 +159,8 @@ export async function accountRoutes(
         await req.session.regenerate();
         req.session.actorId = id;
         req.session.expiresAt = Date.now() + sessionLifetime;
+        // Initialize before publishing the rotated session to concurrent tabs.
+        reply.generateCsrf();
         return { redirect: input.returnTo ?? '/groups' };
       },
     );
@@ -198,6 +200,7 @@ export async function accountRoutes(
       await req.session.regenerate();
       req.session.actorId = id;
       req.session.expiresAt = result.expiresAt;
+      reply.generateCsrf();
       return reply.redirect(returnPath.parse(flow.returnTo) + '?auth=changed');
     } catch {
       return reply.redirect('/account?error=login');

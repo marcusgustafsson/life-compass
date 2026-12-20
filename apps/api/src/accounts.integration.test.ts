@@ -11,6 +11,7 @@ const name = 'kompass_api_' + randomUUID().replaceAll('-', '');
 let runtime: pg.Pool;
 let control: pg.Pool;
 let app: ReturnType<typeof buildApp>;
+let sessionReadBarrier: (() => Promise<void>) | undefined;
 beforeAll(async () => {
   await admin.query(`CREATE DATABASE "${name}"`);
   const url = new URL(base);
@@ -32,6 +33,10 @@ beforeAll(async () => {
     },
   };
   app = buildApp(options);
+  app.addHook('preHandler', async (req) => {
+    if (req.url === '/api/session' && sessionReadBarrier)
+      await sessionReadBarrier();
+  });
   await app.ready();
 });
 afterAll(async () => {
@@ -261,5 +266,49 @@ it('refuses to start account routes with elevated migration credentials', async 
     expect(result).toBe('Restricted runtime database role required');
   } finally {
     await elevated.close();
+  }
+});
+
+it('keeps CSRF tokens from simultaneous tabs valid immediately after sign-in', async () => {
+  const b = browser();
+  await b.request('GET', '/api/session');
+  expect(
+    (
+      await b.request('POST', '/api/development/accounts', {
+        email: 'concurrent@example.test',
+        displayName: 'Concurrent',
+      })
+    ).statusCode,
+  ).toBe(200);
+  let arrivals = 0;
+  let release!: () => void;
+  const bothLoaded = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  sessionReadBarrier = async () => {
+    if (++arrivals === 2) release();
+    await bothLoaded;
+  };
+  try {
+    const responses = await Promise.all([
+      app.inject({ url: '/api/session', headers: { cookie: b.cookie } }),
+      app.inject({ url: '/api/session', headers: { cookie: b.cookie } }),
+    ]);
+    for (const response of responses) {
+      expect(response.statusCode).toBe(200);
+      const saved = await app.inject({
+        method: 'POST',
+        url: '/api/onboarding',
+        headers: {
+          cookie: b.cookie,
+          origin,
+          'x-csrf-token': response.json().csrfToken,
+        },
+        payload: {},
+      });
+      expect(saved.statusCode).toBe(200);
+    }
+  } finally {
+    sessionReadBarrier = undefined;
   }
 });
