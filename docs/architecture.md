@@ -1,6 +1,6 @@
 # Architecture
 
-Status: design baseline; no application runtime exists. See [ADR 0001](adr/0001-initial-architecture.md).
+Status: design baseline with the first web/API/PostgreSQL readiness slice implemented. Authentication and domain features remain planned. See [ADR 0001](adr/0001-initial-architecture.md).
 
 ## Boundaries
 

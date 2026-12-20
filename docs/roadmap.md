@@ -33,19 +33,19 @@ Dependencies: 0. Exit criteria: A Swedish readiness screen exercises the real we
 
 ### Epic 1.1: Local readiness vertical slice
 
-Status: implemented; local verification complete, GitHub CI pending.
+Status: completed and verified on branch `feat/engineering-foundation`; awaiting merge via PR #1.
 
 - [x] Define acceptance and write/run failing behavior tests.
 - [x] Implement pinned pnpm workspace, React/Fastify/contracts/database, real restricted database probe, migration and Swedish loading/error/retry screen.
 - [x] Verify local unit/component/contract tests, actual PostgreSQL integration, built desktop/mobile browser flow, typecheck/lint/format and production build.
 - [x] Update startup documentation and execution evidence.
-- [ ] Verify actual GitHub CI for this branch before marking the slice completed.
+- [x] Verify actual GitHub CI: [quality passed](https://github.com/marcusgustafsson/life-compass/actions/runs/50650471387) on implementation commit `353084c`.
 
 Evidence and review findings: [implementation log](implementation-log.md). No authentication or personal planning features are claimed. Manual screen-reader testing remains a release-level accessibility check.
 
 ### Epic 1.2: CI and infrastructure test harness
 
-Status: planned.
+Status: partially implemented. CI, isolated PostgreSQL and OpenAPI validation were delivered with 1.1. CDK assertions/synthesis and richer migration-upgrade fixtures remain planned.
 
 - [ ] Define acceptance and write/run failing behavior tests.
 - [ ] Implement: Add GitHub Actions for applicable checks, isolated PostgreSQL, OpenAPI validation, CDK local assertion/synthesis harness; verify migration upgrade fixture.
@@ -324,6 +324,8 @@ Status: planned.
 
 ## Current verification record
 
-2026-12-20: documentation only. Executed: all local links across 18 Markdown files resolved; all required documents were present and nonempty; the archived source brief matched the attachment byte-for-byte. `git diff --cached --check` passed for the foundation documents. No application, component, integration, E2E, CDK or production-build tests exist or have passed. Docker CLI presence is not verification of the database environment.
+2026-12-20: phase 1.1 passed local and GitHub CI verification: 14 API/component/contract tests, 3 real PostgreSQL integration tests, 2 built desktop/mobile browser tests, frozen dependency installation, typecheck, lint, formatting and production build. Fresh database initialization, migration replay and restricted runtime permissions verified. Keyboard/focus and 320px layout tested; screenshots reviewed. See [execution evidence](implementation-log.md).
 
-Next task: [Phase 1.1 engineering foundation](plans/2026-12-20-engineering-foundation.md). No paid AWS resources are needed for this slice.
+Implementation commit `353084c`; [PR #1](https://github.com/marcusgustafsson/life-compass/pull/1). No application authentication/private-workspace behavior, complete screen-reader audit or cloud deployment is claimed.
+
+Next task: remaining phase 1.2 infrastructure test harness and migration-upgrade fixtures. No paid AWS resources are needed.
