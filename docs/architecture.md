@@ -47,3 +47,9 @@ Compass items use optimistic versions, archive state and editable type/text fiel
 Selected sharing copies only explicitly chosen fields and area labels into a currently authorized group. The server compares the expected preview author name with the current profile before publishing; a mismatch requires a new preview. Recipients cannot edit copies. Authors can list/revoke their own copies after leaving, without reading current group information. Group-list reads still require membership.
 
 Private form subtrees remain mounted, hidden and inert during transient revalidation so unsaved in-memory drafts survive. Successful revalidation restores them; actual denial, logout and identity/workspace changes discard the scoped subtree. Reads resume on reconnect. Conflict-reload reads hide content while pending and trigger the privacy reset on denial. No draft or query content is persisted to browser storage.
+
+## Annual planning slice
+
+Annual plan, goal, milestone and review use cases extend the modular content boundary. Workspace locking serializes plan-affecting writes with review capture; all linked plan versions advance on reusable-goal changes. Goal decimals use scaled integer arithmetic before display rounding. Overdue uses the persisted plan time zone and one server date per projection. Browser year routes have actor/workspace/year query keys and cancel old requests on scope changes.
+
+The overview now adds a separate authorized annual-summary projection: real plan links, milestone counts and latest review period. It does not include contribution or conclusion text. A native month-button wheel, timeline and month detail share the same milestone records. Reviews copy explicit DTOs transactionally into immutable JSON; each period can have later recorded revisions. See [ADR 0010](adr/0010-annual-planning-and-recorded-reviews.md).

@@ -74,6 +74,36 @@ export function expectVersion(
 }
 export function createAnnualStore(pool: pg.Pool) {
   return {
+    summary(actor: string, w: string) {
+      return withActor(pool, actor, async (c) => {
+        await requireWorkspace(c, w);
+        const plans = (
+          await c.query(
+            `SELECT p.year,p.time_zone AS "timeZone",p.theme,
+   (SELECT jsonb_build_object('completed',count(*) FILTER(WHERE status='completed'),'eligible',count(*) FILTER(WHERE status<>'paused'),'paused',count(*) FILTER(WHERE status='paused')) FROM kompass.milestones m WHERE m.workspace_id=p.workspace_id AND m.plan_id=p.id AND NOT archived) AS counts,
+   (SELECT jsonb_build_object('periodStart',period_start::text,'periodEnd',period_end::text,'recordedAt',to_char(recorded_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),'revision',revision) FROM kompass.annual_reviews r WHERE r.workspace_id=p.workspace_id AND r.plan_id=p.id ORDER BY recorded_at DESC,id LIMIT 1) AS "lastReview"
+   FROM kompass.annual_plans p WHERE workspace_id=$1 ORDER BY year DESC`,
+            [w],
+          )
+        ).rows;
+        return {
+          plans: plans.map((p) => ({
+            year: p.year,
+            timeZone: p.timeZone,
+            theme: p.theme,
+            lastReview: p.lastReview,
+            progress: {
+              ...p.counts,
+              percent: p.counts.eligible
+                ? Math.round((p.counts.completed / p.counts.eligible) * 1000) /
+                  10
+                : null,
+            },
+          })),
+        };
+      });
+    },
+
     read(actor: string, w: string, year: number) {
       return withActor(pool, actor, async (c) => {
         await requireWorkspace(c, w);

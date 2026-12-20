@@ -121,6 +121,10 @@ test('plans independent years with qualitative, numeric and milestone goals and 
       fullPage: true,
     });
   }
+  await page.goto(system.url + '/overview/' + user.personalWorkspaceId);
+  await expect(
+    page.getByRole('link', { name: 'Årsplan 2028 · Nytt år', exact: true }),
+  ).toBeVisible();
 });
 
 test('navigates the year wheel and timeline, completes, reopens and pauses milestones', async ({
@@ -213,4 +217,257 @@ test('navigates the year wheel and timeline, completes, reopens and pauses miles
       fullPage: true,
     });
   }
+});
+
+test('two people record a shared Q1 review, preserve it after edits and keep private years separate', async ({
+  page,
+  browser,
+  system,
+}, info) => {
+  const other = await browser.newContext(),
+    bea = await other.newPage();
+  try {
+    const alex = await login(page, system.url, 'alex@example.test');
+    await login(bea, system.url, 'bea@example.test');
+    const group = await command(page, system.url, '/api/groups', {
+      name: 'Vårt gemensamma år',
+    });
+    const invitation = await command(
+      page,
+      system.url,
+      '/api/groups/' + group.id + '/invitations',
+      { email: 'bea@example.test' },
+    );
+    await command(
+      bea,
+      system.url,
+      '/api/invitations/' +
+        new URL(invitation.url).pathname.split('/').pop() +
+        '/accept',
+      {},
+    );
+    const workspace = (
+      await (
+        await page.request.get(system.url + '/api/groups/' + group.id)
+      ).json()
+    ).workspaceId;
+    const route = '/workspaces/' + workspace + '/year/2026';
+    await page.goto(system.url + route);
+    await page.getByRole('button', { name: 'Skapa årsplan' }).click();
+    await page
+      .getByLabel('Årets tema', { exact: true })
+      .fill('Tid tillsammans');
+    await page.getByRole('button', { name: 'Spara årsplan' }).click();
+    await page.getByRole('button', { name: 'Ny milstolpe' }).click();
+    await page.getByLabel('Milstolpens namn').fill('Vår gemensamma helg');
+    await page.getByLabel('Måldatum').fill('2026-03-15');
+    await page
+      .getByLabel('Ansvarig', { exact: true })
+      .selectOption({ label: 'bea' });
+    await page.getByLabel('Status', { exact: true }).selectOption('completed');
+    await page.getByRole('button', { name: 'Spara milstolpe' }).click();
+    const reviews = page.getByRole('region', {
+      name: 'Uppföljningar',
+      exact: true,
+    });
+    await reviews.getByLabel('Periodtyp').selectOption('quarterly');
+    await reviews.getByLabel('Period', { exact: true }).selectOption('1');
+    await reviews.getByRole('button', { name: 'Skriv min reflektion' }).click();
+    await reviews.getByLabel('Min reflektion').fill('Alex vill behålla lugnet');
+    await reviews.getByRole('button', { name: 'Spara min reflektion' }).click();
+    await bea.goto(system.url + route);
+    const bReviews = bea.getByRole('region', {
+      name: 'Uppföljningar',
+      exact: true,
+    });
+    await bReviews.getByLabel('Periodtyp').selectOption('quarterly');
+    await bReviews
+      .getByRole('button', { name: 'Skriv min reflektion' })
+      .click();
+    await bReviews.getByLabel('Min reflektion').fill('Bea uppskattar tiden');
+    await bReviews
+      .getByRole('button', { name: 'Spara min reflektion' })
+      .click();
+    await expect(
+      bReviews.getByRole('button', { name: 'Skriv min reflektion' }),
+    ).toBeVisible();
+    await page.reload();
+    await reviews.getByLabel('Periodtyp').selectOption('quarterly');
+    await reviews
+      .getByRole('button', { name: 'Ny uppföljning', exact: true })
+      .click();
+    await reviews.getByLabel('Slutsats').fill('Ett värdefullt första kvartal');
+    await reviews.getByLabel('Nästa steg').fill('Fler lediga helger');
+    await reviews
+      .getByRole('button', { name: 'Spara uppföljning', exact: true })
+      .click();
+    const snapshot = reviews.getByRole('region', {
+      name: 'Sparad uppföljning',
+      exact: true,
+    });
+    await expect(snapshot).toContainText('2026-01-01');
+    await expect(snapshot).toContainText('2026-03-31');
+    await expect(snapshot).toContainText('Alex vill behålla lugnet');
+    await expect(snapshot).toContainText('Bea uppskattar tiden');
+    await expect(snapshot).toContainText('Vår gemensamma helg');
+    const endpoint = '/api/workspaces/' + workspace + '/plans/2026',
+      saved = (
+        await (
+          await page.request.get(system.url + endpoint + '/reviews')
+        ).json()
+      ).reviews[0];
+    const plan = (await (await page.request.get(system.url + endpoint)).json())
+      .plan;
+    await command(page, system.url, endpoint + '/edit', {
+      ...plan,
+      theme: 'Senare riktning',
+      expectedVersion: plan.version,
+    });
+    await page.reload();
+    await expect(snapshot).toContainText('Tid tillsammans');
+    await expect(snapshot).not.toContainText('Senare riktning');
+    await reviews.getByLabel('Periodtyp').selectOption('quarterly');
+    await reviews
+      .getByRole('button', { name: 'Ny uppföljning', exact: true })
+      .click();
+    await reviews.getByLabel('Slutsats').fill('Korrigerad uppföljning');
+    await reviews
+      .getByRole('button', { name: 'Spara uppföljning', exact: true })
+      .click();
+    await expect(snapshot).toContainText('Senare riktning');
+    await reviews.getByLabel('Jämför med uppföljning').selectOption(saved.id);
+    await expect(
+      reviews.getByRole('region', { name: 'Jämförelse', exact: true }),
+    ).toContainText('Tid tillsammans');
+    expect(
+      (
+        await (
+          await page.request.get(system.url + endpoint + '/reviews')
+        ).json()
+      ).reviews.find((x: { id: string }) => x.id === saved.id),
+    ).toEqual(saved);
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme });
+      expect(
+        (
+          await new AxeBuilder({ page })
+            .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+            .analyze()
+        ).violations,
+      ).toEqual([]);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+      await page.screenshot({
+        path: info.outputPath('reviews-' + colorScheme + '.png'),
+        fullPage: true,
+      });
+    }
+    await page.getByLabel('Välj år').fill('2027');
+    await page.getByRole('button', { name: 'Visa år', exact: true }).click();
+    await expect(
+      page.getByRole('heading', { name: 'Årsplan 2027', exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByText('Ett värdefullt första kvartal', { exact: true }),
+    ).toHaveCount(0);
+    await page.goto(
+      system.url + '/workspaces/' + alex.personalWorkspaceId + '/year/2026',
+    );
+    await expect(
+      page.getByRole('button', { name: 'Skapa årsplan' }),
+    ).toBeVisible();
+    await expect(
+      page.getByText('Tid tillsammans', { exact: true }),
+    ).toHaveCount(0);
+    expect(
+      (
+        await bea.request.get(
+          system.url +
+            '/api/workspaces/' +
+            alex.personalWorkspaceId +
+            '/plans/2026',
+        )
+      ).status(),
+    ).toBe(404);
+  } finally {
+    await other.close();
+  }
+});
+
+test('discards year drafts and ignores a delayed old-year response after navigation', async ({
+  page,
+  system,
+}) => {
+  const user = await login(page, system.url, 'years@example.test'),
+    root = '/api/workspaces/' + user.personalWorkspaceId;
+  const input = (theme: string) => ({
+    timeZone: 'Europe/Stockholm',
+    vision: '',
+    theme,
+    priorities: '',
+    more: '',
+    less: '',
+    quarters: [1, 2, 3, 4].map((quarter) => ({
+      quarter,
+      theme: '',
+      priorities: '',
+    })),
+  });
+  await command(
+    page,
+    system.url,
+    root + '/plans/2027',
+    input('Gammalt års innehåll'),
+  );
+  await command(
+    page,
+    system.url,
+    root + '/plans/2028',
+    input('Nästa års riktning'),
+  );
+  await page.goto(
+    system.url + '/workspaces/' + user.personalWorkspaceId + '/year/2027',
+  );
+  await page.getByRole('button', { name: 'Redigera årsplan' }).click();
+  await page
+    .getByLabel('Årets tema', { exact: true })
+    .fill('Opublicerat utkast');
+  await page.getByLabel('Välj år').fill('2028');
+  await page.getByRole('button', { name: 'Visa år', exact: true }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Nästa års riktning', exact: true }),
+  ).toBeVisible();
+  await expect(page.getByLabel('Årets tema', { exact: true })).toHaveCount(0);
+  let release!: () => void, started!: () => void;
+  const held = new Promise<void>((r) => (release = r)),
+    entered = new Promise<void>((r) => (started = r));
+  await page.route('**' + root + '/plans/2027', async (route) => {
+    const response = await route.fetch();
+    started();
+    await held;
+    await route.fulfill({ response }).catch(() => {});
+  });
+  await page.goBack();
+  await entered;
+  await page.getByRole('link', { name: 'Byt arbetsyta', exact: true }).click();
+  await page
+    .getByRole('link', {
+      name: 'Årsplan 2028 · Nästa års riktning',
+      exact: true,
+    })
+    .click();
+  release();
+  await expect(
+    page.getByRole('heading', { name: 'Årsplan 2028', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Nästa års riktning', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText('Gammalt års innehåll', { exact: true }),
+  ).toHaveCount(0);
+  await expect(page.getByLabel('Årets tema', { exact: true })).toHaveCount(0);
 });

@@ -1,3 +1,12 @@
+import { annualSummary } from '@kompass/contracts/annual';
+import {
+  contributionInput,
+  contributionSchema,
+  reviewInput,
+  reviewSchema,
+  reviewsRead,
+} from '@kompass/contracts/annual';
+import { createAnnualReviewStore } from '@kompass/database/annual-reviews';
 import {
   milestoneInput,
   milestoneUpdate,
@@ -33,6 +42,69 @@ export function registerAnnualRoutes(
 ) {
   const store = createAnnualStore(pool),
     path = '/api/workspaces/:id/plans/:year';
+  app.get(
+    '/api/workspaces/:id/annual-summary',
+    {
+      schema: {
+        params: json(workspaceParams),
+        response: { 200: json(annualSummary) },
+      },
+    },
+    async (req) =>
+      store.summary(actor(req), workspaceParams.parse(req.params).id),
+  );
+  const reviews = createAnnualReviewStore(pool);
+  app.get(
+    path + '/reviews',
+    {
+      schema: {
+        params: json(yearParams),
+        response: { 200: json(reviewsRead) },
+      },
+    },
+    async (req) => {
+      const p = yearParams.parse(req.params);
+      return reviews.list(actor(req), p.id, Number(p.year));
+    },
+  );
+  app.post(
+    path + '/contributions',
+    {
+      schema: {
+        params: json(yearParams),
+        body: json(contributionInput),
+        response: { 200: json(contributionSchema) },
+      },
+    },
+    async (req) => {
+      const p = yearParams.parse(req.params);
+      return reviews.contribute(
+        actor(req),
+        p.id,
+        Number(p.year),
+        contributionInput.parse(req.body),
+      );
+    },
+  );
+  app.post(
+    path + '/reviews',
+    {
+      schema: {
+        params: json(yearParams),
+        body: json(reviewInput),
+        response: { 200: json(reviewSchema) },
+      },
+    },
+    async (req) => {
+      const p = yearParams.parse(req.params);
+      return reviews.capture(
+        actor(req),
+        p.id,
+        Number(p.year),
+        reviewInput.parse(req.body),
+      );
+    },
+  );
   const milestones = createMilestoneStore(pool);
   app.get(
     path + '/milestones',

@@ -113,3 +113,44 @@ export const mi = {
     'December',
   ],
 };
+
+export const rv = {
+  title: 'Uppföljningar',
+  periodType: 'Periodtyp',
+  period: 'Period',
+  types: { monthly: 'Månad', quarterly: 'Kvartal', annual: 'Helår' },
+  intro:
+    'Välj perioden du följer upp. Uppföljningen sparar läget när du trycker på spara, även om perioden redan har passerat.',
+  contribution: 'Min reflektion',
+  write: 'Skriv min reflektion',
+  saveContribution: 'Spara min reflektion',
+  voices: 'Reflektioner för perioden',
+  noVoices: 'Ingen har lämnat en reflektion för perioden ännu.',
+  new: 'Ny uppföljning',
+  save: 'Spara uppföljning',
+  conclusion: 'Slutsats',
+  nextSteps: 'Nästa steg',
+  immutable:
+    'Den sparade uppföljningen kan inte skrivas om. En ny uppföljning av samma period blir en ny version; tidigare versioner finns kvar.',
+  history: 'Sparad uppföljning',
+  select: 'Välj uppföljning',
+  compare: 'Jämför med uppföljning',
+  comparison: 'Jämförelse',
+  none: 'Ingen jämförelse',
+  empty: 'Inga sparade uppföljningar ännu.',
+  recorded: 'Sparad vid',
+  periodDates: 'Period som följs upp',
+  revision: 'Version',
+  author: 'Sparad av',
+  state: 'Sparat läge',
+  asOf: 'Läget gäller inspelningsdagen',
+  label: (type: string, index: number, revision: number) =>
+    `${type} ${index} · version ${revision}`,
+};
+
+export const summaryMessages = {
+  title: 'Årsplaner',
+  latest: 'Senaste uppföljning',
+  open: (year: number, theme: string) =>
+    `Årsplan ${year}${theme ? ' · ' + theme : ''}`,
+};

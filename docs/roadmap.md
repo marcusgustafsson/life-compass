@@ -156,39 +156,41 @@ Dependencies: 3, 4. Exit criteria: Independent annual planning and recorded revi
 
 ### Epic 5.1: Plan and foundational goals
 
-Status: planned.
+Status: implemented locally on `feat/engineering-foundation`; final review and CI verification in progress.
 
-- [ ] Define acceptance and write/run failing behavior tests.
-- [ ] Implement: Unique workspace/year, year selection, annual vision/theme/priorities, quarterly direction, qualitative/numeric/milestone goals.
-- [ ] Verify: Different years and workspaces remain independent; duplicate creation handled; goal metrics match type.
-- [ ] Update documentation and record actual results.
+- [x] Define acceptance and write/run failing behavior tests.
+- [x] Implement: Unique workspace/year, year selection, annual vision/theme/priorities, quarterly direction, qualitative/numeric/milestone goals.
+- [x] Verify: Different years and workspaces remain independent; duplicate creation handled; goal metrics match type.
+- [x] Update documentation and record actual results.
 
 ### Epic 5.2: Milestones and planning views
 
-Status: planned.
+Status: implemented locally on `feat/engineering-foundation`; final review and CI verification in progress.
 
-- [ ] Define acceptance and write/run failing behavior tests.
-- [ ] Implement: Milestones, success definition, assignees/status/target dates, goal links, year wheel/timeline/month detail and guided planning.
-- [ ] Verify: Completion changes annual/quarterly counts; overdue derived with timezone; zero denominator handled; accessible alternative works.
-- [ ] Update documentation and record actual results.
+- [x] Define acceptance and write/run failing behavior tests.
+- [x] Implement: Milestones, success definition, assignees/status/target dates, goal links, year wheel/timeline/month detail and guided planning.
+- [x] Verify: Completion changes annual/quarterly counts; overdue derived with timezone; zero denominator handled; accessible alternative works.
+- [x] Update documentation and record actual results.
 
 ### Epic 5.3: Historical reviews
 
-Status: planned.
+Status: implemented locally on `feat/engineering-foundation`; final review and CI verification in progress.
 
-- [ ] Define acceptance and write/run failing behavior tests.
-- [ ] Implement: Explicit periods, monthly/quarterly/annual capture, shared contributions, immutable schema-versioned snapshots, revisions/comparison.
-- [ ] Verify: Q1 recorded in April; future goal/milestone edits leave snapshot unchanged; concurrent capture consistent.
-- [ ] Update documentation and record actual results.
+- [x] Define acceptance and write/run failing behavior tests.
+- [x] Implement: Explicit periods, monthly/quarterly/annual capture, shared contributions, immutable schema-versioned snapshots, revisions/comparison.
+- [x] Verify: Q1 recorded in April; future goal/milestone edits leave snapshot unchanged; concurrent capture consistent.
+- [x] Update documentation and record actual results.
 
 ### Epic 5.4: Integrated annual journey
 
-Status: planned.
+Status: implemented locally on `feat/engineering-foundation`; final review and CI verification in progress.
 
-- [ ] Define acceptance and write/run failing behavior tests.
-- [ ] Implement: Dashboard links/progress and end-to-end two-adult planning/review flow.
-- [ ] Verify: Full fictional-household E2E and manual mobile/keyboard review pass; unauthorized access denied.
-- [ ] Update documentation and record actual results.
+- [x] Define acceptance and write/run failing behavior tests.
+- [x] Implement: Dashboard links/progress and end-to-end two-adult planning/review flow.
+- [x] Verify: Full fictional-household E2E and manual mobile/keyboard review pass; unauthorized access denied.
+- [x] Update documentation and record actual results.
+
+Evidence: [annual planning design](superpowers/specs/2026-12-20-annual-planning-design.md), [ADR 0010](adr/0010-annual-planning-and-recorded-reviews.md) and [PR checks](https://github.com/marcusgustafsson/life-compass/pull/1/checks). This is a local planning MVP; hosted-beta operational gates remain open.
 
 ## Phase 6 — Goals, projects and everyday planning
 
@@ -348,4 +350,4 @@ Minor deferred: retry demo uses Storybook Reload story for reset; its check-agai
 
 2026-12-20: phases 4.1–4.3 passed local review and 164 tests (26 unit/API/component/contract, 39 PostgreSQL, 4 infrastructure, 34 app browser, 61 catalog). See the [execution record](implementation-log.md) for scope and deferred minor follow-ups.
 
-Next task: phase 5.1 annual plans and foundational goals.
+Current task: final review and delivery of phase 5, followed by phase 6.1 everyday planning.

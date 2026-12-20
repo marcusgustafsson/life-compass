@@ -1,3 +1,6 @@
+import { mkdtemp, cp, readFile, writeFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { beforeAll, beforeEach, afterAll, it, expect } from 'vitest';
@@ -21,11 +24,28 @@ const identities: Record<
   string,
   { id: string; personalWorkspaceId: string; cookie: string }
 > = {};
+let migrationUrl: string;
+async function migrateThrough(lastIndex: number) {
+  const folder = await mkdtemp(join(tmpdir(), 'kompass-pre-annual-'));
+  try {
+    await cp('packages/database/migrations', folder, { recursive: true });
+    const path = join(folder, 'meta/_journal.json'),
+      journal = JSON.parse(await readFile(path, 'utf8'));
+    journal.entries = journal.entries.filter(
+      (e: { idx: number }) => e.idx <= lastIndex,
+    );
+    await writeFile(path, JSON.stringify(journal));
+    await migrateDatabase(migrationUrl, { migrationsFolder: folder });
+  } finally {
+    await rm(folder, { recursive: true, force: true });
+  }
+}
 beforeAll(async () => {
   await admin.query(`CREATE DATABASE "${name}"`);
   const url = new URL(base);
   url.pathname = '/' + name;
-  await migrateDatabase(url.toString());
+  migrationUrl = url.toString();
+  await migrateThrough(6);
   url.username = 'kompass_app';
   url.password = 'local_app_only';
   runtime = new pg.Pool({ connectionString: url.toString(), max: 3 });
@@ -58,6 +78,27 @@ beforeAll(async () => {
     ).json().user;
     identities[person] = { ...account, cookie: signed };
   }
+  const a = identities.alex!;
+  const oldPlan = await post(
+    'alex',
+    root('alex') + '/plans/2036',
+    plan('Befintlig årsplan'),
+  );
+  expect(oldPlan.statusCode).toBe(200);
+  await withActor(runtime, a.id, async (c) => {
+    await c.query(
+      "INSERT INTO kompass.goals(workspace_id,type,title,description,motivation,progress_note,status,unit) VALUES($1,'qualitative','Befintligt mål','','','','planned','')",
+      [a.personalWorkspaceId],
+    );
+  });
+  await migrateThrough(7);
+  const oldMilestone = await post(
+    'alex',
+    root('alex') + '/plans/2036/milestones',
+    milestone('2036-02-29'),
+  );
+  expect(oldMilestone.statusCode).toBe(200);
+  await migrateDatabase(migrationUrl);
 });
 afterAll(async () => {
   await app?.close();
@@ -455,4 +496,245 @@ it('keeps departed assignee attribution but rejects new assignment and removed-m
       })
     ).statusCode,
   ).toBe(200);
+});
+
+it('records explicit review periods with immutable revisions and own contributions', async () => {
+  const a = identities.alex!,
+    b = identities.bea!,
+    group = await store.create(a.id, 'Uppföljning'),
+    token = randomUUID().replaceAll('-', '').repeat(2);
+  await store.createInvitation(a.id, group, 'bea@example.test', token);
+  await store.acceptInvitation(b.id, token);
+  const w = (await store.detail(a.id, group))!.workspaceId,
+    p = '/api/workspaces/' + w + '/plans/2026';
+  await post('alex', p, plan('Ursprunglig riktning'));
+  const contribution = {
+    periodType: 'quarterly',
+    periodIndex: 1,
+    body: 'Min röst',
+    expectedVersion: 0,
+  };
+  expect(
+    (await post('alex', p + '/contributions', contribution)).statusCode,
+  ).toBe(200);
+  expect(
+    (
+      await post('bea', p + '/contributions', {
+        ...contribution,
+        body: 'En annan röst',
+      })
+    ).statusCode,
+  ).toBe(200);
+  expect(
+    (await post('alex', p + '/contributions', contribution)).statusCode,
+  ).toBe(409);
+  const input = {
+    periodType: 'quarterly',
+    periodIndex: 1,
+    expectedPlanVersion: 3,
+    conclusion: 'Värdefull tid',
+    nextSteps: 'Fortsätta varsamt',
+  };
+  const captured = await post('alex', p + '/reviews', input);
+  expect(captured.statusCode).toBe(200);
+  const first = captured.json();
+  expect(first.periodStart).toBe('2026-01-01');
+  expect(first.periodEnd).toBe('2026-03-31');
+  expect(first.recordedAt > '2026-04-01').toBe(true);
+  expect(first.revision).toBe(1);
+  expect(first.schemaVersion).toBe(1);
+  expect(
+    first.snapshot.contributions.map((c: { body: string }) => c.body).sort(),
+  ).toEqual(['En annan röst', 'Min röst']);
+  const contributionId = first.snapshot.contributions.find(
+    (c: { authorId: string }) => c.authorId === a.id,
+  ).id;
+  expect(
+    await withActor(
+      runtime,
+      b.id,
+      async (c) =>
+        (
+          await c.query(
+            'UPDATE kompass.annual_contributions SET body=$1 WHERE id=$2',
+            ['Otillåtet', contributionId],
+          )
+        ).rowCount,
+    ),
+  ).toBe(0);
+  await post('alex', p + '/edit', {
+    ...plan('Ny riktning'),
+    expectedVersion: 3,
+  });
+  await post('bea', p + '/contributions', {
+    ...contribution,
+    body: 'Senare röst',
+    expectedVersion: 1,
+  });
+  expect((await post('alex', p + '/reviews', input)).statusCode).toBe(409);
+  const second = await post('bea', p + '/reviews', {
+    ...input,
+    expectedPlanVersion: 5,
+    conclusion: 'En korrigering',
+  });
+  expect(second.statusCode).toBe(200);
+  expect(second.json().revision).toBe(2);
+  const history = (await get('alex', p + '/reviews')).json();
+  expect(
+    history.reviews.find((x: { id: string }) => x.id === first.id),
+  ).toEqual(first);
+  expect(second.json().snapshot.plan.theme).toBe('Ny riktning');
+  expect(first.snapshot.plan.theme).toBe('Ursprunglig riktning');
+  await expect(
+    withActor(runtime, a.id, (c) =>
+      c.query('UPDATE kompass.annual_reviews SET snapshot=$1 WHERE id=$2', [
+        '{}',
+        first.id,
+      ]),
+    ),
+  ).rejects.toThrow(/permission denied/);
+  await expect(
+    withActor(runtime, a.id, (c) =>
+      c.query('DELETE FROM kompass.annual_reviews WHERE id=$1', [first.id]),
+    ),
+  ).rejects.toThrow(/permission denied/);
+  expect((await get('outsider', p + '/reviews')).statusCode).toBe(404);
+  await store.removeMember(a.id, group, b.id);
+  expect((await get('bea', p + '/reviews')).statusCode).toBe(404);
+  expect(
+    (await post('bea', p + '/reviews', { ...input, expectedPlanVersion: 5 }))
+      .statusCode,
+  ).toBe(404);
+  expect(
+    (
+      await post('alex', p + '/reviews', {
+        ...input,
+        periodIndex: 5,
+        expectedPlanVersion: 5,
+      })
+    ).statusCode,
+  ).toBe(400);
+});
+it('waits for a locked goal edit then rejects a stale review and preserves the captured version after later edits', async () => {
+  const a = identities.alex!,
+    p = root('alex') + '/plans/2034';
+  await post('alex', p, plan('Samtidighet'));
+  const g = (
+    await post('alex', root('alex') + '/goals', goal('numeric'))
+  ).json();
+  await post('alex', p + '/goals', {
+    goalId: g.id,
+    attached: true,
+    expectedVersion: 1,
+  });
+  const c = await runtime.connect();
+  let capture: ReturnType<typeof post> | undefined;
+  try {
+    await c.query('BEGIN');
+    await c.query("SELECT set_config('kompass.user_id',$1,true)", [a.id]);
+    await c.query('SELECT kompass.lock_content_workspace($1)', [
+      a.personalWorkspaceId,
+    ]);
+    capture = post('alex', p + '/reviews', {
+      periodType: 'annual',
+      periodIndex: 1,
+      expectedPlanVersion: 2,
+      conclusion: 'Nu',
+      nextSteps: '',
+    });
+    let waiting = false;
+    for (let i = 0; i < 100; i++) {
+      const rows = await admin.query(
+        "SELECT 1 FROM pg_stat_activity WHERE datname=$1 AND wait_event_type='Lock' AND query LIKE '%lock_content_workspace%'",
+        [name],
+      );
+      if (rows.rowCount) {
+        waiting = true;
+        break;
+      }
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    expect(waiting).toBe(true);
+    await c.query(
+      'UPDATE kompass.goals SET current=50,version=version+1 WHERE id=$1',
+      [g.id],
+    );
+    await c.query(
+      'UPDATE kompass.annual_plans SET version=version+1 WHERE workspace_id=$1 AND year=2034',
+      [a.personalWorkspaceId],
+    );
+    await c.query('COMMIT');
+    expect((await capture).statusCode).toBe(409);
+  } finally {
+    await c.query('ROLLBACK');
+    c.release();
+  }
+  const input = {
+    periodType: 'annual',
+    periodIndex: 1,
+    expectedPlanVersion: 3,
+    conclusion: 'Färdigt',
+    nextSteps: '',
+  };
+  const recorded = await post('alex', p + '/reviews', input);
+  expect(recorded.statusCode).toBe(200);
+  const row = recorded.json();
+  expect(row.snapshot.goals[0].current).toBe('50.000');
+  await post('alex', root('alex') + '/goals/' + g.id + '/edit', {
+    ...goal('numeric'),
+    current: '60',
+    archived: false,
+    expectedVersion: 2,
+  });
+  expect((await get('alex', p + '/reviews')).json().reviews[0]).toEqual(row);
+});
+
+it('projects only authorized annual summaries with truthful milestone counts and latest recorded review', async () => {
+  const p = root('alex') + '/plans/2035';
+  await post('alex', p, plan('Synlig årsöversikt'));
+  await post('alex', p + '/milestones', {
+    ...milestone('2035-02-01'),
+    status: 'completed',
+  });
+  await post('alex', p + '/reviews', {
+    periodType: 'monthly',
+    periodIndex: 2,
+    expectedPlanVersion: 2,
+    conclusion: 'Privat slutsats',
+    nextSteps: '',
+  });
+  const summary = await get('alex', root('alex') + '/annual-summary');
+  expect(summary.statusCode).toBe(200);
+  const row = summary
+    .json()
+    .plans.find((p: { year: number }) => p.year === 2035);
+  expect(row.theme).toBe('Synlig årsöversikt');
+  expect(row.progress).toEqual({
+    completed: 1,
+    eligible: 1,
+    paused: 0,
+    percent: 100,
+  });
+  expect(row.lastReview.periodEnd).toBe('2035-02-28');
+  expect(JSON.stringify(summary.json())).not.toContain('Privat slutsats');
+  expect((await get('bea', root('alex') + '/annual-summary')).statusCode).toBe(
+    404,
+  );
+  expect(
+    JSON.stringify((await get('bea', root('bea') + '/annual-summary')).json()),
+  ).not.toContain('Synlig årsöversikt');
+});
+
+it('preserves plans, goals and milestones when upgrading through the annual migrations', async () => {
+  const p = root('alex') + '/plans/2036';
+  expect((await get('alex', p)).json().plan.theme).toBe('Befintlig årsplan');
+  expect(
+    (await get('alex', root('alex') + '/goals'))
+      .json()
+      .goals.some((g: { title: string }) => g.title === 'Befintligt mål'),
+  ).toBe(true);
+  expect(
+    (await get('alex', p + '/milestones')).json().milestones[0].targetDate,
+  ).toBe('2036-02-29');
+  expect((await get('alex', p + '/reviews')).json().reviews).toEqual([]);
 });

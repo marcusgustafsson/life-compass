@@ -10,7 +10,8 @@
     "./assessments": "./src/assessments.ts",
     "./sharing": "./src/sharing.ts",
     "./annual": "./src/annual.ts",
-    "./milestones": "./src/milestones.ts"
+    "./milestones": "./src/milestones.ts",
+    "./annual-reviews": "./src/annual-reviews.ts"
   },
   "scripts": {
     "test": "vitest run --root ../.. packages/database/src",

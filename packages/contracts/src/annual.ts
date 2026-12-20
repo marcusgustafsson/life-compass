@@ -160,3 +160,77 @@ export const milestonesRead = z.object({
 });
 export type MilestoneInput = z.infer<typeof milestoneInput>;
 export type Milestone = z.infer<typeof milestoneSchema>;
+
+export const periodType = z.enum(['monthly', 'quarterly', 'annual']);
+const periodFields = z.object({
+  periodType,
+  periodIndex: z.number().int().min(1).max(12),
+});
+const validPeriod = (p: z.infer<typeof periodFields>) =>
+  p.periodIndex <=
+  (p.periodType === 'monthly' ? 12 : p.periodType === 'quarterly' ? 4 : 1);
+export const contributionInput = periodFields
+  .extend({ body: text, expectedVersion: z.number().int().nonnegative() })
+  .refine(validPeriod, 'Invalid period');
+export const reviewInput = periodFields
+  .extend({
+    expectedPlanVersion: z.number().int().positive(),
+    conclusion: text,
+    nextSteps: text,
+  })
+  .refine(validPeriod, 'Invalid period');
+export const contributionSchema = periodFields.extend({
+  id: z.uuid(),
+  planId: z.uuid(),
+  authorId: z.uuid(),
+  authorName: z.string(),
+  body: z.string(),
+  version: z.number().int().positive(),
+});
+export const reviewSchema = periodFields.extend({
+  id: z.uuid(),
+  periodStart: z.iso.date(),
+  periodEnd: z.iso.date(),
+  recordedAt: z.iso.datetime(),
+  revision: z.number().int().positive(),
+  authorId: z.uuid(),
+  authorName: z.string(),
+  schemaVersion: z.literal(1),
+  snapshot: z.object({
+    plan: annualPlan,
+    goals: z.array(goalSchema),
+    milestones: z.array(milestoneSchema),
+    contributions: z.array(contributionSchema),
+    conclusion: z.string(),
+    nextSteps: z.string(),
+    asOf: z.iso.date(),
+  }),
+});
+export const reviewsRead = z.object({
+  reviews: z.array(reviewSchema),
+  contributions: z.array(contributionSchema),
+});
+export type Contribution = z.infer<typeof contributionSchema>;
+export type AnnualReview = z.infer<typeof reviewSchema>;
+export type PeriodType = z.infer<typeof periodType>;
+export type ReviewInput = z.infer<typeof reviewInput>;
+export type ContributionInput = z.infer<typeof contributionInput>;
+
+export const annualSummary = z.object({
+  plans: z.array(
+    z.object({
+      year,
+      timeZone: z.string(),
+      theme: z.string(),
+      progress: progressSchema,
+      lastReview: z
+        .object({
+          periodStart: z.iso.date(),
+          periodEnd: z.iso.date(),
+          recordedAt: z.iso.datetime(),
+          revision: z.number().int().positive(),
+        })
+        .nullable(),
+    }),
+  ),
+});

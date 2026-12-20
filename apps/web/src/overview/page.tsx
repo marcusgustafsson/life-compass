@@ -1,3 +1,4 @@
+import { AnnualSummary } from '../planning/annual-summary';
 import { a } from '../planning/annual-messages';
 import { useEffect, useId } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -34,9 +35,11 @@ function selectorLabel(
 function Card({
   workspace,
   combined,
+  actor,
 }: {
   workspace: WorkspaceSummary;
   combined: boolean;
+  actor: string;
 }) {
   const heading = useId();
   return (
@@ -73,6 +76,7 @@ function Card({
           <Link to={'/groups/' + workspace.groupId}>{m.members}</Link>
         )}
       </div>
+      <AnnualSummary workspace={workspace.id} actor={actor} />
     </article>
   );
 }
@@ -190,6 +194,7 @@ export function OverviewPage({ session }: { session: Session }) {
           <section aria-label={m.workspaces} className={styles.cards}>
             {workspaces.map((workspace) => (
               <Card
+                actor={actor}
                 key={workspace.id}
                 workspace={workspace}
                 combined={context === 'all'}

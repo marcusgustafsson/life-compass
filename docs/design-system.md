@@ -65,3 +65,7 @@ The overview uses separate personal/group cards with real membership metadata, r
 Textarea preserves native multiline behavior, label/hint associations, length limits and theme focus styling. Its default/disabled examples run across both themes and viewports. Workspace forms preserve drafts while hidden during transient authorization checks and discard them on real access/identity changes.
 
 Life Wheel uses interactive native-button bars as a responsive radar equivalent, plus an accessible values/comparison table. Enter/Space selects an area for qualitative detail; no total life score is calculated. Missing historical entries show a dash. Explicit sharing previews only selected fields, with separate confirmation and read-only recipient presentation. Compass, wheel and sharing screens have light/dark mobile/desktop axe coverage and inspected screenshots.
+
+## Annual planning views
+
+Annual planning reuses owned Field, Select, Textarea, Button and feedback primitives. The twelve-month wheel uses native buttons in chronological DOM order, explicit selected state and accessible month/count labels; a timeline provides equivalent navigation context. Its narrow-screen geometry is regression-tested for overlapping controls. Qualitative goals show narrative, numeric goals show current/target/unit and progress, and milestone counts disclose paused exclusions. Recorded review comparisons preserve explicit period and capture dates.

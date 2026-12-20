@@ -1,3 +1,4 @@
+import { Reviews } from './reviews';
 import { Milestones } from './milestones';
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router';
@@ -313,6 +314,13 @@ function Annual({
           areas={areas}
           session={session}
           changed={refresh}
+        />
+      )}
+      {plan && (
+        <Reviews
+          plan={plan}
+          session={session}
+          latestPlan={async () => (await refresh()).plan!}
         />
       )}
     </Revalidation>

@@ -2,7 +2,7 @@
 
 A personal and group life OS for family and friends connecting values, annual direction, everyday choices and reflection.
 
-**Status: local planning preview.** Independent accounts/groups, configurable Life Compasses, immutable Life Wheel history/comparison and selected read-sharing are implemented. Use fictional `.test` accounts locally. Live Cognito and AWS hosting remain release work; annual planning is the next roadmap slice. Source is public; application data is authorization-controlled.
+**Status: local planning preview.** Independent accounts/groups, configurable Life Compasses, immutable Life Wheel history/comparison selected read-sharing, annual plans/goals, milestones and recorded reviews are implemented. Use fictional `.test` accounts locally. Live Cognito and AWS hosting remain release work; everyday planning is the next roadmap slice. Source is public; application data is authorization-controlled.
 
 ## Start here
 
@@ -14,7 +14,7 @@ A personal and group life OS for family and friends connecting values, annual di
 - [Security](docs/security.md) · [Testing](docs/testing-strategy.md)
 - [Design system](docs/design-system.md)
 - [AWS and GitHub deployment](docs/deployment.md)
-- [Latest implementation slice](docs/superpowers/plans/2026-12-20-core-planning.md)
+- [Latest implementation slice](docs/superpowers/plans/2026-12-20-annual-planning.md)
 - [Agent instructions](AGENTS.md)
 
 ## Development
@@ -33,7 +33,7 @@ Open http://localhost:5173. Vite proxies `/health`, `/api` and `/auth` to the AP
 
 Readiness checks the committed migration journal through the restricted runtime role. Liveness remains healthy during a database outage. Dependency failures return only a generic status; no connection details reach the browser. The browser has a five-second request deadline, and the API bounds its readiness response to two seconds.
 
-Public technical endpoints: `/health/live`, `/health/ready`, `/openapi.json`. Account/group routes are documented in OpenAPI. Open `/account` to use fictional `.test` accounts; `/groups` lists your groups; `/overview` lets you switch between Mitt liv, a group and Samlad översikt. Each overview card links to its compass, wheel and shared reflections. Start by adding a life area, then record a reflection. Sharing previews only selected fields; recipients receive a read-only copy. Create an invitation for a second fictional address, then open its link in a separate browser profile/private window. The recipient signs in with that address and explicitly accepts. No email is sent.
+Public technical endpoints: `/health/live`, `/health/ready`, `/openapi.json`. Account/group routes are documented in OpenAPI. Open `/account` to use fictional `.test` accounts; `/groups` lists your groups; `/overview` lets you switch between Mitt liv, a group and Samlad översikt. Each overview card links to its compass, wheel, shared reflections and annual plans. Annual plans have independent years, reusable goals, milestones with month navigation/timeline, and immutable period reviews with individual group contributions. Start by adding a life area, then record a reflection. Sharing previews only selected fields; recipients receive a read-only copy. Create an invitation for a second fictional address, then open its link in a separate browser profile/private window. The recipient signs in with that address and explicitly accepts. No email is sent.
 
 ```sh
 pnpm test
@@ -56,7 +56,7 @@ Stop local services with Ctrl+C and `docker compose down`; the named volume pres
 
 See [execution evidence](docs/implementation-log.md). GitHub Actions runs formatting, lint, typecheck, unit/component/contract tests, real PostgreSQL integration, build and Chromium E2E. Required check name: `quality`. Branch protection still needs repository configuration; a workflow alone does not enforce it.
 
-Account/session and group authorization with RLS are locally verified. Use fictional data only until the hosted-beta gates are complete. Annual planning and deployment remain future tasks. CDK definitions are locally verified as described below; this preview is not production-ready. See [account setup and deployment gates](docs/adr/0008-accounts-groups-and-invitations.md). Automated keyboard/focus checks and visual inspection do not constitute a complete screen-reader/WCAG audit.
+Account/session and group authorization with RLS are locally verified. Use fictional data only until the hosted-beta gates are complete. Hosted deployment, operational release gates and everyday planning remain future tasks. CDK definitions are locally verified as described below; this preview is not production-ready. See [account setup and deployment gates](docs/adr/0008-accounts-groups-and-invitations.md). Automated keyboard/focus checks and visual inspection do not constitute a complete screen-reader/WCAG audit.
 
 ## Hosting
 

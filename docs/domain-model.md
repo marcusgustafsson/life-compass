@@ -53,3 +53,9 @@ Migration 0001 implements users, groups, group_members, workspaces, invitations 
 Compass items support configurable area/role/mission/value/principle/boundary/vision/more/less types. They retain stable IDs through rename/archive and reject stale edits. Assessment entries reference both parent and area through workspace-composite keys and copy the area name at capture. Comparison matches stable area IDs, never mutable names.
 
 Shared assessment copies hold only selected values plus author/destination names recorded at publication, dates and a title. No private source resource IDs are exposed. An author's own published-copy list is separate from group access; revocation removes the copy and preserves source history. These invariants are implemented and covered by real PostgreSQL/API tests, not merely conceptual requirements. [ADR 0009](adr/0009-core-planning-and-selected-copies.md) records the precise boundaries.
+
+## Implemented annual planning (phase 5)
+
+`annual_plans` is unique by workspace/year and stores direction, quarterly text, time zone and optimistic version. `goals` stores type-specific qualitative/numeric/milestone state; `annual_plan_goals` links reusable goals to same-workspace plans. Decimal values remain exact strings at transport boundaries. `milestones` references a plan/year and optional goal/area, records target date, status, server completion time and historical assignee name. Paused and archived entries do not inflate progress denominators.
+
+`annual_contributions` is unique by workspace/plan/period/author, mutable only by that author. `annual_reviews` stores explicit period bounds, capture time, revision and schemaVersion=1 snapshot. Later resource edits and contribution changes cannot change previous revisions. See [ADR 0010](adr/0010-annual-planning-and-recorded-reviews.md).
