@@ -1,0 +1,45 @@
+# Initial domain model
+
+Conceptual invariants, not a speculative complete database schema. Implement only the tables required by each slice.
+
+| Entity | Ownership and relations | Invariants |
+| --- | --- | --- |
+| User | External identity maps to internal UUID | Unique identity issuer + subject; never trust submitted user ID |
+| Household | Groups shared workspaces and household membership | Household membership alone never authorizes personal data |
+| Workspace | Personal owner or shared household | Personal has exactly one owner; shared can have several authorized members |
+| WorkspaceMember | workspace + user + role | Unique pair; shared owner/member roles; last owner cannot leave without transfer |
+| Invitation | Shared workspace, intended recipient, expiry, status | Single-use acceptance; invited email verified; revoke/expiry checked transactionally |
+| LifeArea / Role / Value / Mission | workspace | User configurable; archive referenced areas instead of destroying history |
+| Assessment / AssessmentEntry | workspace, area entries | Submitted assessment is a dated snapshot; corrections create another version |
+| SharedAssessmentCopy | destination workspace, chosen content, provenance | No automatic inclusion of private notes or private live resource references |
+| AnnualPlan | workspace + year | Unique `(workspace_id, year)`; year stays independent of other plans |
+| QuarterlyPlan | annual plan + quarter | Quarter 1–4, unique per plan; independent theme/priorities |
+| AnnualPriority | annual plan | Ordered content; no need to convert every priority to a measured goal |
+| Goal / GoalUpdate | workspace | Typed qualitative/numeric/milestone/frequency/financial metrics; update history |
+| AnnualPlanGoal | workspace + annual plan + goal | Same-workspace links; goal may appear in multiple years |
+| Milestone | workspace + annual plan; optional goal/project | Title, description, area, owner, target date, success definition, status, completion date |
+| Review / Snapshot / Contribution | workspace + plan + explicit period | Snapshot and contributions captured consistently; submitted content cannot be updated in place |
+
+## Database rules
+
+Resource tables expose unique `(workspace_id, id)` keys. Child references use composite foreign keys such as `(workspace_id, goal_id)`; a guessed UUID from another workspace must be rejected even if the application has a bug. Add indexes beginning with workspace to actual list/filter queries, plus membership lookup indexes on user/workspace.
+
+Personal workspace owner is unique per user. Shared memberships can span households; do not model a global partner ID. Assignees must have active membership in the resource workspace at assignment time. A former assignee may remain as historical attribution but has no continuing access.
+
+Use `date` for annual milestone target dates and explicit review period boundaries. Use UTC `timestamptz` for instants; keep IANA time zone separately for local-time scheduling. Money uses currency plus exact decimal/minor-unit representation. Validate measurement units and avoid division by zero.
+
+## Milestones and progress
+
+Statuses: planned, in_progress, needs_attention, completed, paused. Completed requires completion timestamp; reopening clears current completion timestamp while retaining history. Overdue is derived when target date is before the workspace-local current date and status is neither completed nor paused.
+
+Display `completed / eligible milestones` with a documented denominator; proposed eligible means all non-paused milestones in the period. Show paused count separately; zero eligible milestones means no progress figure, not 100%. Quarterly figures use target dates in that quarter. Qualitative goals show narrative/status, never a fabricated percentage. Different metric types are not averaged.
+
+## Review capture
+
+`recordReview(actor, workspace, plan, period, contribution, expectedVersion)` authorizes inside the transaction, validates the requested period, captures plan/goal/milestone state consistently, and stores the snapshot schema version, recorded-at time, explicit period and author. A Q1 review recorded in April captures the state actually recorded in April for Q1; it must not pretend to reconstruct March 31 values.
+
+Serialize snapshot capture and relevant updates using a defined transaction isolation/version strategy and retries. The application role cannot update/delete submitted snapshot rows. Corrections append a revision; privacy erasure follows a separately audited privileged deletion workflow. Immutability is an editing guarantee, not an exemption from account/data deletion.
+
+## Lifecycle
+
+Archive plans/goals/areas to preserve links; exclude archived records by default. Revoking membership immediately denies subsequent access including exports/reviews/jobs. Delete accounts through an explicit lifecycle that considers shared ownership, audit minimization and backup retention. Data export/deletion must be implemented before real household data is accepted in a hosted beta.

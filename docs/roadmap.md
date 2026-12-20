@@ -1,0 +1,326 @@
+# Living implementation roadmap
+
+Updated: 2026-12-20. Source: [requirements](requirements.md). A checked item means verified completion at its stated scope; documented architecture is not implemented security.
+
+## Status vocabulary
+
+Planned → in progress → implemented/unverified → completed/verified. Blocked names the missing dependency. Only completed/verified items are checked. Deferred phases remain planned, not rejected. Expand later epics into file-level Red–Green–Refactor plans immediately before implementation.
+
+## Phase 0 — Product and architecture foundation
+
+Dependencies: supplied brief and repository access. Acceptance: documented product direction, explicit privacy/domain model, ADRs, testing strategy, cost alternatives and prioritized plan.
+
+- [x] Inspect empty local workspace and initialize Git main.
+- [x] Inspect supplied remote: empty; public visibility explicitly accepted by user.
+- [x] Preserve original source and note truncated final instruction.
+- [x] Establish AGENTS.md, product vision, scoped MVP, IA and core journeys.
+- [x] Document architecture, initial database/domain invariants and workspace authorization model.
+- [x] Establish four ADRs, design direction and mandatory TDD strategy.
+- [x] Compare AWS options and record explicitly assumed cost model; target user's AWS in eu-north-1.
+- [x] Create prioritized roadmap and next coherent slice plan.
+- [ ] Inspect prototype interactions/visuals — blocked: web fetch failed and browser host unavailable. Brief fallback is authorized.
+- [ ] Verify exact regional AWS calculator estimate — planned prerequisite for provisioning, not a local-development blocker.
+
+Phase 0 documentation uses the authorized prototype fallback. No runtime or production readiness is claimed.
+
+## Delivery sequence
+
+Phases 1–5 deliver the planning MVP locally. Pull phase 8 operational/security tasks forward before accepting real data in a hosted beta. Add operational definitions in phase 1 only as genuine tests/consumers require them. Do not wait until all specialized features exist to host the MVP.
+
+## Phase 1 — Engineering foundation
+
+Dependencies: 0. Exit criteria: A Swedish readiness screen exercises the real web/API/database path; repeatable local setup and CI pass.
+
+### Epic 1.1: Local readiness vertical slice
+
+Status: planned.
+
+- [ ] Define acceptance and write/run failing behavior tests.
+- [ ] Implement: Pin supported toolchain; create pnpm web/API/contracts/database workspace; add real database probe and migrations; test healthy/unavailable/retry behavior; document startup.
+- [ ] Verify: Unit, API integration, component and browser tests plus build/typecheck/lint. See the detailed plan.
+- [ ] Update documentation and record actual results.
+
+### Epic 1.2: CI and infrastructure test harness
+
+Status: planned.
+
+- [ ] Define acceptance and write/run failing behavior tests.
+- [ ] Implement: Add GitHub Actions for applicable checks, isolated PostgreSQL, OpenAPI validation, CDK local assertion/synthesis harness; verify migration upgrade fixture.
+- [ ] Verify: A clean CI run succeeds; required-check names documented; no deploy credentials on PR jobs.
+- [ ] Update documentation and record actual results.
+
+## Phase 2 — Design system and application shell
+
+Dependencies: 1. Exit criteria: Responsive Swedish shell, real navigation and accessibility patterns are verified.
+
+### Epic 2.1: Tokens and shell
+
+Status: planned.
+
+- [ ] Define acceptance and write/run failing behavior tests.
+- [ ] Implement: Implement semantic tokens, CSS Modules, workspace-context shell and only available navigation; extract the initial screen primitives.
+- [ ] Verify: Keyboard and 320px layout pass; contrast measured; no inaccessible wheel-only interactions.
+- [ ] Update documentation and record actual results.
+
+### Epic 2.2: Component documentation
+
+Status: planned.
+
+- [ ] Define acceptance and write/run failing behavior tests.
+- [ ] Implement: Add Storybook stories and tests for used controls and loading/empty/error states.
+- [ ] Verify: Component interactions and accessibility checks pass; manual focus review recorded.
+- [ ] Update documentation and record actual results.
+
+## Phase 3 — Identity and workspaces
+
+Dependencies: 1, 2. Exit criteria: Two users securely operate private workspaces and a common shared workspace.
+
+### Epic 3.1: Account and onboarding
+
+Status: planned.
+
+- [ ] Define acceptance and write/run failing behavior tests.
+- [ ] Implement: Cognito/session adapter, local fictional adapter, minimal skippable onboarding, personal workspace provisioning.
+- [ ] Verify: Auth/session tests pass; production rejects development authentication; provisioning is idempotent.
+- [ ] Update documentation and record actual results.
+
+### Epic 3.2: Household membership
+
+Status: planned.
+
+- [ ] Define acceptance and write/run failing behavior tests.
+- [ ] Implement: Household/shared-workspace creation, invites, verified acceptance, expiry/revocation, owner transfer and membership changes.
+- [ ] Verify: Two authorized users share; outsider/revoked user denied; expired or reused invite denied.
+- [ ] Update documentation and record actual results.
+
+### Epic 3.3: Authorization and dashboard
+
+Status: planned.
+
+- [ ] Define acceptance and write/run failing behavior tests.
+- [ ] Implement: Restricted-role RLS, composite FKs, workspace switch and authorized dashboard projection.
+- [ ] Verify: API and direct DB negative tests pass; pooled context and late cache responses cannot leak content.
+- [ ] Update documentation and record actual results.
+
+## Phase 4 — Core life planning
+
+Dependencies: 3. Exit criteria: Independent personal/shared direction and historical reflection work.
+
+### Epic 4.1: Life Compass
+
+Status: planned.
+
+- [ ] Define acceptance and write/run failing behavior tests.
+- [ ] Implement: Configurable areas, roles, mission, values, principles, boundaries and long-term direction.
+- [ ] Verify: Create/edit/archive in each workspace; private content excluded from shared view.
+- [ ] Update documentation and record actual results.
+
+### Epic 4.2: Life Wheel and history
+
+Status: planned.
+
+- [ ] Define acceptance and write/run failing behavior tests.
+- [ ] Implement: Assessment entries, qualitative reflections, interactive chart plus accessible equivalent, historical comparisons.
+- [ ] Verify: Submitted assessments stay stable; chart/table agree; keyboard use verified.
+- [ ] Update documentation and record actual results.
+
+### Epic 4.3: Selected assessment sharing
+
+Status: planned.
+
+- [ ] Define acceptance and write/run failing behavior tests.
+- [ ] Implement: Preview chosen fields and publish deliberate copy into an authorized shared workspace; include dashboard links.
+- [ ] Verify: Omitted private notes never appear; permission rechecked at publish; provenance retained without private dereference.
+- [ ] Update documentation and record actual results.
+
+## Phase 5 — Annual planning — MVP milestone
+
+Dependencies: 3, 4. Exit criteria: Independent annual planning and recorded review journeys pass end to end.
+
+### Epic 5.1: Plan and foundational goals
+
+Status: planned.
+
+- [ ] Define acceptance and write/run failing behavior tests.
+- [ ] Implement: Unique workspace/year, year selection, annual vision/theme/priorities, quarterly direction, qualitative/numeric/milestone goals.
+- [ ] Verify: Different years and workspaces remain independent; duplicate creation handled; goal metrics match type.
+- [ ] Update documentation and record actual results.
+
+### Epic 5.2: Milestones and planning views
+
+Status: planned.
+
+- [ ] Define acceptance and write/run failing behavior tests.
+- [ ] Implement: Milestones, success definition, assignees/status/target dates, goal links, year wheel/timeline/month detail and guided planning.
+- [ ] Verify: Completion changes annual/quarterly counts; overdue derived with timezone; zero denominator handled; accessible alternative works.
+- [ ] Update documentation and record actual results.
+
+### Epic 5.3: Historical reviews
+
+Status: planned.
+
+- [ ] Define acceptance and write/run failing behavior tests.
+- [ ] Implement: Explicit periods, monthly/quarterly/annual capture, shared contributions, immutable schema-versioned snapshots, revisions/comparison.
+- [ ] Verify: Q1 recorded in April; future goal/milestone edits leave snapshot unchanged; concurrent capture consistent.
+- [ ] Update documentation and record actual results.
+
+### Epic 5.4: Integrated annual journey
+
+Status: planned.
+
+- [ ] Define acceptance and write/run failing behavior tests.
+- [ ] Implement: Dashboard links/progress and end-to-end two-adult planning/review flow.
+- [ ] Verify: Full fictional-household E2E and manual mobile/keyboard review pass; unauthorized access denied.
+- [ ] Update documentation and record actual results.
+
+## Phase 6 — Goals, projects and everyday planning
+
+Dependencies: 5. Exit criteria: Direction connects to tasks, weekly plans and internal calendar.
+
+### Epic 6.1: Expanded goals and tasks
+
+Status: planned.
+
+- [ ] Define acceptance and write/run failing behavior tests.
+- [ ] Implement: Goal updates/history and remaining metrics; projects, inbox, tasks, subtasks, checklists/templates, ownership and links.
+- [ ] Verify: Independent capture works; linked updates refresh dashboard; mixed metrics never averaged.
+- [ ] Update documentation and record actual results.
+
+### Epic 6.2: Recurrence and calendar
+
+Status: planned.
+
+- [ ] Define acceptance and write/run failing behavior tests.
+- [ ] Implement: Recurring tasks/events, participants, time zones, daily/weekly/monthly views, scheduled tasks and milestones.
+- [ ] Verify: DST gap/overlap cases and edits/deletions verified; private details excluded from shared view.
+- [ ] Update documentation and record actual results.
+
+### Epic 6.3: Weekly planning and reminders
+
+Status: planned.
+
+- [ ] Define acceptance and write/run failing behavior tests.
+- [ ] Implement: Values-based priorities, timeboxing/recovery, weekly reviews, opt-in reminders and retryable background work.
+- [ ] Verify: Planning remains usable without full schedules; retries do not duplicate deliveries; revoked membership respected.
+- [ ] Update documentation and record actual results.
+
+## Phase 7 — Specialized life areas
+
+Dependencies: 6. Exit criteria: Specialized planning is useful without external integrations.
+
+### Epic 7.1: Manual financial planning
+
+Status: planned.
+
+- [ ] Define acceptance and write/run failing behavior tests.
+- [ ] Implement: Savings/assets/liabilities/history, financial milestones and scenario projections.
+- [ ] Verify: Exact money/currencies; assumptions visible; no guaranteed forecast; private/shared isolation.
+- [ ] Update documentation and record actual results.
+
+### Epic 7.2: Dreams and travel
+
+Status: planned.
+
+- [ ] Define acceptance and write/run failing behavior tests.
+- [ ] Implement: Vision board, bucket list, goal conversion, lightweight trips/budgets/checklists/calendar links and authorized documents.
+- [ ] Verify: Conversion retains motivation; idea remains optional; private file access verified.
+- [ ] Update documentation and record actual results.
+
+### Epic 7.3: Routines and journals
+
+Status: planned.
+
+- [ ] Define acceptance and write/run failing behavior tests.
+- [ ] Implement: Flexible pausable routines, reflection templates, journaling and history.
+- [ ] Verify: Cadence changes preserve history; no streak punishment; private entries remain private.
+- [ ] Update documentation and record actual results.
+
+## Phase 8 — Infrastructure and operational maturity
+
+Dependencies: 1; move required gates before hosted beta. Exit criteria: Approved cloud environment with tested recovery and secure operation.
+
+### Epic 8.1: Deployment decision
+
+Status: planned.
+
+- [ ] Define acceptance and write/run failing behavior tests.
+- [ ] Implement: Exact Stockholm estimate, account/budget, compute spike, networking/IAM/OIDC and CDK assertions.
+- [ ] Verify: Reviewed cost/diff/trust model; synth and assertions pass; no provisioning before approval.
+- [ ] Update documentation and record actual results.
+
+### Epic 8.2: Approved development deployment
+
+Status: planned.
+
+- [ ] Define acceptance and write/run failing behavior tests.
+- [ ] Implement: S3/CloudFront/Cognito/API/database/private storage as needed, GitHub pipeline, metrics and alarms.
+- [ ] Verify: Approved resources only; actual health/E2E/security checks pass; no public database/bucket.
+- [ ] Update documentation and record actual results.
+
+### Epic 8.3: Production readiness
+
+Status: planned.
+
+- [ ] Define acceptance and write/run failing behavior tests.
+- [ ] Implement: Export/deletion, audit/retention, backup restore, migration recovery, rollback, incident notes and production approval.
+- [ ] Verify: Restore drill and critical E2E pass; production approval recorded; release and recovery tested.
+- [ ] Update documentation and record actual results.
+
+## Phase 9 — External integrations
+
+Dependencies: 6, 8. Exit criteria: Reliable consented integration preserves privacy.
+
+### Epic 9.1: ICS subscriptions
+
+Status: planned.
+
+- [ ] Define acceptance and write/run failing behavior tests.
+- [ ] Implement: Revocable scope-limited feeds, subscription credential lifecycle and availability-only output.
+- [ ] Verify: Revocation takes effect; private event details excluded; feed tests pass.
+- [ ] Update documentation and record actual results.
+
+### Epic 9.2: Calendar connections and sync
+
+Status: planned.
+
+- [ ] Define acceptance and write/run failing behavior tests.
+- [ ] Implement: Consent/OAuth/token storage, Outlook first, Google as relevant; mapping/cursors/conflicts/deletions/recurrence/retries.
+- [ ] Verify: Idempotency, token revocation, conflict and DST/privacy contract tests pass.
+- [ ] Update documentation and record actual results.
+
+### Epic 9.3: Notification expansion
+
+Status: planned.
+
+- [ ] Define acceptance and write/run failing behavior tests.
+- [ ] Implement: Add only useful explicitly enabled delivery channels.
+- [ ] Verify: Opt-out and permission recheck verified; no sensitive details in unintended channels.
+- [ ] Update documentation and record actual results.
+
+## Phase 10 — AI and continuous improvement
+
+Dependencies: 5, 8; optional. Exit criteria: Useful optional assistance without weakening the core product.
+
+### Epic 10.1: Consent and AI suggestions
+
+Status: planned.
+
+- [ ] Define acceptance and write/run failing behavior tests.
+- [ ] Implement: Scoped consent, provider boundary, reflection/planning assistance, summaries and confirmable proposals.
+- [ ] Verify: No private data sent before consent; isolation tests pass; consequential changes require confirmation.
+- [ ] Update documentation and record actual results.
+
+### Epic 10.2: User-led improvement
+
+Status: planned.
+
+- [ ] Define acceptance and write/run failing behavior tests.
+- [ ] Implement: Dashboard customization, mobile capabilities and insights based on observed need.
+- [ ] Verify: Each chosen feature has its own acceptance/TDD slice; non-AI product continues to work.
+- [ ] Update documentation and record actual results.
+
+## Current verification record
+
+2026-12-20: documentation only. Executed: all local links across 18 Markdown files resolved; all required documents were present and nonempty; the archived source brief matched the attachment byte-for-byte. `git diff --cached --check` passed for the foundation documents. No application, component, integration, E2E, CDK or production-build tests exist or have passed. Docker CLI presence is not verification of the database environment.
+
+Next task: [Phase 1.1 engineering foundation](plans/2026-12-20-engineering-foundation.md). No paid AWS resources are needed for this slice.

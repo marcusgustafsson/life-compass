@@ -1,0 +1,14 @@
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+cdk.out/
+.env
+.env.*
+!.env.example
+.aws/
+*.pem
+*.key
+.DS_Store
+*.log
