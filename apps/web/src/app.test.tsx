@@ -71,7 +71,7 @@ it('recovers through keyboard retry and prevents duplicate requests while pendin
   const user = userEvent.setup();
   render(<App />);
   const retry = await screen.findByRole('button', { name: 'Försök igen' });
-  await user.tab();
+  retry.focus();
   expect(retry).toHaveFocus();
   await user.keyboard('{Enter}');
   expect(retry).toBeDisabled();
@@ -118,4 +118,44 @@ it('deduplicates two immediate retries after a 503 response', async () => {
     retry.click();
   });
   expect(calls).toBe(2);
+});
+
+it('provides a first keyboard stop that skips navigation to content', async () => {
+  vi.stubGlobal('fetch', () =>
+    Promise.resolve(new Response(JSON.stringify({ status: 'ready' }))),
+  );
+  const user = userEvent.setup();
+  render(<App />);
+  await user.tab();
+  const skip = screen.getByRole('link', { name: 'Hoppa till innehåll' });
+  expect(skip).toHaveFocus();
+  await user.keyboard('{Enter}');
+  expect(screen.getByRole('main')).toHaveFocus();
+});
+it('opens navigation, closes on Escape and restores menu focus', async () => {
+  vi.stubGlobal('fetch', () =>
+    Promise.resolve(new Response(JSON.stringify({ status: 'ready' }))),
+  );
+  const user = userEvent.setup();
+  render(<App />);
+  const menu = screen.getByRole('button', { name: 'Meny' });
+  await user.click(menu);
+  expect(menu).toHaveAttribute('aria-expanded', 'true');
+  screen.getByRole('link', { name: 'Anslutning' }).focus();
+  await user.keyboard('{Escape}');
+  expect(menu).toHaveAttribute('aria-expanded', 'false');
+  expect(menu).toHaveFocus();
+});
+it('moves focus to the selected section and closes the mobile navigation', async () => {
+  vi.stubGlobal('fetch', () =>
+    Promise.resolve(new Response(JSON.stringify({ status: 'ready' }))),
+  );
+  const user = userEvent.setup();
+  render(<App />);
+  const menu = screen.getByRole('button', { name: 'Meny' });
+  await user.click(menu);
+  await user.click(screen.getByRole('link', { name: 'Anslutning' }));
+  expect(screen.getByRole('region')).toHaveFocus();
+  expect(menu).toHaveAttribute('aria-expanded', 'false');
+  expect(screen.getByText('Ingen arbetsyta vald')).toBeVisible();
 });

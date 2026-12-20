@@ -185,6 +185,9 @@ importers:
 
   .:
     devDependencies:
+      '@axe-core/playwright':
+        specifier: 4.14.1
+        version: 4.14.1(playwright-core@1.66.1)
       '@eslint/js':
         specifier: 10.0.1
         version: 10.0.1(eslint@10.17.0)
@@ -281,6 +284,12 @@ importers:
       '@kompass/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@kompass/design-system':
+        specifier: workspace:*
+        version: link:../../packages/design-system
+      '@kompass/design-tokens':
+        specifier: workspace:*
+        version: link:../../packages/design-tokens
       '@tanstack/react-query':
         specifier: 5.108.9
         version: 5.108.9(@types/react@19.3.4)(react@19.3.1)
@@ -313,6 +322,17 @@ importers:
         specifier: 8.23.1
         version: 8.23.1
 
+  packages/design-system:
+    dependencies:
+      '@kompass/design-tokens':
+        specifier: workspace:*
+        version: link:../design-tokens
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+
+  packages/design-tokens: {}
+
 packages:
 
   '@adobe/css-tools@4.5.0':
@@ -330,6 +350,12 @@ packages:
     bundledDependencies:
       - jsonschema
       - semver
+
+  '@axe-core/playwright@4.14.1':
+    resolution: {integrity: sha512-cSN1ijrWLnlOof22sPN4RtWGSoPpt7GzOVyOKomyhnPsy1fPNoRdBiJAUziuCRs8KoK50kKufiMUFt7itAuwOg==}
+    engines: {node: '>=22.12.0'}
+    peerDependencies:
+      playwright-core: '>= 1.0.0'
 
   '@babel/code-frame@7.29.20':
     resolution: {integrity: sha512-ftjFDL2cqMzvvK/x59SijatQjZM4E3T3bPdE7SyLerjEKvoVwQ6KZHGNqadPM75GWCIWNf6oH5HhF+0zP1bVIA==}
@@ -1131,6 +1157,10 @@ packages:
     resolution: {integrity: sha512-4oR/AQfajnFs5x69z/u6qgsimrG9Wv5feqjCqnhIbdojRqJKnAJBW8lqFgV/+7BWfptKlZyByM/3f33Dgy0D0A==}
     engines: {node: '>= 22.0.0'}
     hasBin: true
+
+  axe-core@4.14.1:
+    resolution: {integrity: sha512-FHfa+lmNjQZfJz1q8wKqIDwC6DExcHt/pkjNQb09a3NPjCKg2rhu5qb2S4r76ASyFNNtuFooJpZe37OgudVGtQ==}
+    engines: {node: '>=4'}
 
   balanced-match@4.0.4:
     resolution: {integrity: sha512-BLrgEcRTwX2o6gGxGOCNyMvGSp35YofuYzw9h1IMTRmKqttAZZVU67bdb9Pr2vUHA8+j3i2tJfjO6C6+4myGTA==}
@@ -2237,6 +2267,11 @@ snapshots:
 
   '@aws-cdk/cloud-assembly-schema@55.7.0': {}
 
+  '@axe-core/playwright@4.14.1(playwright-core@1.66.1)':
+    dependencies:
+      axe-core: 4.14.1
+      playwright-core: 1.66.1
+
   '@babel/code-frame@7.29.20':
     dependencies:
       '@babel/helper-validator-identifier': 7.29.20
@@ -2833,6 +2868,8 @@ snapshots:
       constructs: 10.8.1
 
   aws-cdk@2.1151.0: {}
+
+  axe-core@4.14.1: {}
 
   balanced-match@4.0.4: {}
 

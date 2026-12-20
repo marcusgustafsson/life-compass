@@ -1,0 +1,14 @@
+{
+  "name": "@kompass/design-system",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "peerDependencies": {
+    "react": "^19.3.1"
+  },
+  "dependencies": {
+    "@kompass/design-tokens": "workspace:*"
+  }
+}

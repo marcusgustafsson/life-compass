@@ -14,6 +14,8 @@
   },
   "dependencies": {
     "@kompass/contracts": "workspace:*",
+    "@kompass/design-system": "workspace:*",
+    "@kompass/design-tokens": "workspace:*",
     "@tanstack/react-query": "5.108.9",
     "react": "19.3.1",
     "react-dom": "19.3.1"

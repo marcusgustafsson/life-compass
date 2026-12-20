@@ -74,3 +74,7 @@ pnpm infra:synth
 CDK writes `cdk.out/Kompass-dev-Frontend.template.json` and `cdk.out/Kompass-prod-Frontend.template.json`. Synthesis uses no lookups and needs no AWS account. It does **not** deploy, bootstrap or upload assets. Definitions cover private S3 and CloudFront static hosting only; backend routing, OIDC deployment roles, custom domains and operational release checks are still future work. Never deploy this partial topology as a complete application.
 
 The migration runner serializes concurrent runs and rejects changes to already-applied files. A failed transactional upgrade can be corrected and retried; an applied migration must never be edited. Integration tests use temporary fixture directories/databases and verify data/constraint/grant preservation. See [ADR 0005](docs/adr/0005-local-infrastructure-and-migration-verification.md).
+
+## Application shell
+
+The preview now uses shared design tokens and native Button/StatusMessage primitives. Desktop navigation becomes a keyboard-accessible disclosure on mobile. Start and Anslutning navigate within the existing page; private/shared workspace controls arrive with identity in phase 3. The theme follows the operating system. `pnpm test:e2e` verifies light/dark accessibility and mobile navigation as well as real database failure/recovery. Component stories are the next roadmap step.

@@ -1,4 +1,11 @@
 export const sv = {
+  skip: 'Hoppa till innehåll',
+  menu: 'Meny',
+  navigation: 'Huvudnavigation',
+  start: 'Start',
+  connection: 'Anslutning',
+  previewContext: 'Förhandsvisning',
+  noWorkspace: 'Ingen arbetsyta vald',
   brand: 'Kompass',
   eyebrow: 'ETT LIV MED RIKTNING',
   title: 'Mer plats för det som betyder något.',

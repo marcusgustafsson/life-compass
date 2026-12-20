@@ -61,12 +61,15 @@ Dependencies: 1. Exit criteria: Responsive Swedish shell, real navigation and ac
 
 ### Epic 2.1: Tokens and shell
 
-Status: planned.
+Status: implemented and locally verified; GitHub CI pending.
 
-- [ ] Define acceptance and write/run failing behavior tests.
-- [ ] Implement: Implement semantic tokens, CSS Modules, workspace-context shell and only available navigation; extract the initial screen primitives.
-- [ ] Verify: Keyboard and 320px layout pass; contrast measured; no inaccessible wheel-only interactions.
-- [ ] Update documentation and record actual results.
+- [x] Define acceptance and write/run failing behavior tests.
+- [x] Implement semantic light/dark tokens, CSS Modules, preview-context shell, real section navigation and used Button/StatusMessage primitives.
+- [x] Verify keyboard navigation, 320px layout, measured contrast and light/dark automated accessibility scans.
+- [x] Update documentation and record actual results.
+- [ ] Verify actual GitHub CI after publishing the implementation.
+
+Evidence: [2.1 execution plan/log](plans/2026-12-20-shell.md), [design system](design-system.md), [ADR 0006](adr/0006-preview-shell-and-theme-tokens.md). Identity and workspace switching remain phase 3. Manual screen-reader and zoom review remain release checks.
 
 ### Epic 2.2: Component documentation
 
@@ -331,4 +334,4 @@ Status: planned.
 
 Implementation commit `17c7777`; [PR #1](https://github.com/marcusgustafsson/life-compass/pull/1). No application authentication/private-workspace behavior, complete screen-reader audit or cloud deployment is claimed. Repository branch protection remains a settings task before merging/release; required check name is `quality`.
 
-Next task: phase 2.1 design tokens and responsive application shell.
+Next task after 2.1 CI verification: phase 2.2 component documentation and Storybook.
