@@ -61,13 +61,13 @@ Dependencies: 1. Exit criteria: Responsive Swedish shell, real navigation and ac
 
 ### Epic 2.1: Tokens and shell
 
-Status: implemented and locally verified; GitHub CI pending.
+Status: completed and verified on branch `feat/engineering-foundation`; awaiting merge via PR #1.
 
 - [x] Define acceptance and write/run failing behavior tests.
 - [x] Implement semantic light/dark tokens, CSS Modules, preview-context shell, real section navigation and used Button/StatusMessage primitives.
 - [x] Verify keyboard navigation, 320px layout, measured contrast and light/dark automated accessibility scans.
 - [x] Update documentation and record actual results.
-- [ ] Verify actual GitHub CI after publishing the implementation.
+- [x] Verify actual GitHub CI: [quality passed](https://github.com/marcusgustafsson/life-compass/actions/runs/50656134470) on commit `b580409`.
 
 Evidence: [2.1 execution plan/log](plans/2026-12-20-shell.md), [design system](design-system.md), [ADR 0006](adr/0006-preview-shell-and-theme-tokens.md). Identity and workspace switching remain phase 3. Manual screen-reader and zoom review remain release checks.
 
@@ -330,8 +330,8 @@ Status: planned.
 
 ## Current verification record
 
-2026-12-20: phases 1.1–1.2 passed local and [GitHub CI](https://github.com/marcusgustafsson/life-compass/actions/runs/50653651190) verification: 14 API/component/contract tests, 10 real PostgreSQL integration tests, 4 CDK assertion tests and 2 built desktop/mobile browser tests. Frozen installation, typecheck, lint, formatting, build and credential-free CDK synthesis passed. Migration review regressions were proven red before fixes. See the [1.2 execution record](plans/2026-12-20-ci-infrastructure.md).
+2026-12-20: phases 1.1–2.1 passed local and [GitHub CI](https://github.com/marcusgustafsson/life-compass/actions/runs/50656134470) verification: 17 API/component/contract tests, 10 real PostgreSQL integration tests, 4 CDK assertion tests and 4 built desktop/mobile browser tests. Frozen installation, typecheck, lint, formatting, build and credential-free CDK synthesis passed. Browser checks cover light/dark themes, 320px layout, keyboard focus and axe scans including expanded mobile navigation. See the [2.1 execution record](plans/2026-12-20-shell.md) for red–green evidence, independent review and the CI fixture-cleanup correction.
 
-Implementation commit `17c7777`; [PR #1](https://github.com/marcusgustafsson/life-compass/pull/1). No application authentication/private-workspace behavior, complete screen-reader audit or cloud deployment is claimed. Repository branch protection remains a settings task before merging/release; required check name is `quality`.
+Implementation commits `60e326c` and `b580409`; [PR #1](https://github.com/marcusgustafsson/life-compass/pull/1). No application authentication/private-workspace behavior, complete manual accessibility audit or cloud deployment is claimed. Repository branch protection remains a settings task before merging/release; required check name is `quality`.
 
-Next task after 2.1 CI verification: phase 2.2 component documentation and Storybook.
+Next task: phase 2.2 component documentation and Storybook.
