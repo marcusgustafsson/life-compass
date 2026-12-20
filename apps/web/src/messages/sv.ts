@@ -5,6 +5,7 @@ export const sv = {
   start: 'Start',
   connection: 'Anslutning',
   account: 'Konto och grupper',
+  overview: 'Översikt',
   previewContext: 'Förhandsvisning',
   noWorkspace: 'Ingen arbetsyta vald',
   brand: 'Kompass',

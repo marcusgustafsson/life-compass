@@ -87,3 +87,37 @@ test('inline feedback sections reference their own unique heading', async ({
   expect(new Set(ids.map(({ id }) => id)).size).toBe(ids.length);
   expect(ids.every(({ ownsHeading }) => ownsHeading)).toBe(true);
 });
+test('inline Select examples have unique label/hint associations and readable dark contrast', async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/iframe.html?id=components-select--docs&viewMode=docs');
+  await expect(page.getByRole('combobox').first()).toBeVisible();
+  const fields = await page.getByRole('combobox').evaluateAll((elements) =>
+    elements.map((element) => ({
+      id: element.id,
+      label: element.parentElement?.querySelector('label')?.htmlFor,
+      description: document.getElementById(
+        element.getAttribute('aria-describedby') ?? '',
+      )?.textContent,
+    })),
+  );
+  expect(fields.length).toBeGreaterThan(1);
+  expect(new Set(fields.map((f) => f.id)).size).toBe(fields.length);
+  expect(
+    fields.every(
+      (f) =>
+        f.id === f.label &&
+        f.description === 'Välj en personlig eller gemensam arbetsyta.',
+    ),
+  ).toBe(true);
+  const { default: AxeBuilder } = await import('@axe-core/playwright');
+  expect(
+    (
+      await new AxeBuilder({ page })
+        .include('[aria-label="Komponentexempel"]')
+        .withRules(['color-contrast'])
+        .analyze()
+    ).violations,
+  ).toEqual([]);
+});

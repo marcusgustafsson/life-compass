@@ -1,3 +1,5 @@
+import { OverviewPage } from '../overview/page';
+import { sv } from '../messages/sv';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router';
 import {
@@ -75,8 +77,13 @@ function AccountRoutes() {
     };
     void client.cancelQueries(stale).then(() => client.removeQueries(stale));
   }, [client, userId]);
+  const previousPath = useRef(location.pathname);
   useEffect(() => {
-    document.getElementById('main-content')?.focus();
+    const withinOverview =
+      previousPath.current.startsWith('/overview') &&
+      location.pathname.startsWith('/overview');
+    previousPath.current = location.pathname;
+    if (!withinOverview) document.getElementById('main-content')?.focus();
   }, [location.pathname]);
   let content;
   if (remoteLogout) content = <SignInRequired />;
@@ -111,6 +118,16 @@ function AccountRoutes() {
           <Onboarding session={session} refresh={() => query.refetch()} />
         ) : (
           <Routes>
+            <Route
+              path="/overview/:id?"
+              element={
+                session.user ? (
+                  <OverviewPage session={session} />
+                ) : (
+                  <SignInRequired />
+                )
+              }
+            />
             <Route
               path="/account"
               element={<AccountPage session={session} />}
@@ -151,7 +168,16 @@ function AccountRoutes() {
       </div>
     );
   }
-  return <Shell accountMode>{content}</Shell>;
+  return (
+    <Shell
+      accountMode
+      sectionLabel={
+        location.pathname.startsWith('/overview') ? sv.overview : sv.account
+      }
+    >
+      {content}
+    </Shell>
+  );
 }
 export function RouterApp() {
   const [client] = useState(() => new QueryClient());

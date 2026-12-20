@@ -19,7 +19,11 @@ export default defineConfig({
         { name: 'mobile', viewport: { width: 320, height: 740 } },
       ].map(({ name, viewport }) => ({
         name: `${name}-${colorScheme}`,
-        testMatch: ['**/catalog.spec.ts', '**/field.spec.ts'],
+        testMatch: [
+          '**/catalog.spec.ts',
+          '**/field.spec.ts',
+          '**/select.spec.ts',
+        ],
         use: {
           viewport,
           colorScheme: colorScheme as 'light' | 'dark',

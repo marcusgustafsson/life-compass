@@ -1,0 +1,187 @@
+import { useEffect, useId } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link, useNavigate, useParams } from 'react-router';
+import { Select } from '@kompass/design-system';
+import {
+  overviewSchema,
+  type WorkspaceSummary,
+} from '@kompass/contracts/overview';
+import type { Session } from '@kompass/contracts/accounts';
+import { api, ApiError } from '../account/api';
+import { Loading, ErrorNotice } from '../account/shared';
+import { m } from './messages';
+import styles from './overview.module.css';
+const title = (workspace: WorkspaceSummary) =>
+  workspace.kind === 'personal' ? m.personal : workspace.name;
+function selectorLabel(
+  workspace: WorkspaceSummary,
+  choices: WorkspaceSummary[],
+) {
+  if (workspace.kind === 'personal') return m.personal;
+  const duplicate =
+    choices.filter((w) => title(w) === workspace.name).length > 1;
+  if (!duplicate) return workspace.name;
+  const short = workspace.id.slice(0, 8);
+  return (
+    workspace.name +
+    ' · ' +
+    (choices.some((w) => w.id !== workspace.id && w.id.startsWith(short))
+      ? workspace.id
+      : short)
+  );
+}
+function Card({
+  workspace,
+  combined,
+}: {
+  workspace: WorkspaceSummary;
+  combined: boolean;
+}) {
+  const heading = useId();
+  return (
+    <article
+      aria-labelledby={heading}
+      className={styles.card}
+      data-kind={workspace.kind}
+    >
+      <span className={styles.eyebrow}>
+        {workspace.kind === 'personal' ? m.privateLabel : m.groupLabel}
+      </span>
+      <h2 id={heading}>{title(workspace)}</h2>
+      <div className={styles.meta}>
+        <span>{workspace.role === 'owner' ? m.owner : m.member}</span>
+        <span>{m.people(workspace.memberCount)}</span>
+      </div>
+      <p>{workspace.kind === 'personal' ? m.privateNote : m.groupNote}</p>
+      <div className={styles.actions}>
+        {combined ? (
+          <Link to={'/overview/' + workspace.id}>{m.open}</Link>
+        ) : workspace.kind === 'personal' ? (
+          <Link to="/account">{m.account}</Link>
+        ) : (
+          <Link to={'/groups/' + workspace.groupId}>{m.members}</Link>
+        )}
+      </div>
+    </article>
+  );
+}
+export function OverviewPage({ session }: { session: Session }) {
+  const { id } = useParams();
+  const context = id ?? 'all';
+  const actor = session.user!.id;
+  const navigate = useNavigate();
+  const client = useQueryClient();
+  const selected = useQuery({
+    queryKey: ['overview', actor, context],
+    queryFn: ({ signal }) =>
+      api(
+        '/api/overview' + (id ? '/' + encodeURIComponent(id) : ''),
+        overviewSchema,
+        undefined,
+        signal,
+      ),
+    retry: false,
+  });
+  const choices = useQuery({
+    queryKey: ['overview', actor, 'all'],
+    queryFn: ({ signal }) =>
+      api('/api/overview', overviewSchema, undefined, signal),
+    retry: false,
+    enabled: !selected.isError,
+  });
+  useEffect(() => {
+    if (selected.isError) {
+      const otherContexts = {
+        predicate: (q: { queryKey: readonly unknown[] }) =>
+          q.queryKey[0] === 'overview' &&
+          q.queryKey[1] === actor &&
+          q.queryKey[2] !== context,
+      };
+      void client
+        .cancelQueries(otherContexts)
+        .then(() => client.removeQueries(otherContexts));
+    }
+  }, [selected.isError, selected.error, client, actor, context]);
+  const error = selected.error ?? choices.error;
+  if (error) {
+    const denied =
+      error instanceof ApiError && [400, 404].includes(error.status);
+    return (
+      <div className={styles.page}>
+        <h1>{denied ? m.deniedTitle : m.errorTitle}</h1>
+        {denied ? (
+          <p role="alert">{m.unavailable}</p>
+        ) : (
+          <ErrorNotice
+            error={error}
+            retry={() => {
+              void selected.refetch();
+              if (context !== 'all') void choices.refetch();
+            }}
+          />
+        )}
+        <Link to="/overview">{m.back}</Link>
+      </div>
+    );
+  }
+  if (!choices.data || choices.isFetching) return <Loading />;
+  const available = choices.data.workspaces;
+  const workspaces = selected.data?.workspaces ?? [];
+  const loading = selected.isPending || selected.isFetching;
+  const current = !loading ? workspaces[0] : undefined;
+  const heading =
+    context === 'all' ? m.combined : current ? title(current) : m.overview;
+  return (
+    <div className={styles.page}>
+      <Select
+        label={m.selector}
+        hint={m.selectorHint}
+        value={context}
+        onChange={(event) =>
+          void navigate(
+            event.target.value === 'all'
+              ? '/overview'
+              : '/overview/' + event.target.value,
+          )
+        }
+      >
+        <option value="all">{m.combined}</option>
+        {available.map((w) => (
+          <option key={w.id} value={w.id}>
+            {selectorLabel(w, available)}
+          </option>
+        ))}
+      </Select>
+      {loading ? (
+        <Loading />
+      ) : (
+        <>
+          <h1>{heading}</h1>
+          <p className={styles.lead}>
+            {context === 'all'
+              ? m.combinedLead
+              : current?.kind === 'personal'
+                ? m.personalLead
+                : m.groupLead}
+          </p>
+          <section aria-label={m.workspaces} className={styles.cards}>
+            {workspaces.map((workspace) => (
+              <Card
+                key={workspace.id}
+                workspace={workspace}
+                combined={context === 'all'}
+              />
+            ))}
+          </section>
+          <section className={styles.next}>
+            <h2>{m.nextTitle}</h2>
+            <p>{m.next}</p>
+            <div className={styles.actions}>
+              <Link to="/groups">{m.manageGroups}</Link>
+            </div>
+          </section>
+        </>
+      )}
+    </div>
+  );
+}

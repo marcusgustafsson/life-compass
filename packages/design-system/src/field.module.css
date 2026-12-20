@@ -6,7 +6,8 @@
 .field label {
   font-weight: 600;
 }
-.field input {
+.field input,
+.field select {
   width: 100%;
   min-width: 0;
   font: inherit;
@@ -17,7 +18,8 @@
   border: 1px solid var(--text-muted);
   border-radius: var(--radius-control);
 }
-.field input:focus-visible {
+.field input:focus-visible,
+.field select:focus-visible {
   outline: var(--focus-width) solid var(--focus);
   outline-offset: var(--space-1);
 }

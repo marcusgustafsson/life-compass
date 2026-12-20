@@ -8,9 +8,11 @@ function navigate(event: MouseEvent<HTMLAnchorElement>) {
 export function Shell({
   children,
   accountMode = false,
+  sectionLabel,
 }: {
   children: ReactNode;
   accountMode?: boolean;
+  sectionLabel?: string;
 }) {
   const [open, setOpen] = useState(false);
   const menu = useRef<HTMLButtonElement>(null);
@@ -66,6 +68,7 @@ export function Shell({
           >
             {sv.connection}
           </a>
+          <a href="/overview">{sv.overview}</a>
           <a href="/groups">{sv.account}</a>
         </nav>
         <p className={styles.sidebarNote}>{sv.footer}</p>
@@ -73,7 +76,9 @@ export function Shell({
       <div className={styles.body}>
         <header className={styles.context}>
           <span>{sv.previewContext}</span>
-          <span>{accountMode ? sv.account : sv.noWorkspace}</span>
+          <span>
+            {sectionLabel ?? (accountMode ? sv.account : sv.noWorkspace)}
+          </span>
         </header>
         <main id="main-content" tabIndex={-1} className={styles.content}>
           {children}

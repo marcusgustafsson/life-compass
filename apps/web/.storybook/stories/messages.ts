@@ -1,4 +1,9 @@
 export const exampleMessages = {
+  workspaceLabel: 'Visa arbetsyta',
+  workspaceHint: 'Välj en personlig eller gemensam arbetsyta.',
+  combinedWorkspace: 'Samlad översikt',
+  personalWorkspace: 'Mitt liv',
+  groupWorkspace: 'Vännerna',
   groupName: 'Gruppens namn',
   groupHint: 'Till exempel Vännerna.',
   groupError: 'Skriv ett namn.',
