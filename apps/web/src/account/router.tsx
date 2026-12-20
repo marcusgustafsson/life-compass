@@ -1,3 +1,4 @@
+import { WheelPage } from '../planning/wheel';
 import { CompassPage } from '../planning/compass';
 import { OverviewPage } from '../overview/page';
 import { sv } from '../messages/sv';
@@ -120,6 +121,16 @@ function AccountRoutes() {
         ) : (
           <Routes>
             <Route
+              path="/workspaces/:id/wheel"
+              element={
+                session.user ? (
+                  <WheelPage session={session} />
+                ) : (
+                  <SignInRequired />
+                )
+              }
+            />
+            <Route
               path="/workspaces/:id/compass"
               element={
                 session.user ? (
@@ -183,7 +194,11 @@ function AccountRoutes() {
     <Shell
       accountMode
       sectionLabel={
-        location.pathname.startsWith('/overview') ? sv.overview : sv.account
+        location.pathname.startsWith('/overview')
+          ? sv.overview
+          : location.pathname.startsWith('/workspaces/')
+            ? sv.planning
+            : sv.account
       }
     >
       {content}

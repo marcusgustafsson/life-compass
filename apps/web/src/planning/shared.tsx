@@ -36,6 +36,7 @@ export function WorkspaceFrame({
       <nav aria-label={m.overview} className={styles.actions}>
         <Link to={'/overview/' + id}>{m.overview}</Link>
         <Link to={'/workspaces/' + id + '/compass'}>{m.compass}</Link>
+        <Link to={'/workspaces/' + id + '/wheel'}>{m.wheel}</Link>
       </nav>
       {children(id!)}
     </div>

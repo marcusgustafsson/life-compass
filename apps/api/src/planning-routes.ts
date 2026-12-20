@@ -1,3 +1,9 @@
+import { createAssessmentStore } from '@kompass/database/assessments';
+import {
+  assessmentInput,
+  assessmentSchema,
+  assessmentsSchema,
+} from '@kompass/contracts/planning';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type pg from 'pg';
 import { z } from 'zod';
@@ -18,6 +24,34 @@ export function registerPlanningRoutes(
   actor: (req: FastifyRequest) => string,
 ) {
   const store = createPlanningStore(pool);
+  const assessments = createAssessmentStore(pool);
+  app.get(
+    '/api/workspaces/:id/assessments',
+    {
+      schema: {
+        params: json(workspaceParams),
+        response: { 200: json(assessmentsSchema) },
+      },
+    },
+    async (req) =>
+      assessments.list(actor(req), workspaceParams.parse(req.params).id),
+  );
+  app.post(
+    '/api/workspaces/:id/assessments',
+    {
+      schema: {
+        params: json(workspaceParams),
+        body: json(assessmentInput),
+        response: { 200: json(assessmentSchema) },
+      },
+    },
+    async (req) =>
+      assessments.create(
+        actor(req),
+        workspaceParams.parse(req.params).id,
+        assessmentInput.parse(req.body),
+      ),
+  );
   app.get(
     '/api/workspaces/:id/compass',
     {

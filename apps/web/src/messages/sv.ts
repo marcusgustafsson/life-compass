@@ -6,6 +6,7 @@ export const sv = {
   connection: 'Anslutning',
   account: 'Konto och grupper',
   overview: 'Översikt',
+  planning: 'Livsplanering',
   previewContext: 'Förhandsvisning',
   noWorkspace: 'Ingen arbetsyta vald',
   brand: 'Kompass',
@@ -21,6 +22,6 @@ export const sv = {
   error: 'Det gick inte att ansluta just nu.',
   retry: 'Försök igen',
   check: 'Kontrollera igen',
-  note: 'Det här är en tidig förhandsvisning. Konton och grupper kan provas lokalt. Livsplanering kommer i kommande steg.',
+  note: 'Det här är en tidig förhandsvisning. Konton, grupper och livsplanering kan provas lokalt.',
   footer: 'Din riktning. Ert liv. I er egen takt.',
 };

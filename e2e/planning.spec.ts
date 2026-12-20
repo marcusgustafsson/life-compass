@@ -154,3 +154,98 @@ test('preserves a protected compass deep link and separates personal from group 
     page.getByRole('article', { name: 'Vår gemensamma riktning' }),
   ).toHaveCount(0);
 });
+
+test('records immutable wheel history and compares renamed and archived areas with keyboard-accessible values', async ({
+  page,
+  system,
+}, info) => {
+  const user = await login(page, system.url, 'alex@example.test');
+  const root = '/api/workspaces/' + user.personalWorkspaceId;
+  const first = await command(page, system.url, root + '/compass', {
+    kind: 'area',
+    title: 'Återhämtning',
+  });
+  const second = await command(page, system.url, root + '/compass', {
+    kind: 'area',
+    title: 'Relationer',
+  });
+  await page.goto(
+    system.url + '/workspaces/' + user.personalWorkspaceId + '/wheel',
+  );
+  await expect(
+    page.getByRole('heading', { name: 'Livshjul', level: 1 }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Ny reflektion' }).click();
+  await page.getByLabel('Rubrik', { exact: true }).fill('Första reflektionen');
+  await page.getByLabel('Reflektionsdatum').fill('2026-12-01');
+  for (const title of ['Återhämtning', 'Relationer']) {
+    await page.getByLabel(title, { exact: true }).check();
+    const area = page.getByRole('group', { name: title, exact: true });
+    await area.getByLabel('Nöjdhet (1–10)').fill('6');
+    await area.getByLabel('Betydelse (1–10)').fill('9');
+    await area.getByLabel('Egna tankar').fill('Bara mina tankar om ' + title);
+  }
+  await page.getByRole('button', { name: 'Spara reflektion' }).click();
+  await expect(page.getByRole('table')).toContainText('Återhämtning');
+  await command(page, system.url, root + '/compass/' + first.id, {
+    ...first,
+    title: 'Vila',
+    archived: false,
+    expectedVersion: 1,
+  });
+  await command(page, system.url, root + '/compass/' + second.id, {
+    ...second,
+    archived: true,
+    expectedVersion: 1,
+  });
+  await page.reload();
+  await expect(page.getByRole('table')).toContainText('Återhämtning');
+  await page.getByRole('button', { name: 'Ny reflektion' }).click();
+  await expect(page.getByLabel('Relationer', { exact: true })).toHaveCount(0);
+  await page.getByLabel('Rubrik', { exact: true }).fill('Andra reflektionen');
+  await page.getByLabel('Reflektionsdatum').fill('2026-12-20');
+  await page.getByLabel('Vila', { exact: true }).check();
+  const area = page.getByRole('group', { name: 'Vila', exact: true });
+  await area.getByLabel('Nöjdhet (1–10)').fill('8');
+  await area.getByLabel('Betydelse (1–10)').fill('9');
+  await page.getByRole('button', { name: 'Spara reflektion' }).click();
+  const history = (
+    await (await page.request.get(system.url + root + '/assessments')).json()
+  ).assessments;
+  await page
+    .getByLabel('Jämför med')
+    .selectOption(
+      history.find((a: { title: string }) => a.title === 'Första reflektionen')
+        .id,
+    );
+  const table = page.getByRole('table');
+  await expect(
+    table.getByRole('row').filter({ hasText: 'Vila' }),
+  ).toContainText('+2');
+  await expect(
+    table.getByRole('row').filter({ hasText: 'Relationer' }),
+  ).toContainText('—');
+  const bar = page.getByRole('button', { name: 'Vila: 8 av 10', exact: true });
+  await bar.focus();
+  await page.keyboard.press('Enter');
+  await expect(bar).toHaveAttribute('aria-pressed', 'true');
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    expect(
+      (
+        await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+          .analyze()
+      ).violations,
+    ).toEqual([]);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await page.screenshot({
+      path: info.outputPath('wheel-' + colorScheme + '.png'),
+      fullPage: true,
+    });
+  }
+});

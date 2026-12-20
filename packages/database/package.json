@@ -6,7 +6,8 @@
     ".": "./src/probe.ts",
     "./groups": "./src/groups.ts",
     "./overview": "./src/overview.ts",
-    "./planning": "./src/planning.ts"
+    "./planning": "./src/planning.ts",
+    "./assessments": "./src/assessments.ts"
   },
   "scripts": {
     "test": "vitest run --root ../.. packages/database/src",

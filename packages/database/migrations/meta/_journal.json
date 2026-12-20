@@ -29,6 +29,13 @@
       "when": 1797760003000,
       "tag": "0003_compass",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797760004000,
+      "tag": "0004_assessments",
+      "breakpoints": true
     }
   ]
 }

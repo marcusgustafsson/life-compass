@@ -33,3 +33,35 @@ export const itemParams = workspaceParams.extend({ itemId: z.uuid() });
 export type CompassItem = z.infer<typeof compassItem>;
 export type ItemInput = z.infer<typeof itemInput>;
 export type ItemUpdate = z.infer<typeof itemUpdate>;
+
+export const assessmentEntryInput = z.object({
+  areaId: z.uuid(),
+  satisfaction: z.number().int().min(1).max(10),
+  importance: z.number().int().min(1).max(10),
+  desired: z.string().max(2000).default(''),
+  priority: z.string().max(2000).default(''),
+  reflection: z.string().max(2000).default(''),
+  improvement: z.string().max(2000).default(''),
+});
+export const assessmentInput = z
+  .object({
+    title: z.string().trim().min(1).max(80),
+    assessedOn: z.iso.date(),
+    entries: z.array(assessmentEntryInput).min(1).max(30),
+  })
+  .refine(
+    (v) => new Set(v.entries.map((e) => e.areaId)).size === v.entries.length,
+    'Duplicate area',
+  );
+export const assessmentSchema = z.object({
+  id: z.uuid(),
+  workspaceId: z.uuid(),
+  title: z.string(),
+  assessedOn: z.iso.date(),
+  recordedAt: z.iso.datetime(),
+  entries: z.array(assessmentEntryInput.extend({ areaTitle: z.string() })),
+});
+export const assessmentsSchema = z.object({
+  assessments: z.array(assessmentSchema),
+});
+export type Assessment = z.infer<typeof assessmentSchema>;

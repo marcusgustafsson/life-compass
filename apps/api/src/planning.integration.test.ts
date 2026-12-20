@@ -15,33 +15,38 @@ const origin = 'http://localhost:5173';
 let runtime: pg.Pool;
 let migrationUrl: string;
 let baselineGroup: string;
+let baselineArea: string;
+let baselineAssessment: string;
 let app: ReturnType<typeof buildApp>;
 let store: ReturnType<typeof createGroupStore>;
 const identities: Record<
   string,
   { id: string; personalWorkspaceId: string; cookie: string }
 > = {};
-beforeAll(async () => {
-  await admin.query(`CREATE DATABASE "${name}"`);
-  const url = new URL(base);
-  url.pathname = '/' + name;
-  migrationUrl = url.toString();
+async function migrateThrough(lastIndex: number) {
   const baseline = await mkdtemp(join(tmpdir(), 'kompass-pre-compass-'));
   try {
     await cp('packages/database/migrations', baseline, { recursive: true });
     const journalPath = join(baseline, 'meta/_journal.json');
     const journal = JSON.parse(await readFile(journalPath, 'utf8'));
     journal.entries = journal.entries.filter(
-      (entry: { idx: number }) => entry.idx <= 2,
+      (entry: { idx: number }) => entry.idx <= lastIndex,
     );
     await writeFile(journalPath, JSON.stringify(journal));
     await migrateDatabase(migrationUrl, { migrationsFolder: baseline });
   } finally {
     await rm(baseline, { recursive: true, force: true });
   }
+}
+beforeAll(async () => {
+  await admin.query(`CREATE DATABASE "${name}"`);
+  const url = new URL(base);
+  url.pathname = '/' + name;
+  migrationUrl = url.toString();
+  await migrateThrough(2);
   url.username = 'kompass_app';
   url.password = 'local_app_only';
-  runtime = new pg.Pool({ connectionString: url.toString(), max: 1 });
+  runtime = new pg.Pool({ connectionString: url.toString(), max: 3 });
   store = createGroupStore(runtime);
   app = buildApp({
     probe: async () => {},
@@ -72,6 +77,22 @@ beforeAll(async () => {
     identities[person] = { ...account, cookie: signed };
   }
   baselineGroup = await store.create(identities.alex!.id, 'Befintlig grupp');
+  await migrateThrough(3);
+  const area = await post('alex', path('alex'), item('Bevarat livsområde'));
+  expect(area.statusCode).toBe(200);
+  baselineArea = area.json().id;
+  await migrateThrough(4);
+  const assessment = await post(
+    'alex',
+    '/api/workspaces/' + identities.alex!.personalWorkspaceId + '/assessments',
+    {
+      title: 'Bevarad reflektion',
+      assessedOn: '2026-01-01',
+      entries: [reflection(baselineArea)],
+    },
+  );
+  expect(assessment.statusCode).toBe(200);
+  baselineAssessment = assessment.json().id;
   await migrateDatabase(migrationUrl);
 });
 afterAll(async () => {
@@ -234,5 +255,176 @@ it('preserves existing accounts, groups and workspaces through the content upgra
     (await store.list(identities.alex!.id)).find((g) => g.id === baselineGroup)
       ?.name,
   ).toBe('Befintlig grupp');
-  expect((await get('alex', path('alex'))).statusCode).toBe(200);
+  expect(
+    (await get('alex', path('alex')))
+      .json()
+      .items.find((x: { id: string }) => x.id === baselineArea)?.title,
+  ).toBe('Bevarat livsområde');
+  expect(
+    (
+      await get(
+        'alex',
+        '/api/workspaces/' +
+          identities.alex!.personalWorkspaceId +
+          '/assessments',
+      )
+    )
+      .json()
+      .assessments.find((x: { id: string }) => x.id === baselineAssessment)
+      ?.entries[0].areaTitle,
+  ).toBe('Bevarat livsområde');
+});
+
+const reflection = (areaId: string) => ({
+  areaId,
+  satisfaction: 6,
+  importance: 9,
+  desired: 'Mer lugn',
+  priority: 'En ledig kväll',
+  reflection: 'Privata tankar',
+  improvement: 'Lägga bort mobilen',
+});
+it('captures immutable assessment snapshots and rejects foreign, duplicate, archived or invalid areas', async () => {
+  const p = path('alex'),
+    w =
+      '/api/workspaces/' +
+      identities.alex!.personalWorkspaceId +
+      '/assessments';
+  const area = (await post('alex', p, item('Historiskt område'))).json();
+  const input = {
+    title: 'December',
+    assessedOn: '2026-12-20',
+    entries: [reflection(area.id)],
+  };
+  const created = await post('alex', w, input);
+  expect(created.statusCode).toBe(200);
+  const snapshot = created.json();
+  expect(snapshot.entries[0].areaTitle).toBe('Historiskt område');
+  await post('alex', p + '/' + area.id, {
+    ...item('Nytt namn'),
+    archived: true,
+    expectedVersion: 1,
+  });
+  expect(
+    (await get('alex', w))
+      .json()
+      .assessments.find((x: { id: string }) => x.id === snapshot.id),
+  ).toEqual(snapshot);
+  expect((await post('alex', w, input)).statusCode).toBe(400);
+  const foreign = (await post('bea', path('bea'), item('Främmande'))).json();
+  expect(
+    (await post('alex', w, { ...input, entries: [reflection(foreign.id)] }))
+      .statusCode,
+  ).toBe(400);
+  const active = (await post('alex', p, item('Aktivt'))).json();
+  expect(
+    (
+      await post('alex', w, {
+        ...input,
+        entries: [reflection(active.id), reflection(active.id)],
+      })
+    ).statusCode,
+  ).toBe(400);
+  expect(
+    (
+      await post('alex', w, {
+        ...input,
+        entries: [{ ...reflection(active.id), satisfaction: 11 }],
+      })
+    ).statusCode,
+  ).toBe(400);
+  expect(
+    (
+      await post('alex', w, {
+        ...input,
+        assessedOn: '2026-02-30',
+        entries: [reflection(active.id)],
+      })
+    ).statusCode,
+  ).toBe(400);
+  expect((await get('bea', w)).statusCode).toBe(404);
+  await expect(
+    withActor(runtime, identities.alex!.id, (c) =>
+      c.query('UPDATE kompass.assessments SET title=$1 WHERE id=$2', [
+        'Ändring',
+        snapshot.id,
+      ]),
+    ),
+  ).rejects.toThrow();
+  await expect(
+    withActor(runtime, identities.alex!.id, (c) =>
+      c.query('DELETE FROM kompass.assessment_entries WHERE assessment_id=$1', [
+        snapshot.id,
+      ]),
+    ),
+  ).rejects.toThrow();
+  await expect(
+    withActor(runtime, identities.alex!.id, async (c) => {
+      const fresh = (
+        await c.query(
+          "INSERT INTO kompass.assessments(workspace_id,title,assessed_on) VALUES($1,'FK test','2026-12-20') RETURNING id",
+          [identities.alex!.personalWorkspaceId],
+        )
+      ).rows[0];
+      return c.query(
+        `INSERT INTO kompass.assessment_entries(workspace_id,assessment_id,area_id,area_title,satisfaction,importance) VALUES($1,$2,$3,'Fel',5,5)`,
+        [identities.alex!.personalWorkspaceId, fresh.id, foreign.id],
+      );
+    }),
+  ).rejects.toThrow(/foreign key/);
+});
+it('serializes compass edits with capture so entries retain a coherent area snapshot', async () => {
+  const p = path('alex'),
+    w =
+      '/api/workspaces/' +
+      identities.alex!.personalWorkspaceId +
+      '/assessments';
+  const first = (await post('alex', p, item('Före ändring'))).json();
+  const [capture, edit] = await Promise.all([
+    post('alex', w, {
+      title: 'Samtidigt',
+      assessedOn: '2026-12-20',
+      entries: [reflection(first.id)],
+    }),
+    post('alex', p + '/' + first.id, {
+      ...item('Efter ändring'),
+      archived: false,
+      expectedVersion: 1,
+    }),
+  ]);
+  expect(capture.statusCode).toBe(200);
+  expect(edit.statusCode).toBe(200);
+  expect(['Före ändring', 'Efter ändring']).toContain(
+    capture.json().entries[0].areaTitle,
+  );
+  const saved = capture.json();
+  expect(
+    (await get('alex', w))
+      .json()
+      .assessments.find((x: { id: string }) => x.id === saved.id),
+  ).toEqual(saved);
+});
+
+it('prevents appending entries to an already submitted assessment through the runtime role', async () => {
+  const p = path('alex'),
+    w =
+      '/api/workspaces/' +
+      identities.alex!.personalWorkspaceId +
+      '/assessments';
+  const first = (await post('alex', p, item('Första området'))).json(),
+    extra = (await post('alex', p, item('Senare område'))).json();
+  const captured = await post('alex', w, {
+    title: 'Låst reflektion',
+    assessedOn: '2026-12-20',
+    entries: [reflection(first.id)],
+  });
+  expect(captured.statusCode).toBe(200);
+  await expect(
+    withActor(runtime, identities.alex!.id, (c) =>
+      c.query(
+        `INSERT INTO kompass.assessment_entries(workspace_id,assessment_id,area_id,area_title,satisfaction,importance) VALUES($1,$2,$3,'Senare område',5,5)`,
+        [identities.alex!.personalWorkspaceId, captured.json().id, extra.id],
+      ),
+    ),
+  ).rejects.toThrow();
 });
