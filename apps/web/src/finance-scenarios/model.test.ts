@@ -7,7 +7,7 @@ const base = {
   rateA: '0',
   rateB: '0',
   inflation: '0',
-  currency: 'SEK',
+  currency: 'SEK' as const,
 };
 describe('capital scenarios', () => {
   it('separates contributions from growth and includes the initial year', () => {

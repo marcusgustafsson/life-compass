@@ -1,0 +1,180 @@
+.header p {
+  max-width: 76ch;
+}
+.card {
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface-glass);
+  box-shadow: var(--shadow-card);
+  overflow-wrap: anywhere;
+}
+.card h2,
+.card h3 {
+  margin-top: 0;
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: var(--space-5);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-block: var(--space-4);
+}
+.actions > * {
+  max-width: 100%;
+}
+.note,
+.card figcaption {
+  color: var(--text-muted);
+  font-size: var(--text-small);
+  line-height: 1.65;
+}
+.results {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+}
+.summaries {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: var(--space-4);
+}
+.summaries dl {
+  margin-bottom: 0;
+  display: grid;
+  gap: var(--space-4);
+}
+.summaries dt {
+  color: var(--text-muted);
+  font-size: var(--text-small);
+}
+.summaries dd {
+  margin: var(--space-2) 0 0;
+  font-variant-numeric: tabular-nums;
+}
+.amount {
+  font-family: var(--font-accent);
+  font-size: clamp(1.35rem, 2.5vw, 2rem);
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.plot {
+  display: block;
+  width: 100%;
+  height: clamp(180px, 30vw, 320px);
+}
+.chartScale {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-small);
+  overflow-wrap: anywhere;
+}
+.axisLabels {
+  display: flex;
+  justify-content: space-between;
+  color: var(--text-muted);
+  font-size: var(--text-small);
+  margin-block: var(--space-2);
+}
+.gridline {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+.lineA,
+.lineB,
+.contributions {
+  fill: none;
+  stroke-width: 3;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.lineA {
+  stroke: var(--accent-text);
+}
+.lineB {
+  stroke: var(--text);
+  stroke-dasharray: 9 6;
+}
+.contributions {
+  stroke: var(--text-muted);
+  stroke-dasharray: 2 5;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-top: var(--space-3);
+  color: var(--text);
+}
+.legend span {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+.legend i {
+  width: 24px;
+  border-top: 3px solid;
+}
+.swatchA {
+  color: var(--accent-text);
+}
+.legend .swatchB {
+  border-top-style: dashed;
+}
+.legend .swatchContributions {
+  border-top-style: dotted;
+  color: var(--text-muted);
+}
+.tableScroll {
+  overflow-x: auto;
+  max-width: 100%;
+  margin-top: var(--space-4);
+}
+.tableScroll table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+}
+.tableScroll caption {
+  text-align: left;
+  padding-bottom: var(--space-3);
+}
+.tableScroll th,
+.tableScroll td {
+  text-align: left;
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--border);
+  min-width: 6rem;
+}
+.tableScroll td {
+  min-width: 9rem;
+  overflow-wrap: anywhere;
+}
+.card summary {
+  cursor: pointer;
+  min-height: 44px;
+  align-content: center;
+}
+@media (forced-colors: active) {
+  .card {
+    border-color: CanvasText;
+    background: Canvas;
+  }
+  .lineA,
+  .lineB,
+  .contributions {
+    stroke: CanvasText;
+  }
+  .gridline {
+    stroke: GrayText;
+  }
+}

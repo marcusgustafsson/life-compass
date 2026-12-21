@@ -229,3 +229,10 @@ The single final review found one misleading error state and one heading-hierarc
 The independent reviewer returned no Critical finding and no declined behavior. Two Important UI findings were corrected; concurrent demo overwrite and missing simultaneous-member coverage were regraded Important by their preservation/acceptance effects. No review finding remains deferred. All658 local tests pass after corrections. Reviewed0017 and actual authenticated proxy verification pass, preserving previous balances/history. Both remote results are recorded for the pushed commit through PR1 and the delivery response.
 
 - Final: Ruling: increase the quality job budget from20 to30 minutes — run50825693723 explicitly exceeded20m after all286 app and69 catalog tests passed, while sibling50825684364 succeeded — cost:a stalled job can consume10 additional runner minutes; individual test deadlines, assertions and retries remain unchanged.
+
+## Capital scenarios continuation
+
+- Continue inline under the user's explicit ongoing authorization; calculator defaults are executor decisions and can be adjusted later.
+- Isolate this work in a separate branch because calendar implementation is active in the previous worktree; delivery is a separate draft PR for later integration.
+- Build a complete in-memory what-if comparison before saved named scenarios. Cost: leaving/reloading loses assumptions; that behavior is stated on the page.
+- Use nominal annual rates divided by12, monthly half-up cent rounding, end-of-month deposits and exact annual inflation discounting. Cost: results differ from effective-annual-rate or end-only-rounding calculators; the model is explicitly described.
