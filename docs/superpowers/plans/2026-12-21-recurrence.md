@@ -29,7 +29,7 @@
 Files: new contracts/recurrence.ts+test and database/recurrence-dates.ts+test; package exports; ADR0013.
 Interfaces: rule {frequency:'daily'|'weekly'|'monthly',interval:integer1..12,until:CalendarDate}; input discriminated kind task/event, template TaskTemplate{title,description,plannedDate:CalendarDate,dueDate:CalendarDate|null,priority,assigneeId,areaId,goalId,milestoneId,projectId,checklist:string[0..30]} or EventInput. Checklist strings are single-line,1..200 characters. Persistence supplies planned status/null parent, fresh checklist UUIDs and false done flags. Pure expansion retains checklist text entries. Template anchor is plannedDate/startDate/localStart date. expandSeries(input) -> {occurrences:[{date,template,resolvedTime?}],skipped:[{candidate:YYYY-MM-DD-shaped string,reason:'missing_month_day'|'nonexistent_time'}]}; deterministic generation, no DB writes. Preview DTO summarizes date/timing only, not repeated descriptions. Event template response DTOs do not depend on browser Intl zone recognition.
 
-- [ ] RED leap-year/month31/weeklyinterval/366 bounds, due-date offset and independent template copies, gap skip/overlap choice and half-hour transition tests; absentmodule expected.
+- [x] RED leap-year/month31/weeklyinterval/366 bounds, due-date offset and independent template copies, gap skip/overlap choice and half-hour transition tests; absentmodule expected.
       Literal acceptance fixtures for the RED tests:
 
 | Input                                                      | Expected result                                                                              |
@@ -44,8 +44,8 @@ Interfaces: rule {frequency:'daily'|'weekly'|'monthly',interval:integer1..12,unt
 | All-dayJan30–Feb2 exclusive,weekly throughFeb6             | Jan30–Feb2 andFeb6–Feb9, keeping three civil dates                                           |
 | Task planned2200-12-30,dueDec31,daily untilDec31           | Reject unrepresentable generated due2201-01-01 without partial output                        |
 
-- [ ] GREEN bounded Temporal civil expansion anchored at original date; same existing calendar time resolver, explicit skipped records. No cumulative month clamping.
-- [ ] Verify units/type/lint and commit.
+- [x] GREEN bounded Temporal civil expansion anchored at original date; same existing calendar time resolver, explicit skipped records. No cumulative month clamping.
+- [x] Verify units/type/lint and commit.
 
 ### Task 2: Atomic authorized series creation
 
