@@ -1,0 +1,11 @@
+# 0020 — Monthly savings intentions and planned expenses
+
+Status: Implemented API; UI and reviewed local migration pending.
+
+Savings plans and expenses belong to a single personal or group workspace. Savings ranges are inclusive months; paused savings and completed expenses remain visible but contribute zero. Monthly expense totals use the selected month; overdue totals use server today in the workspace time zone, independently. These figures can overlap for past months and are never added into an inferred budget.
+
+SEK, EUR and USD stay separate. Canonical decimal strings and BigInt projection preserve exact cents. Status changes never write actual accounts, financial snapshots or goal progress. These are intentions, not transactions.
+
+Migration0017 adds two FORCE RLS tables with column-specific grants, strict numeric/date constraints and runtime workspace-lock/version/capacity guards. Application reads, writes and initial-payload retries acquire the existing group→workspace lock first. Immutable creation payloads support normalized retries after subsequent edits; optimistic versions reject stale updates. Each kind has at most100 unarchived records, including paused/completed items. Archive pages hold50 rows ordered by creation time and UUID; cursors stay usable after restoration.
+
+No new dependency, provider integration, exchange rate, assumed return or cloud resource is introduced. Existing migrations0000–0016 remain unchanged. Upgrade tests preserve actual balances, financial snapshots/request identities and earlier planning/reminder fixtures.

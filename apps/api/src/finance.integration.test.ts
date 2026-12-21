@@ -256,7 +256,11 @@ it('upgrades15→16 while preserving reminders, inbox, weekly history and recurr
       (await owner.query('SELECT count(*) FROM drizzle.__drizzle_migrations'))
         .rows[0].count,
     ),
-  ).toBe(17);
+  ).toBe(
+    JSON.parse(
+      await readFile('packages/database/migrations/meta/_journal.json', 'utf8'),
+    ).entries.length,
+  );
   expect(
     (await owner.query('SELECT * FROM kompass.finance_accounts')).rowCount,
   ).toBe(0);

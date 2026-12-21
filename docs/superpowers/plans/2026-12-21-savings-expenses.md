@@ -38,12 +38,12 @@
 
 ### Task 2: Authorized persistence and APIs
 
-**Files:** packages/database/migrations/0017_savings_expenses.sql and journal; packages/database/src/finance-planning.ts; apps/api/src/finance-planning-routes.ts and finance-planning.integration.test.ts; route/package registration; docs/adr/0017-savings-expenses.md.
+**Files:** packages/database/migrations/0017_savings_expenses.sql and journal; packages/database/src/finance-planning.ts; apps/api/src/finance-planning-routes.ts and finance-planning.integration.test.ts; route/package registration; docs/adr/0020-savings-expenses.md.
 
 **Interfaces:** createFinancePlanningStore(pool).read(actor,w,month?), archivedSavings/archivedExpenses(actor,w,before?), createSavings/createExpense(actor,w,input), updateSavings/updateExpense(actor,w,id,input). GET /api/workspaces/:id/finance/planning?month=YYYY-MM; GET /savings/archived and /expenses/archived under that root; POST /savings|expenses and /savings/:recordId/edit|expenses/:recordId/edit. Archived responses={items≤50,nextCursor}. Document success and relevant typed400/401/403/404/409 errors.
 
-- [ ] Write real-PG/API tests for default read without writes, CRUD/status/archive/restore, current-month projection, immutable currency, replay after edit/changed payload, optimistic conflicts,100/101 bounds including restoration of paused/completed records,50-page cursor isolation, personal/group/outsider access and held membership removal. Direct-runtime writes must reject invalid precision, ranges, identity or version and forbidden delete. Upgrade 16→17 preserves exact financial snapshot bodies/requests and reminder/weekly/recurrence fixtures. Expected: missing tables/routes RED.
-- [ ] Implement0017 and store/routes with fixed lock order and bounded projections. Explicit numeric range/scale checks reject rather than round input. Run focused/full PG,unit,types/lint/format/build; Expected: all pass. Commit; leave persistent0017 unapplied until review.
+- [x] Write real-PG/API tests for default read without writes, CRUD/status/archive/restore, current-month projection, immutable currency, replay after edit/changed payload, optimistic conflicts,100/101 bounds including restoration of paused/completed records,50-page cursor isolation, personal/group/outsider access and held membership removal. Direct-runtime writes must reject invalid precision, ranges, identity or version and forbidden delete. Upgrade 16→17 preserves exact financial snapshot bodies/requests and reminder/weekly/recurrence fixtures. Expected: missing tables/routes RED.
+- [x] Implement0017 and store/routes with fixed lock order and bounded projections. Explicit numeric range/scale checks reject rather than round input. Run focused/full PG,unit,types/lint/format/build; Expected: all pass. Commit; leave persistent0017 unapplied until review.
 
 ### Task 3: Native monthly planning journey
 
