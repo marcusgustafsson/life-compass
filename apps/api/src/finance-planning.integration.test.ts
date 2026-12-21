@@ -681,3 +681,42 @@ it('documents planning responses and typed errors in OpenAPI', async () => {
       expect(operation.responses[status]).toBeDefined();
   }
 });
+
+for (const kind of ['savings', 'expenses'] as const) {
+  it(
+    kind + ': serializes competing member edits and final capacity slot',
+    async () => {
+      const { w } = await shared(kind + ' simultaneous', true),
+        path = planning(w) + '/' + kind;
+      const row = await command('alex', path, make(kind));
+      const edits = await Promise.all([
+        post(
+          'alex',
+          path + '/' + row.id + '/edit',
+          change(kind, row, { title: 'Alex version' }),
+        ),
+        post(
+          'bea',
+          path + '/' + row.id + '/edit',
+          change(kind, row, { title: 'Bea version' }),
+        ),
+      ]);
+      expect(edits.map((r) => r.statusCode).sort()).toEqual([200, 409]);
+      expect(edits.find((r) => r.statusCode === 200)!.json().version).toBe(2);
+      const table = kind === 'savings' ? 'savings_plans' : 'planned_expenses';
+      await owner.query(
+        `INSERT INTO kompass.${table}(id,workspace_id,title,note,currency,amount,initial_payload,${kind === 'savings' ? 'start_month,paused' : 'due_date,completed'}) SELECT gen_random_uuid(),$1,'Samtidig '||n,'','SEK',0,'{}',${kind === 'savings' ? "'2027-01',true" : "'2027-01-01',true"} FROM generate_series(1,98)n`,
+        [w],
+      );
+      const creates = await Promise.all([
+        post('alex', path, make(kind, 'Alex ny')),
+        post('bea', path, make(kind, 'Bea ny')),
+      ]);
+      expect(creates.map((r) => r.statusCode).sort()).toEqual([200, 400]);
+      expect(creates.find((r) => r.statusCode === 400)!.json().code).toBe(
+        'RANGE_TOO_LARGE',
+      );
+      expect((await get('alex', planning(w))).json()[kind]).toHaveLength(100);
+    },
+  );
+}

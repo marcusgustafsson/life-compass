@@ -509,3 +509,115 @@ test('returns through the entire anonymous development sign-in to monthly planni
     page.getByRole('heading', { name: 'Sparande och utgifter', exact: true }),
   ).toBeVisible();
 });
+
+test('reconciles an archived record after a stale first archive response arrives', async ({
+  page,
+  system,
+}) => {
+  const u = await login(page, system.url, 'planning-archive-race@example.test'),
+    w = u.personalWorkspaceId;
+  await command(
+    page,
+    system.url,
+    root(w) + '/savings',
+    input('savings', 'Arkiverad under läsning'),
+  );
+  await open(page, system.url, w);
+  let release!: () => void,
+    started!: () => void,
+    first = true;
+  const held = new Promise<void>((r) => (release = r)),
+    loaded = new Promise<void>((r) => (started = r));
+  await page.route('**' + root(w) + '/savings/archived', async (r) => {
+    const response = await r.fetch();
+    if (first) {
+      first = false;
+      started();
+      await held;
+    }
+    await r.fulfill({ response });
+  });
+  await active(page, 'savings')
+    .getByRole('button', { name: 'Visa arkiverade', exact: true })
+    .click();
+  await loaded;
+  const committed = page.waitForResponse(
+    (r) => r.request().method() === 'POST' && r.url().endsWith('/edit'),
+  );
+  const refreshing = page.waitForRequest(
+    (r) => r.method() === 'GET' && new URL(r.url()).pathname === root(w),
+  );
+  await active(page, 'savings')
+    .getByRole('button', { name: 'Arkivera', exact: true })
+    .click();
+  await committed;
+  await refreshing;
+  release();
+  await expect(active(page, 'savings').getByRole('article')).toHaveCount(0);
+  await expect(
+    archived(page, 'savings').getByRole('article', {
+      name: 'Arkiverad under läsning',
+      exact: true,
+    }),
+  ).toBeVisible();
+});
+test('allows keyboard month replacement in text fallback and validates incomplete input without changing the displayed projection', async ({
+  page,
+  system,
+}) => {
+  const u = await login(
+      page,
+      system.url,
+      'planning-month-keyboard@example.test',
+    ),
+    w = u.personalWorkspaceId;
+  await command(
+    page,
+    system.url,
+    root(w) + '/savings',
+    input('savings', 'Avgränsat sparande'),
+  );
+  // Emulate an unsupported native month type for the entire page lifecycle,
+  // including React's subsequent type assignments during controlled updates.
+  await page.addInitScript(() => {
+    const descriptor = Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      'type',
+    )!;
+    Object.defineProperty(HTMLInputElement.prototype, 'type', {
+      ...descriptor,
+      set(value: string) {
+        descriptor.set!.call(this, value === 'month' ? 'text' : value);
+      },
+    });
+  });
+  await open(page, system.url, w);
+  const month = page.getByLabel('Visa månad', { exact: true });
+  await expect(month).toHaveAttribute('type', 'text');
+  await month.fill('');
+  await month.pressSequentially('2027-01');
+  await month.press('Tab');
+  await expect(month).toHaveValue('2027-01');
+  await expect(
+    page.getByRole('region', { name: 'Planering SEK', exact: true }),
+  ).toContainText('0,10');
+  await month.fill('2027-');
+  await month.press('Tab');
+  await expect(month).toHaveAttribute('aria-invalid', 'true');
+  await expect(month).toHaveValue('2027-');
+  await expect(
+    page.getByRole('region', { name: 'Planering SEK', exact: true }),
+  ).toContainText('0,10');
+  await month.fill('2027-02');
+  await month.press('Tab');
+  await expect(month).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(
+    page.getByText(
+      'Ange en giltig månad mellan 1900-01 och 2200-12, i formatet ÅÅÅÅ-MM.',
+      { exact: true },
+    ),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole('region', { name: 'Planering SEK', exact: true }),
+  ).toContainText('0,00');
+});

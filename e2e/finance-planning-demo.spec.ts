@@ -66,3 +66,63 @@ test('adds planning demo examples without replacing edited or archived records o
     history,
   );
 });
+
+test('preserves a concurrent user edit when demo creation replays after an archive restore between scans', async ({
+  page,
+  system,
+}) => {
+  const client = new DemoClient(page.request, system.url),
+    user = await client.login({
+      email: 'alex.demo@kompass.test',
+      displayName: 'Alex Demo',
+    }),
+    w = user.personalWorkspaceId,
+    root = '/api/workspaces/' + w + '/finance/planning';
+  await seedFinancePlanning(client, w);
+  const first = await client.get(root, planningView),
+    row = first.savings.find((r) => r.paused)!;
+  const values = {
+    id: row.id,
+    title: row.title,
+    note: row.note,
+    currency: row.currency,
+    amount: row.amount,
+    startMonth: row.startMonth,
+    endMonth: row.endMonth,
+    paused: row.paused,
+  };
+  const archived = await client.post(
+    root + '/savings/' + row.id + '/edit',
+    { ...values, archived: true, expectedVersion: row.version },
+    savingsDTO,
+  );
+  let interleave = true;
+  const originalGet = client.get.bind(client);
+  // Both requests use the real API. Insert an actual user restore/edit between
+  // the seed's active scan and archive scan, so neither scan sees this identity.
+  client.get = async (path, schema) => {
+    if (interleave && path === root + '/savings/archived') {
+      interleave = false;
+      await client.post(
+        root + '/savings/' + row.id + '/edit',
+        {
+          ...values,
+          title: 'Min ändring under uppdatering',
+          amount: '7.25',
+          paused: false,
+          archived: false,
+          expectedVersion: archived.version,
+        },
+        savingsDTO,
+      );
+    }
+    return originalGet(path, schema);
+  };
+  await seedFinancePlanning(client, w);
+  const after = await client.get(root, planningView);
+  expect(after.savings.find((r) => r.id === row.id)).toMatchObject({
+    title: 'Min ändring under uppdatering',
+    amount: '7.25',
+    paused: false,
+  });
+});

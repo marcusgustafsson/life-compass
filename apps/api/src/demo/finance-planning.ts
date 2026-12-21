@@ -66,14 +66,14 @@ export async function seedFinancePlanning(
       endMonth: null,
     };
     const row = await client.post(root + '/savings', input, savingsDTO);
-    if (paused)
+    if (paused && row.version === 1)
       await client.post(
         root + '/savings/' + id + '/edit',
         {
           ...input,
           paused: true,
           archived: false,
-          expectedVersion: row.version,
+          expectedVersion: 1,
         },
         savingsDTO,
       );
@@ -106,14 +106,14 @@ export async function seedFinancePlanning(
       date,
     };
     const row = await client.post(root + '/expenses', input, expenseDTO);
-    if (completed)
+    if (completed && row.version === 1)
       await client.post(
         root + '/expenses/' + id + '/edit',
         {
           ...input,
           completed: true,
           archived: false,
-          expectedVersion: row.version,
+          expectedVersion: 1,
         },
         expenseDTO,
       );

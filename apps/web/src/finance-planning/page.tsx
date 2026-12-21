@@ -55,6 +55,8 @@ function PlanningWorkspace({ id, session }: { id: string; session: Session }) {
     root = '/api/workspaces/' + id + '/finance/planning',
     client = useQueryClient();
   const [month, setMonth] = useState<string>(),
+    [monthDraft, setMonthDraft] = useState<string>(),
+    [monthInvalid, setMonthInvalid] = useState(false),
     [editor, setEditor] = useState<Editor>(),
     [notice, setNotice] = useState(''),
     [error, setError] = useState<unknown>(),
@@ -141,6 +143,11 @@ function PlanningWorkspace({ id, session }: { id: string; session: Session }) {
       );
   };
   const refresh = async () => {
+    // Initial archive fetches have no cached data and would otherwise be reused.
+    // Cancel their old snapshots before reading the post-mutation state.
+    await client.cancelQueries({
+      queryKey: ['finance-planning-archive', actor, id],
+    });
     const [result] = await Promise.all([
       query.refetch(),
       client.refetchQueries({
@@ -250,11 +257,25 @@ function PlanningWorkspace({ id, session }: { id: string; session: Session }) {
             type="month"
             min="1900-01"
             max="2200-12"
-            value={month ?? data.context.month}
+            value={monthDraft ?? month ?? data.context.month}
+            hint={pm.monthHint}
+            {...(monthInvalid ? { error: pm.monthInvalid } : {})}
             disabled={!!editor || pending}
             onChange={(e) => {
-              if (financeMonth.safeParse(e.target.value).success)
-                setMonth(e.target.value);
+              const value = e.target.value;
+              setMonthDraft(value);
+              setMonthInvalid(false);
+              if (
+                e.target.type === 'month' &&
+                financeMonth.safeParse(value).success
+              )
+                setMonth(value);
+            }}
+            onBlur={(e) => {
+              const value = e.target.value,
+                valid = financeMonth.safeParse(value).success;
+              setMonthInvalid(!valid);
+              if (valid) setMonth(value);
             }}
           />
         </div>

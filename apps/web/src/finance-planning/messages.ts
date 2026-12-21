@@ -7,6 +7,10 @@ export const pm = {
   back: 'Till ekonomin',
   goals: 'Öppna ekonomiska mål',
   month: 'Visa månad',
+  monthHint:
+    'Välj en månad eller skriv ÅÅÅÅ-MM. Sammanställningen uppdateras när en giltig månad är vald.',
+  monthInvalid:
+    'Ange en giltig månad mellan 1900-01 och 2200-12, i formatet ÅÅÅÅ-MM.',
   refresh: 'Uppdatera planering',
   savings: 'Sparplaner',
   expenses: 'Utgifter',
