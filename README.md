@@ -2,7 +2,7 @@
 
 A personal and group life OS for family and friends connecting values, annual direction, everyday choices and reflection.
 
-**Status: local planning preview.** Independent accounts/groups, configurable Life Compasses, immutable Life Wheel history/comparison, selected read-sharing, annual plans/goals, milestones and recorded reviews are implemented. Epic 6.1 adds standalone goal history, projects, tasks, subtasks and reusable checklist templates; it is independently reviewed and verified locally. Use fictional `.test` accounts locally. Live Cognito and AWS hosting remain release work; recurrence/calendar is the next roadmap slice. Source is public; application data is authorization-controlled.
+**Status: local planning preview.** Independent accounts/groups, configurable Life Compasses, immutable Life Wheel history/comparison, selected read-sharing, annual plans/goals, milestones and recorded reviews are implemented. Epic 6.1 adds standalone goal history, projects, tasks, subtasks and reusable checklist templates; it is independently reviewed and verified locally. Use fictional `.test` accounts locally. The internal calendar and finite recurring task/event series are implemented, including explicit previews and future-only changes. Live Cognito and AWS hosting remain release work; weekly planning is the next roadmap slice. Source is public; application data is authorization-controlled.
 
 ## Start here
 
@@ -31,7 +31,7 @@ pnpm dev
 
 Open http://localhost:5173. Vite proxies `/health`, `/api` and `/auth` to the API at `127.0.0.1:3001`. PostgreSQL listens only on `127.0.0.1:55432`. If that port is occupied, set `KOMPASS_DB_PORT` and adjust database URLs. The API uses `kompass_app`; migrations use `kompass_owner`. Do not substitute the owner URL into the API configuration.
 
-Readiness checks the committed migration journal through the restricted runtime role. Liveness remains healthy during a database outage. Dependency failures return only a generic status; no connection details reach the browser. The browser has a five-second request deadline, and the API bounds its readiness response to two seconds.
+Readiness checks database access and the base account-schema migration floor through the restricted runtime role. Run all committed migrations and functional checks to verify the complete application schema. Liveness remains healthy during a database outage. Dependency failures return only a generic status; no connection details reach the browser. The browser has a five-second request deadline, and the API bounds its readiness response to two seconds.
 
 Public technical endpoints: `/health/live`, `/health/ready`, `/openapi.json`. Account, group and planning routes are documented in OpenAPI. Open `/account` to use fictional `.test` accounts; `/groups` lists your groups; `/overview` lets you switch between Mitt liv, a group and Samlad översikt. Each overview card links to its compass, wheel, shared reflections, annual plans, standalone goals, tasks and projects. `/workspaces/:id/goals` includes financial/frequency metrics and immutable history. `/workspaces/:id/tasks` supports title-only inbox capture, dated/assigned tasks, one-level subtasks, checklists and templates; `/workspaces/:id/projects` groups related tasks. Templates create independent copies and task completion never silently completes a goal or another task. Annual plans have independent years, reusable goals, milestones with month navigation/timeline, and immutable period reviews with individual group contributions. Start by adding a life area, then record a reflection. Sharing previews only selected fields; recipients receive a read-only copy. Create an invitation for a second fictional address, then open its link in a separate browser profile/private window. The recipient signs in with that address and explicitly accepts. No email is sent.
 
@@ -56,7 +56,7 @@ Stop local services with Ctrl+C and `docker compose down`; the named volume pres
 
 See [execution evidence](docs/implementation-log.md). GitHub Actions runs formatting, lint, typecheck, unit/component/contract tests, real PostgreSQL integration, build and Chromium E2E. Required check name: `quality`. Branch protection still needs repository configuration; a workflow alone does not enforce it.
 
-Account/session and group authorization with RLS are locally verified. Use fictional data only until the hosted-beta gates are complete. Hosted deployment, operational release gates, recurrence and weekly planning remain future tasks. CDK definitions are locally verified as described below; this preview is not production-ready. See [account setup and deployment gates](docs/adr/0008-accounts-groups-and-invitations.md). Automated keyboard/focus checks and visual inspection do not constitute a complete screen-reader/WCAG audit.
+Account/session and group authorization with RLS are locally verified. Use fictional data only until the hosted-beta gates are complete. Hosted deployment, operational release gates and weekly planning remain future tasks. CDK definitions are locally verified as described below; this preview is not production-ready. See [account setup and deployment gates](docs/adr/0008-accounts-groups-and-invitations.md). Automated keyboard/focus checks and visual inspection do not constitute a complete screen-reader/WCAG audit.
 
 ## Hosting
 

@@ -72,12 +72,12 @@ Interfaces: previewChange(actor,w,id,{expectedVersion,from,input|null}) and chan
 Files: web/recurrence/{page,forms,messages,styles}.ts(x); native template controls reusing design-system fields and established pending/draft/privacy patterns; protected route/returnPath/workspace/overview links; task/calendar serieslinks; e2e/recurrence.spec.ts.
 Interfaces: /workspaces/:id/recurrence?series=UUID optionalvalidatedfilter. Actor/workspace-scoped query keys; create chooses task/event, uses dedicated new-assignment template controls then cadence+preview, separate confirm. Changes use server-zone tomorrow minimum, explain preserved exceptions, never silently changecompletedhistory. On draft mutation invalidatepreview/requestID; pendingcontrols disabled, Cancel/newereditor guarded, abortrequests on scope exit, focus management for preview/editor. Server error messages show DST/invalidreference/stalepreview without clearing draft; realdenial clearsprivate subtree.
 
-- [ ] RED builtbrowser taskseries preview/create/completeone/changefuture/stop with preserved checklist history; eventseries DSTskip/overlap and individual exception; stalepreview/newdraft, anonymousreturn, private/group/revocation/delayedresponse boundaries.
-- [ ] GREEN native Swedish UI with visible finite horizon, generated/skipped dates, exception/cancellation explanations and real calendar/task links.
-- [ ] Verify desktop/mobilelightdark/axe/keyboard/visuals plus wholeapp/catalog/staticbuild; update docs/roadmap/evidence; commit.
+- [x] RED builtbrowser taskseries preview/create/completeone/changefuture/stop with preserved checklist history; eventseries DSTskip/overlap and individual exception; stalepreview/newdraft, anonymousreturn, private/group/revocation/delayedresponse boundaries.
+- [x] GREEN native Swedish UI with visible finite horizon, generated/skipped dates, exception/cancellation explanations and real calendar/task links.
+- [x] Verify desktop/mobilelightdark/axe/keyboard/visuals plus wholeapp/catalog/staticbuild; update docs/roadmap/evidence; commit.
 
 ### Task 5: Independent review and delivery
 
-- [ ] One wholebranch fresh review, focusnewrecurrence plus inheritedprivacy; gradeall thenoneCritical/ImportantRED→GREENfixpass, ledger minors/declinedrulings.
+- [x] One wholebranch fresh review, focusnewrecurrence plus inheritedprivacy; gradeall thenoneCritical/ImportantRED→GREENfixpass, ledger minors/declinedrulings.
 - [ ] Full localtests/static/build/lockedinstall/synth; applyreviewed0013local and verifyactualseriesendpoints. UpdateexistingdraftPR/push and both exactHEADCIgreen.
 - [ ] Preserve decisions/deferredissues, cleanonlycompletedplanworkspace; continue6.3 weeklyplanning under userauthorization.

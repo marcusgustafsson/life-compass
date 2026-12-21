@@ -207,12 +207,12 @@ Status: completed and independently reviewed/verified locally with 260 passing t
 
 ### Epic 6.2: Recurrence and calendar
 
-Status: in progress. The one-off internal calendar is independently reviewed and verified locally with304 passing tests. Recurring tasks/events are implemented with focused local verification; full regression and independent review are in progress under the [recurrence plan](superpowers/plans/2026-12-21-recurrence.md). See the [calendar plan](superpowers/plans/2026-12-21-internal-calendar.md).
+Status: completed and independently reviewed/verified locally with **360 passing tests**. Internal calendar views, finite recurring task/event series, explicit previews and future-only changes/stops are available. Reviewed migration0013 is applied locally and authenticated series creation/stop works through the frontend proxy. GitHub delivery checks follow on the existing draft PR. See the [calendar plan](superpowers/plans/2026-12-21-internal-calendar.md) and [recurrence plan](superpowers/plans/2026-12-21-recurrence.md).
 
-- [ ] Define acceptance and write/run failing behavior tests.
-- [ ] Implement: Recurring tasks/events, participants, time zones, daily/weekly/monthly views, scheduled tasks and milestones.
-- [ ] Verify: DST gap/overlap cases and edits/deletions verified; private details excluded from shared view.
-- [ ] Update documentation and record actual results.
+- [x] Define acceptance and write/run failing behavior tests.
+- [x] Implement: Recurring tasks/events, participants, time zones, daily/weekly/monthly views, scheduled tasks and milestones.
+- [x] Verify: DST gap/overlap, date-line creation, future cadence/deadline/span preservation, immutable exceptions, concurrent edits, retries and private/group boundaries.
+- [x] Update documentation and record actual results.
 
 ### Epic 6.3: Weekly planning and reminders
 
@@ -350,7 +350,7 @@ Minor deferred: retry demo uses Storybook Reload story for reset; its check-agai
 
 2026-12-20: phases 4.1–4.3 passed local review and 164 tests (26 unit/API/component/contract, 39 PostgreSQL, 4 infrastructure, 34 app browser, 61 catalog). See the [execution record](implementation-log.md) for scope and deferred minor follow-ups.
 
-Next task: phase6.2 recurring tasks/events; the one-off internal calendar is verified.
+Next task: phase6.3 weekly planning, followed by opt-in reminders and retryable background work.
 
 2026-12-20: phase 5 local verification passes 209 tests (33 unit/API/component/contract, 49 PostgreSQL, 4 infrastructure, 62 app browser, 61 catalog), including independent-review regressions. Locked installation, typecheck, lint, formatting, application/catalog builds and credential-free synth passed. Additive migrations 0006–0008 are applied locally; hosted release gates remain open. See [PR checks](https://github.com/marcusgustafsson/life-compass/pull/1/checks) for GitHub delivery status.
 

@@ -67,11 +67,25 @@ async function prepare(
   if (input.kind === 'task') await validateTaskReferences(c, w, input.template);
   else await validateEventReferences(c, w, input.template);
   const expanded = expandSeries(input);
+  if (
+    expanded.kind === 'event' &&
+    expanded.occurrences.some(
+      (row) =>
+        row.resolvedTime.kind === 'timed' &&
+        localDate(new Date(row.resolvedTime.startAt), settings.timeZone) <
+          settings.asOf,
+    )
+  )
+    throw new Error('INVALID_INPUT');
   const preview = recurrencePreview.parse({
     ...settings,
     kind: input.kind,
     occurrences: expanded.occurrences.map((row) => ({
       date: row.date,
+      dueDate:
+        expanded.kind === 'task'
+          ? (row.template as TaskTemplate).dueDate
+          : null,
       time: row.resolvedTime ?? null,
     })),
     skipped: expanded.skipped,
@@ -151,7 +165,7 @@ async function prepareChange(
     LEFT JOIN kompass.tasks t ON t.workspace_id=o.workspace_id AND t.id=o.task_id
     LEFT JOIN kompass.calendar_events e ON e.workspace_id=o.workspace_id AND e.id=o.event_id
     WHERE o.workspace_id=$1 AND o.series_id=$2 AND o.scheduled_date >= $3::date
-    AND (NOT o.withdrawn OR NOT coalesce(t.archived,e.archived))
+    AND (NOT o.withdrawn OR NOT coalesce(t.archived,e.archived) OR coalesce(t.version,e.version)<>o.baseline_version+1)
     ORDER BY o.scheduled_date,o.generation LIMIT 1001`,
       [w, series.id, request.from],
     )
@@ -188,7 +202,6 @@ async function prepareChange(
     expanded.occurrences = expanded.occurrences.filter(
       (row) => !reserved.has(row.date),
     ) as typeof expanded.occurrences;
-    if (!expanded.occurrences.length) throw new Error('INVALID_INPUT');
     // A source-zone date tomorrow can still be workspace today. A future
     // replacement must not introduce new appointments into today's history.
     if (
@@ -216,6 +229,10 @@ async function prepareChange(
     occurrences:
       expanded?.occurrences.map((row) => ({
         date: row.date,
+        dueDate:
+          expanded.kind === 'task'
+            ? (row.template as TaskTemplate).dueDate
+            : null,
         time: row.resolvedTime ?? null,
       })) ?? [],
     skipped: expanded?.skipped ?? [],
@@ -277,6 +294,8 @@ export function createRecurrenceStore(pool: pg.Pool, now = () => new Date()) {
         const plan = await prepareChange(c, w, seriesId, request, now);
         if (!isDeepStrictEqual(plan.preview, request.expectedPreview))
           throw new Error('PREVIEW_CHANGED');
+        if (plan.expanded && !plan.expanded.occurrences.length)
+          throw new Error('INVALID_INPUT');
         const ids = plan.preview.cancel.map((row) => row.id),
           table = plan.series.kind === 'task' ? 'tasks' : 'calendar_events',
           column = plan.series.kind === 'task' ? 'task_id' : 'event_id';

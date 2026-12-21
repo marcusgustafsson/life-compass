@@ -1,6 +1,6 @@
 # ADR 0013: Finite recurring series and preserved occurrences
 
-Status: proposed for the recurrence continuation of epic6.2.
+Status: accepted for the recurrence continuation of epic6.2; final delivery verification is recorded in the implementation log.
 
 ## Decision
 
@@ -19,3 +19,9 @@ Read-time virtual events would require a parallel identity/editing model and wou
 ## Consequences
 
 Users deliberately extend or change finite series. Generations retain past occurrence identity and exceptions rather than rewriting history. A workspace can contain many future tasks, so previews state their count and horizon; no schedule is populated silently. Infinite RRULEs, multiple weekly weekdays, jobs/reminders, ICS and external synchronization remain later capabilities. This decision does not authorize cloud resources or hosted release.
+
+A cadence-aligned continuation preserves the original weekday/numbered monthly date, interval, due-date offset and all-day civil span. Preview shows generated due dates and spans. Empty previews explain protected or skipped slots; apply compares the accepted snapshot before rejecting an unchanged empty non-stop generation. System withdrawals advance a child's baseline version once; subsequent manual edits remain protected even when the child is archived again.
+
+Creation validates resolved workspace dates (today is allowed); future replacements additionally exclude workspace today and already-started instants. A restricted-role template trigger enforces same-workspace active resource links and current assignments on INSERT/template UPDATE, while historical templates survive unrelated membership changes and stop operations.
+
+The workspace owns a confirmed client mutation's lifetime. Closing its editor leaves reconciliation active in that workspace; exiting the workspace aborts its request and continuation. A draft keeps its request UUID across unchanged re-previews. This prevents lost responses from creating duplicate series or leaving a committed result invisible behind a newer draft.

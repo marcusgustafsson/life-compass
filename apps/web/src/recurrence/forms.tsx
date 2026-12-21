@@ -1,3 +1,5 @@
+import { continuationDate, dayDistance } from './dates';
+import { calendarDate } from '@kompass/contracts/calendar';
 import { useEffect, useRef, useState } from 'react';
 import { Button, Field, Select, Textarea } from '@kompass/design-system';
 import type { Session } from '@kompass/contracts/accounts';
@@ -5,7 +7,6 @@ import type { EverydayView } from '@kompass/contracts/everyday';
 import {
   recurrencePreview,
   recurrenceChangePreview,
-  seriesSchema,
   recurrenceAnchor,
   type RecurrenceInput,
   type RecurrencePreview,
@@ -66,6 +67,7 @@ export function SeriesForm({
   id,
   session,
   cancel,
+  submit,
   saved,
   reload,
 }: {
@@ -77,12 +79,13 @@ export function SeriesForm({
   id: string;
   session: Session;
   cancel: () => void;
-  saved: (signal: AbortSignal) => Promise<void>;
+  submit: (series: Series | null, body: object) => Promise<Series>;
+  saved: (result: Series, signal: AbortSignal) => Promise<void>;
   reload: (signal: AbortSignal) => Promise<void>;
 }) {
   const minimum = series ? addDays(asOf, 1) : asOf,
     anchor = series ? recurrenceAnchor(series) : minimum,
-    first = anchor < minimum ? minimum : anchor;
+    first = series ? continuationDate(series, minimum) : minimum;
   const [kind, setKind] = useState<'task' | 'event'>(series?.kind ?? 'task'),
     [timing, setTiming] = useState<'all_day' | 'timed'>(
       series?.kind === 'event' ? series.template.kind : 'all_day',
@@ -113,6 +116,32 @@ export function SeriesForm({
   }, [preview]);
   const task = series?.kind === 'task' ? series.template : undefined,
     event = series?.kind === 'event' ? series.template : undefined;
+  const [due, setDue] = useState(
+    task?.dueDate ? addDays(first, dayDistance(anchor, task.dueDate)) : '',
+  );
+  const [last, setLast] = useState(
+    event?.kind === 'all_day'
+      ? addDays(first, dayDistance(anchor, event.endDate) - 1)
+      : first,
+  );
+  const [localStart, setLocalStart] = useState(
+    first +
+      'T' +
+      (event?.kind === 'timed' ? event.localStart.slice(11) : '09:00'),
+  );
+  const requestId = useRef<string>(crypto.randomUUID());
+  const moveStart = (next: string) => {
+    if (
+      calendarDate.safeParse(next).success &&
+      calendarDate.safeParse(start).success
+    ) {
+      if (due) setDue(addDays(next, dayDistance(start, due)));
+      if (last) setLast(addDays(next, dayDistance(start, last)));
+      setLocalStart(next + 'T' + (localStart.slice(11) || '09:00'));
+    }
+    setStart(next);
+  };
+
   const root = '/api/workspaces/' + id + '/recurrence';
   const act = async (action: (signal: AbortSignal) => Promise<void>) => {
     if (pending) return;
@@ -143,12 +172,17 @@ export function SeriesForm({
       : rm.failed;
   return (
     <section className={styles.card}>
-      <h2>{series ? (stop ? rm.stop : rm.change) : rm.new}</h2>
+      <h2>
+        {series
+          ? (stop ? rm.stop : rm.change) + ' · ' + series.template.title
+          : rm.new}
+      </h2>
       {series && <p>{stop ? rm.stopHint : rm.history}</p>}
       <form
         ref={form}
         className={styles.form}
         onChange={() => {
+          requestId.current = crypto.randomUUID();
           setPreview(undefined);
           setError(undefined);
         }}
@@ -240,7 +274,7 @@ export function SeriesForm({
                 shown,
                 input,
                 from,
-                requestId: crypto.randomUUID(),
+                requestId: requestId.current,
               });
           });
         }}
@@ -254,7 +288,12 @@ export function SeriesForm({
               min={minimum}
               max={lastDate}
               value={from}
-              onChange={(e) => setFrom(e.target.value)}
+              onChange={(e) => {
+                const next = e.target.value;
+                setFrom(next);
+                if (series && calendarDate.safeParse(next).success)
+                  moveStart(continuationDate(series, next));
+              }}
             />
           )}
           {!stop && (
@@ -295,6 +334,7 @@ export function SeriesForm({
               )}
               {kind === 'task' || timing === 'all_day' ? (
                 <Field
+                  key="civil-start"
                   label={rm.first}
                   name="start"
                   type="date"
@@ -302,23 +342,19 @@ export function SeriesForm({
                   min={series ? from : minimum}
                   max={lastDate}
                   value={start}
-                  onChange={(e) => setStart(e.target.value)}
+                  onChange={(e) => moveStart(e.target.value)}
                 />
               ) : (
                 <Field
+                  key="timed-start"
                   label={cm.start}
                   name="localStart"
                   type="datetime-local"
                   required
                   min={(series ? from : minimum) + 'T00:00'}
                   max={lastDate + 'T23:59'}
-                  defaultValue={
-                    first +
-                    'T' +
-                    (event?.kind === 'timed'
-                      ? event.localStart.slice(11)
-                      : '09:00')
-                  }
+                  value={localStart}
+                  onChange={(e) => setLocalStart(e.target.value)}
                 />
               )}
               {kind === 'task' ? (
@@ -329,7 +365,8 @@ export function SeriesForm({
                     name="dueDate"
                     min="1900-01-01"
                     max={lastDate}
-                    defaultValue={task?.dueDate ?? ''}
+                    value={due}
+                    onChange={(e) => setDue(e.target.value)}
                   />
                   <Select
                     label={em.priority}
@@ -398,11 +435,8 @@ export function SeriesForm({
                       required
                       min={start}
                       max={lastDate}
-                      defaultValue={
-                        event?.kind === 'all_day' && event.endDate > first
-                          ? addDays(event.endDate, -1)
-                          : first
-                      }
+                      value={last}
+                      onChange={(e) => setLast(e.target.value)}
                     />
                   ) : (
                     <>
@@ -523,7 +557,11 @@ export function SeriesForm({
                 name="until"
                 type="date"
                 required
-                min={start}
+                min={
+                  kind === 'event' && timing === 'timed'
+                    ? localStart.slice(0, 10)
+                    : start
+                }
                 max={lastDate}
                 defaultValue={
                   series && series.rule.until >= first
@@ -559,12 +597,17 @@ export function SeriesForm({
           <section className={css.preview} aria-label={rm.previewTitle}>
             <h3 ref={previewHeading} tabIndex={-1}>
               {rm.previewTitle}
+              {series ? ' · ' + series.template.title : ''}
             </h3>
             <p>{rm.generated(preview.shown.occurrences.length)}</p>
             <ul className={css.dates}>
               {preview.shown.occurrences.map((row) => (
                 <li key={row.date}>
                   {row.date}
+                  {row.dueDate ? ' · ' + em.dueDate + ': ' + row.dueDate : ''}
+                  {row.time?.kind === 'all_day'
+                    ? ' – ' + addDays(row.time.endDate, -1)
+                    : ''}
                   {row.time?.kind === 'timed'
                     ? ' · ' +
                       row.time.localStart.slice(11) +
@@ -614,27 +657,15 @@ export function SeriesForm({
               disabled={pending || (!stop && !preview.shown.occurrences.length)}
               onClick={() =>
                 void act(async (signal) => {
-                  await api(
-                    series ? root + '/' + series.id + '/change' : root,
-                    seriesSchema,
-                    {
-                      method: 'POST',
-                      csrf: session.csrfToken,
-                      body: {
-                        requestId: preview.requestId,
-                        input: preview.input,
-                        expectedPreview: preview.shown,
-                        ...(series
-                          ? {
-                              expectedVersion: series.version,
-                              from: preview.from,
-                            }
-                          : {}),
-                      },
-                    },
-                    signal,
-                  );
-                  if (!signal.aborted) await saved(signal);
+                  const result = await submit(series, {
+                    requestId: preview.requestId,
+                    input: preview.input,
+                    expectedPreview: preview.shown,
+                    ...(series
+                      ? { expectedVersion: series.version, from: preview.from }
+                      : {}),
+                  });
+                  if (!signal.aborted) await saved(result, signal);
                 })
               }
             >

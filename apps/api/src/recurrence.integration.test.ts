@@ -855,3 +855,169 @@ it('rejects a future replacement that would create a new appointment on workspac
     }),
   ).rejects.toThrow('INVALID_INPUT');
 });
+it('returns explanatory empty change previews and reports stale sole-child replacement before rejecting empty apply', async () => {
+  const w = await shared('Ett skyddat tillfälle'),
+    p = '/api/workspaces/' + w.id;
+  const input = task('2090-01-01', '2090-01-01'),
+    { row: series } = await create('alex', p, input);
+  const request = { expectedVersion: 1, from: '2090-01-01', input },
+    expectedPreview = await changePreview('alex', p, series.id, request);
+  const row = (await tasks(p))[0]!;
+  await editTask(p, row, { title: 'Mitt val' });
+  const stale = await post('alex', p + '/recurrence/' + series.id + '/change', {
+    ...request,
+    expectedPreview,
+    requestId: randomUUID(),
+  });
+  expect(stale.statusCode, stale.body).toBe(409);
+  expect(stale.json().code).toBe('PREVIEW_CHANGED');
+  const empty = await changePreview('alex', p, series.id, request);
+  expect(empty.occurrences).toEqual([]);
+  expect(empty.preserved).toMatchObject([{ id: row.id, reason: 'edited' }]);
+  expect(
+    (
+      await post('alex', p + '/recurrence/' + series.id + '/change', {
+        ...request,
+        expectedPreview: empty,
+        requestId: randomUUID(),
+      })
+    ).statusCode,
+  ).toBe(400);
+  const made = await create('alex', p, event('2090-03-25T02:30', '2090-03-25'));
+  const gap = await changePreview('alex', p, made.row.id, {
+    expectedVersion: 1,
+    from: '2090-03-26',
+    input: event('2090-03-26T02:30', '2090-03-26'),
+  });
+  expect(gap.occurrences).toEqual([]);
+  expect(gap.skipped).toEqual([
+    { candidate: '2090-03-26', reason: 'nonexistent_time' },
+  ]);
+});
+it('reserves manually recancelled and completed withdrawn occurrences', async () => {
+  const w = await shared('Historiska undantag'),
+    p = '/api/workspaces/' + w.id,
+    { row: series } = await create('alex', p, task());
+  await change('alex', p, series.id, {
+    expectedVersion: 1,
+    from: '2090-01-01',
+    input: null,
+  });
+  const rows = await tasks(p),
+    first = rows.find((t) => t.plannedDate === '2090-01-01')!,
+    second = rows.find((t) => t.plannedDate === '2090-01-02')!;
+  const restored = await editTask(p, first, { archived: false });
+  await editTask(p, restored, { archived: true });
+  await editTask(p, second, { status: 'completed' });
+  const shown = await changePreview('alex', p, series.id, {
+    expectedVersion: 2,
+    from: '2090-01-01',
+    input: task(),
+  });
+  expect(shown.preserved.map((r: { date: string }) => r.date)).toEqual([
+    '2090-01-01',
+    '2090-01-02',
+  ]);
+  expect(shown.occurrences.map((r: { date: string }) => r.date)).toEqual([
+    '2090-01-03',
+  ]);
+});
+it('guards JSON template associations for direct-role inserts and updates while retaining historical membership', async () => {
+  const a = identities.alex!,
+    w = await shared('Skyddad mall'),
+    p = '/api/workspaces/' + w.id;
+  const project = (
+    await post('alex', root('alex') + '/projects', { title: 'Bara privat' })
+  ).json();
+  const { row: series } = await create('alex', p, task());
+  const ownProject = (
+    await post('alex', p + '/projects', { title: 'Gruppens projekt' })
+  ).json();
+  await withActor(runtime, a.id, (c) =>
+    c.query(
+      "UPDATE kompass.recurrence_series SET template=jsonb_set(template,'{projectId}',to_jsonb($2::text)) WHERE id=$1",
+      [series.id, ownProject.id],
+    ),
+  );
+  expect(
+    (await get('alex', p + '/recurrence/' + series.id)).json().template
+      .projectId,
+  ).toBe(ownProject.id);
+  await expect(
+    withActor(runtime, a.id, (c) =>
+      c.query(
+        "UPDATE kompass.recurrence_series SET template=jsonb_set(template,'{assigneeId}',to_jsonb($2::text)) WHERE id=$1",
+        [series.id, identities.outsider!.id],
+      ),
+    ),
+  ).rejects.toMatchObject({ code: '23514' });
+  await expect(
+    withActor(runtime, a.id, (c) =>
+      c.query(
+        "UPDATE kompass.recurrence_series SET template=jsonb_set(template,'{projectId}',to_jsonb($2::text)) WHERE id=$1",
+        [series.id, project.id],
+      ),
+    ),
+  ).rejects.toMatchObject({ code: '23514' });
+  await expect(
+    withActor(runtime, a.id, (c) =>
+      c.query(
+        "INSERT INTO kompass.recurrence_series(workspace_id,kind,template,frequency,cadence_interval,start_date,until_date) VALUES($1,'task',$2,'daily',1,'2090-01-01','2090-01-03')",
+        [w.id, JSON.stringify({ ...series.template, goalId: legacyGoal })],
+      ),
+    ),
+  ).rejects.toMatchObject({ code: '23514' });
+  const { row: appointment } = await create('alex', p, event());
+  await expect(
+    withActor(runtime, a.id, (c) =>
+      c.query(
+        "UPDATE kompass.recurrence_series SET template=jsonb_set(template,'{participantIds}',$2::jsonb) WHERE id=$1",
+        [appointment.id, JSON.stringify([identities.outsider!.id])],
+      ),
+    ),
+  ).rejects.toMatchObject({ code: '23514' });
+  const token = randomUUID().replaceAll('-', '').repeat(2);
+  await store.createInvitation(a.id, w.group, 'bea@example.test', token);
+  await store.acceptInvitation(identities.bea!.id, token);
+  const sharedEvent = event();
+  sharedEvent.template.participantIds = [identities.bea!.id];
+  const historical = await create('alex', p, sharedEvent);
+  await store.removeMember(a.id, w.group, identities.bea!.id);
+  expect(
+    (await get('alex', p + '/recurrence/' + historical.row.id)).statusCode,
+  ).toBe(200);
+  expect(
+    (
+      await change('alex', p, historical.row.id, {
+        expectedVersion: 1,
+        from: '2090-01-01',
+        input: null,
+      })
+    ).row.version,
+  ).toBe(2);
+});
+it('rejects creation on a source date that resolves before workspace today but allows today', async () => {
+  const w = await shared('Skapad på rätt dag');
+  await post('alex', '/api/workspaces/' + w.id + '/planning-settings', {
+    timeZone: 'UTC',
+  });
+  const service = createRecurrenceStore(
+      runtime,
+      () => new Date('2090-01-01T09:00:00Z'),
+    ),
+    seed = event('2090-01-01T00:30', '2090-01-02');
+  seed.template.timeZone = 'Pacific/Kiritimati';
+  await expect(
+    service.preview(identities.alex!.id, w.id, recurrenceInput.parse(seed)),
+  ).rejects.toThrow('INVALID_INPUT');
+  seed.template.localStart = '2090-01-02T00:30';
+  expect(
+    (
+      await service.preview(
+        identities.alex!.id,
+        w.id,
+        recurrenceInput.parse(seed),
+      )
+    ).occurrences,
+  ).toHaveLength(1);
+});

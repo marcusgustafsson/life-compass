@@ -36,3 +36,35 @@ DO $$ DECLARE t text; BEGIN
 END $$;
 GRANT UPDATE(template,frequency,cadence_interval,start_date,until_date,generation,version,stopped_from) ON kompass.recurrence_series TO kompass_app;
 GRANT UPDATE(withdrawn) ON kompass.recurrence_occurrences TO kompass_app;
+
+--> statement-breakpoint
+-- Template JSON retains history, but every new template association must be
+-- current and scoped, including direct writes through the restricted role.
+CREATE FUNCTION kompass.guard_recurrence_template() RETURNS trigger
+LANGUAGE plpgsql SET search_path=pg_catalog AS $$
+DECLARE ref_uuid uuid; field text; members jsonb;
+BEGIN
+ IF current_user='kompass_app' THEN PERFORM kompass.lock_content_workspace(NEW.workspace_id); END IF;
+ IF NEW.kind='task' THEN
+  FOREACH field IN ARRAY ARRAY['areaId','goalId','milestoneId','projectId'] LOOP
+   ref_uuid:=(NEW.template->>field)::uuid;
+   IF ref_uuid IS NOT NULL AND NOT (
+    (field='areaId' AND EXISTS(SELECT 1 FROM kompass.compass_items WHERE workspace_id=NEW.workspace_id AND id=ref_uuid AND kind='area' AND NOT archived)) OR
+    (field='goalId' AND EXISTS(SELECT 1 FROM kompass.goals WHERE workspace_id=NEW.workspace_id AND id=ref_uuid AND NOT archived)) OR
+    (field='milestoneId' AND EXISTS(SELECT 1 FROM kompass.milestones WHERE workspace_id=NEW.workspace_id AND id=ref_uuid AND NOT archived)) OR
+    (field='projectId' AND EXISTS(SELECT 1 FROM kompass.projects WHERE workspace_id=NEW.workspace_id AND id=ref_uuid AND NOT archived))
+   ) THEN RAISE EXCEPTION 'Invalid template reference' USING ERRCODE='23514'; END IF;
+  END LOOP;
+  members:=CASE WHEN NEW.template->>'assigneeId' IS NULL THEN '[]'::jsonb ELSE jsonb_build_array(NEW.template->>'assigneeId') END;
+ ELSE members:=coalesce(NEW.template->'participantIds','[]'::jsonb);
+ END IF;
+ FOR ref_uuid IN SELECT value::uuid FROM jsonb_array_elements_text(members) LOOP
+  IF NOT EXISTS(SELECT 1 FROM kompass.workspaces w WHERE w.id=NEW.workspace_id AND
+    (w.owner_id=ref_uuid OR EXISTS(SELECT 1 FROM kompass.group_members m WHERE m.group_id=w.group_id AND m.user_id=ref_uuid)))
+  THEN RAISE EXCEPTION 'Invalid template member' USING ERRCODE='23514'; END IF;
+ END LOOP;
+ RETURN NEW;
+END $$;
+REVOKE ALL ON FUNCTION kompass.guard_recurrence_template() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION kompass.guard_recurrence_template() TO kompass_app;
+CREATE TRIGGER recurrence_template_scope BEFORE INSERT OR UPDATE OF template ON kompass.recurrence_series FOR EACH ROW EXECUTE FUNCTION kompass.guard_recurrence_template();

@@ -1,10 +1,11 @@
-import { useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useSearchParams, useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
 import { Button } from '@kompass/design-system';
 import type { Session } from '@kompass/contracts/accounts';
 import {
+  seriesSchema,
   recurrenceList,
   type Series,
   recurrenceAnchor,
@@ -26,6 +27,14 @@ export function RecurrencePage({ session }: { session: Session }) {
   );
 }
 function SeriesPage({ id, session }: { id: string; session: Session }) {
+  const scope = useRef(new AbortController()),
+    navigate = useNavigate();
+  const [notice, setNotice] = useState('');
+  useEffect(() => {
+    scope.current = new AbortController();
+    return () => scope.current.abort();
+  }, []);
+
   const [search] = useSearchParams(),
     filter = z
       .strictObject({ series: z.uuid().optional() })
@@ -113,6 +122,7 @@ function SeriesPage({ id, session }: { id: string; session: Session }) {
         fallback={fallback}
       >
         <p>{rm.limit}</p>
+        {notice && <p role="status">{notice}</p>}
         {editor ? (
           <SeriesForm
             key={editor.key}
@@ -124,9 +134,30 @@ function SeriesPage({ id, session }: { id: string; session: Session }) {
             id={id}
             session={session}
             cancel={close}
-            saved={async (signal) => {
-              await refresh();
-              if (!signal.aborted) close();
+            submit={async (series, body) => {
+              const signal = scope.current.signal;
+              try {
+                return await api(
+                  '/api/workspaces/' +
+                    id +
+                    '/recurrence' +
+                    (series ? '/' + series.id + '/change' : ''),
+                  seriesSchema,
+                  { method: 'POST', csrf: session.csrfToken, body },
+                  signal,
+                );
+              } finally {
+                // The workspace owns confirmed mutations. Closing an editor
+                // stops its continuation, but still reconciles a committed save.
+                if (!signal.aborted) await refresh();
+              }
+            }}
+            saved={async (result, signal) => {
+              if (signal.aborted) return;
+              close();
+              setNotice(rm.saved(result.template.title));
+              if (selected && selected !== result.id)
+                void navigate('/workspaces/' + id + '/recurrence');
             }}
             reload={async (signal) => {
               const fresh = await refresh();

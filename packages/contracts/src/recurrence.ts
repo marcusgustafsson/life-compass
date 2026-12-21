@@ -103,7 +103,13 @@ export const recurrencePreview = z.object({
   asOf: calendarDate,
   timeZone: z.string(),
   occurrences: z
-    .array(z.object({ date: calendarDate, time: eventTimeSchema.nullable() }))
+    .array(
+      z.object({
+        date: calendarDate,
+        dueDate: calendarDate.nullable(),
+        time: eventTimeSchema.nullable(),
+      }),
+    )
     .max(366),
   skipped: z
     .array(

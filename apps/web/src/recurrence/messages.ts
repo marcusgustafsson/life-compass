@@ -5,6 +5,7 @@ export const rm = {
   limit:
     'Välj ett slutdatum. En serie omfattar högst 366 dagar. Veckovis följer startdagens veckodag; månadsvis följer samma datum och hoppar över månader där datumet saknas.',
   new: 'Ny serie',
+  saved: (title: string) => 'Serien har sparats: ' + title,
   empty: 'Inga återkommande serier ännu.',
   name: 'Seriens namn',
   content: 'Innehåll',
