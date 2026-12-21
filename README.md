@@ -2,7 +2,7 @@
 
 A personal and group life OS for family and friends connecting values, annual direction, everyday choices and reflection.
 
-**Status: local planning preview.** Independent accounts/groups, configurable Life Compasses, immutable Life Wheel history/comparison, selected read-sharing, annual plans/goals, milestones and recorded reviews are implemented. Epic 6.1 adds standalone goal history, projects, tasks, subtasks and reusable checklist templates; it is independently reviewed and verified locally. Use fictional `.test` accounts locally. The internal calendar and finite recurring task/event series are implemented, including explicit previews and future-only changes. Live Cognito and AWS hosting remain release work; weekly planning and immutable weekly reflections are independently reviewed and verified locally. Private opt-in in-app reminders and a restricted local delivery worker are independently reviewed and verified locally. Manual assets/liabilities and immutable balance history are independently reviewed and verified locally. Source is public; application data is authorization-controlled.
+**Status: local planning preview.** Independent accounts/groups, configurable Life Compasses, immutable Life Wheel history/comparison, selected read-sharing, annual plans/goals, milestones and recorded reviews are implemented. Epic 6.1 adds standalone goal history, projects, tasks, subtasks and reusable checklist templates; it is independently reviewed and verified locally. Use fictional `.test` accounts locally. The internal calendar and finite recurring task/event series are implemented, including explicit previews and future-only changes. Live Cognito and AWS hosting remain release work; weekly planning and immutable weekly reflections are independently reviewed and verified locally. Private opt-in in-app reminders and a restricted local delivery worker are independently reviewed and verified locally. Manual assets/liabilities and immutable balance history are independently reviewed and verified locally. Monthly savings intentions and upcoming expenses are independently reviewed and verified locally, including pause/completion, exact currency-separated totals and archive/restore. Source is public; application data is authorization-controlled.
 
 ## Start here
 
@@ -14,7 +14,7 @@ A personal and group life OS for family and friends connecting values, annual di
 - [Security](docs/security.md) · [Testing](docs/testing-strategy.md)
 - [Design system](docs/design-system.md)
 - [AWS and GitHub deployment](docs/deployment.md)
-- [Latest implementation slice](docs/superpowers/plans/2026-12-21-financial-balances.md)
+- [Latest implementation slice](docs/superpowers/plans/2026-12-21-savings-expenses.md)
 - [Agent instructions](AGENTS.md)
 
 ## Development

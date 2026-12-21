@@ -1,6 +1,6 @@
 # Manual savings plans and upcoming expenses
 
-Prepared while the financial-balance delivery gate runs. This is a planned follow-up, not implemented functionality. Implementation starts after balances pass review, full regression, persistent verification and exact-HEAD CI. Continuous local roadmap execution is authorized; the defaults below are executor choices.
+This slice extends the reviewed balance book with monthly intentions. It is implemented and independently reviewed; execution evidence is recorded in the implementation log and ADR0020. Continuous local roadmap execution is authorized; the defaults below are executor choices.
 
 ## Scope and alternatives
 

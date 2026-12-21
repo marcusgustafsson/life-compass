@@ -51,11 +51,13 @@
 
 **Interfaces:** protected `/workspaces/:id/finance/planning`; label Sparande och utgifter; month selector; separate savings/expense/overdue totals per currency; create/edit/pause/resume/complete/reopen/archive/restore with explicit planning-only meaning and links back to Ekonomi and existing goals. Follow finance's confirmed-write versus failed-read separation and enabled focus fallback.
 
-- [ ] Write/run built-browser RED before UI: create0,10+0,20 plans and0,15 expense; navigate inclusive months, pause/resume/complete/reopen, overdue versus selected-month meaning, archive/restore, exact stable retry after lost response and later edit, conflicting draft/reload, delayed editor/workspace changes, direct denials, unrelated read503 after successful writes, pagination, complete anonymous sign-in return, capacity focus and 80-character titles at 320px/light/dark axe. Expected: missing page/flow RED.
-- [ ] Implement native Swedish UI; no actual-balance or goal-progress mutation. Run focused desktop/mobile, inspect actual themes/keyboard screenshots and full app/catalog/PG/unit/infra/static/build/synth. Expected: all pass. Commit and record actual evidence.
+- [x] Write/run built-browser RED before UI: create0,10+0,20 plans and0,15 expense; navigate inclusive months, pause/resume/complete/reopen, overdue versus selected-month meaning, archive/restore, exact stable retry after lost response and later edit, conflicting draft/reload, delayed editor/workspace changes, direct denials, unrelated read503 after successful writes, pagination, complete anonymous sign-in return, capacity focus and 80-character titles at 320px/light/dark axe. Expected: missing page/flow RED.
+- [x] Implement native Swedish UI; no actual-balance or goal-progress mutation. Run focused desktop/mobile, inspect actual themes/keyboard screenshots and full app/catalog/PG/unit/infra/static/build/synth. Expected: all pass. Commit and record actual evidence.
 
 ### Task 4: Single review and delivery
 
-- [ ] Dispatch one fresh-context read-only whole-branch review with template, plan/spec and Review Focus verbatim. Regrade by actual effect; one Important/Critical RED→GREEN fix pass and green complete suite; preserve every Minor/declined judgment.
-- [ ] Apply reviewed 0017 locally, preserve data and verify actual authenticated frontend-proxy planning/status/projection flow plus unchanged balance history. Update README/ADR/roadmap/evidence/decisions with real counts and limits.
+- [x] Dispatch one fresh-context read-only whole-branch review with template, plan/spec and Review Focus verbatim. Regrade by actual effect; one Important/Critical RED→GREEN fix pass and green complete suite; preserve every Minor/declined judgment.
+- [x] Apply reviewed 0017 locally, preserve data and verify actual authenticated frontend-proxy planning/status/projection flow plus unchanged balance history. Update README/ADR/roadmap/evidence/decisions with real counts and limits.
 - [ ] Push/update existing draft PR, verify both exact-HEAD CI runs, preserve all rulings/minors before removing only this plan's scratch. No merge/cloud deployment. Capital scenarios remain the next 7.1 slice.
+
+The remaining remote checkbox is a pre-push source snapshot. Final exact-HEAD CI evidence is recorded in PR1, the execution ledger and delivery response after push, avoiding a verification-only commit that would itself require another pair of runs.
