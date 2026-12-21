@@ -22,8 +22,9 @@
     "test:integration": "vitest run --root ../.. --config vitest.integration.config.ts"
   },
   "dependencies": {
+    "@js-temporal/polyfill": "0.5.1",
+    "@kompass/contracts": "workspace:*",
     "drizzle-orm": "0.45.4",
-    "pg": "8.23.1",
-    "@kompass/contracts": "workspace:*"
+    "pg": "8.23.1"
   }
 }

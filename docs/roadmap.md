@@ -207,7 +207,7 @@ Status: completed and independently reviewed/verified locally with 260 passing t
 
 ### Epic 6.2: Recurrence and calendar
 
-Status: planned.
+Status: in progress. The internal calendar is the first separately reviewed slice; recurrence follows. See the [calendar plan](superpowers/plans/2026-12-21-internal-calendar.md).
 
 - [ ] Define acceptance and write/run failing behavior tests.
 - [ ] Implement: Recurring tasks/events, participants, time zones, daily/weekly/monthly views, scheduled tasks and milestones.
