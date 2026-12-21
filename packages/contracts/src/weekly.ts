@@ -1,5 +1,7 @@
 import { z } from 'zod';
-import { calendarDate } from './calendar';
+import { calendarDate, calendarView } from './calendar';
+import { compassItem } from './planning';
+import { annualPlan, goalSchema } from './annual';
 
 const shiftDate = (date: string, days: number) =>
   new Date(Date.parse(date + 'T00:00:00Z') + days * 86400000)
@@ -84,3 +86,33 @@ export type WeeklyPlanInput = z.infer<typeof weeklyPlanInput>;
 export type WeeklyPriority = z.infer<typeof weeklyPrioritySchema>;
 export type WeeklyPlan = z.infer<typeof weeklyPlanSchema>;
 export type WeeklyOverlaps = z.infer<typeof weeklyOverlapSchema>;
+
+export const weeklyContributionInput = z.object({
+  body: note,
+  expectedVersion: z.number().int().nonnegative(),
+});
+export const weeklyContributionSchema = z.object({
+  id: z.uuid(),
+  planId: z.uuid(),
+  authorId: z.uuid(),
+  authorName: z.string(),
+  body: note,
+  version: z.number().int().positive(),
+});
+export const weeklyContext = z.object({
+  asOf: calendarDate,
+  timeZone: z.string(),
+  currentWeek: weekDate,
+});
+export const weeklyView = z.object({
+  plan: weeklyPlanSchema.nullable(),
+  contributions: z.array(weeklyContributionSchema).max(1000),
+  compassChoices: z.array(compassItem).max(1000),
+  goals: z.array(goalSchema).max(1000),
+  directionPlans: z.array(annualPlan).max(2),
+  schedule: calendarView,
+  overlaps: weeklyOverlapSchema,
+});
+export type WeeklyContributionInput = z.infer<typeof weeklyContributionInput>;
+export type WeeklyContribution = z.infer<typeof weeklyContributionSchema>;
+export type WeeklyView = z.infer<typeof weeklyView>;

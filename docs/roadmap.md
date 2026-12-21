@@ -216,7 +216,7 @@ Status: completed and independently reviewed/verified locally with **364 passing
 
 ### Epic 6.3: Weekly planning and reminders
 
-Status: planned.
+Status: in progress. Weekly contracts, scoped plans/priorities and individual contributions pass local backend checks; reviews, UI and final verification remain. Opt-in reminders follow as a separate slice. See the [weekly plan](superpowers/plans/2026-12-21-weekly-planning.md).
 
 - [ ] Define acceptance and write/run failing behavior tests.
 - [ ] Implement: Values-based priorities, timeboxing/recovery, weekly reviews, opt-in reminders and retryable background work.

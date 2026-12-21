@@ -1,0 +1,612 @@
+import { mkdtemp, cp, readFile, writeFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import pg from 'pg';
+import { beforeAll, beforeEach, afterAll, it, expect } from 'vitest';
+import { migrateDatabase } from '../../../packages/database/src/migrate';
+import { createGroupStore, withActor } from '@kompass/database/groups';
+import { buildApp } from './app';
+const base = process.env.TEST_DATABASE_URL;
+if (!base) throw new Error('Dedicated TEST_DATABASE_URL required');
+const admin = new pg.Pool({ connectionString: base });
+const name = 'kompass_weekly_' + randomUUID().replaceAll('-', '');
+const origin = 'http://localhost:5173';
+const week = '2026-12-28';
+let runtime: pg.Pool,
+  app: ReturnType<typeof buildApp>,
+  groups: ReturnType<typeof createGroupStore>;
+let remoteAddress = '127.0.0.1',
+  nextAddress = 1;
+const identities: Record<
+  string,
+  { id: string; personalWorkspaceId: string; cookie: string }
+> = {};
+let beforeUpgrade: unknown;
+beforeEach(() => {
+  remoteAddress = '127.0.0.' + ++nextAddress;
+});
+const root = (w: string) => '/api/workspaces/' + w;
+const endpoint = (w: string, date = week) => root(w) + '/weekly/' + date;
+const blank = () => ({
+  expectedVersion: 0,
+  reflection: '',
+  focus: '',
+  recovery: '',
+  priorities: [] as ReturnType<typeof priority>[],
+});
+const priority = (title = 'Vara närvarande') => ({
+  id: randomUUID(),
+  title,
+  why: 'Tid för det viktiga',
+  areaId: null as string | null,
+  roleId: null as string | null,
+  valueId: null as string | null,
+  goalId: null as string | null,
+});
+async function post(person: string, path: string, body: object) {
+  const cookie = identities[person]!.cookie;
+  const session = await app.inject({
+    url: '/api/session',
+    headers: { cookie },
+    remoteAddress,
+  });
+  return app.inject({
+    method: 'POST',
+    url: path,
+    headers: { cookie, origin, 'x-csrf-token': session.json().csrfToken },
+    payload: body,
+    remoteAddress,
+  });
+}
+const get = (person: string, path: string) =>
+  app.inject({
+    url: path,
+    headers: { cookie: identities[person]!.cookie },
+    remoteAddress,
+  });
+async function shared(label: string, member = false) {
+  const group = await groups.create(identities.alex!.id, label);
+  const id = (await groups.detail(identities.alex!.id, group))!.workspaceId;
+  if (member) {
+    const token = randomUUID().replaceAll('-', '').repeat(2);
+    await groups.createInvitation(
+      identities.alex!.id,
+      group,
+      'bea@example.test',
+      token,
+    );
+    await groups.acceptInvitation(identities.bea!.id, token);
+  }
+  return { group, id };
+}
+async function save(w: string, body = blank(), person = 'alex', date = week) {
+  const result = await post(person, endpoint(w, date), body);
+  expect(result.statusCode, result.body).toBe(200);
+  return result.json();
+}
+async function item(w: string, kind: string, title: string) {
+  const response = await post('alex', root(w) + '/compass', { kind, title });
+  expect(response.statusCode, response.body).toBe(200);
+  return response.json();
+}
+async function legacySnapshot() {
+  return withActor(runtime, identities.alex!.id, async (c) => {
+    const result: Record<string, unknown> = {};
+    for (const table of [
+      'goals',
+      'tasks',
+      'calendar_events',
+      'recurrence_series',
+      'recurrence_occurrences',
+      'recurrence_requests',
+    ])
+      result[table] = (
+        await c.query(
+          `SELECT row_to_json(t) AS row FROM kompass.${table} t WHERE workspace_id=$1`,
+          [identities.alex!.personalWorkspaceId],
+        )
+      ).rows;
+    return result;
+  });
+}
+beforeAll(async () => {
+  await admin.query(`CREATE DATABASE "${name}"`);
+  const url = new URL(base);
+  url.pathname = '/' + name;
+  const migrationUrl = url.toString();
+  const folder = await mkdtemp(join(tmpdir(), 'kompass-pre-weekly-'));
+  try {
+    await cp('packages/database/migrations', folder, { recursive: true });
+    const path = join(folder, 'meta/_journal.json');
+    const journal = JSON.parse(await readFile(path, 'utf8'));
+    journal.entries = journal.entries.filter(
+      (entry: { idx: number }) => entry.idx <= 13,
+    );
+    await writeFile(path, JSON.stringify(journal));
+    await migrateDatabase(migrationUrl, { migrationsFolder: folder });
+  } finally {
+    await rm(folder, { recursive: true, force: true });
+  }
+  url.username = 'kompass_app';
+  url.password = 'local_app_only';
+  runtime = new pg.Pool({ connectionString: url.toString(), max: 4 });
+  groups = createGroupStore(runtime);
+  app = buildApp({
+    probe: async () => {},
+    accounts: {
+      pool: runtime,
+      config: {
+        mode: 'development',
+        origin,
+        secret: 'fictional-secret-at-least-32-characters',
+      },
+    },
+  });
+  await app.ready();
+  for (const person of ['alex', 'bea', 'outsider']) {
+    const initial = await app.inject('/api/session');
+    const cookie = String(initial.headers['set-cookie']).split(';')[0]!;
+    const login = await app.inject({
+      method: 'POST',
+      url: '/api/development/accounts',
+      headers: { cookie, origin, 'x-csrf-token': initial.json().csrfToken },
+      payload: { email: person + '@example.test', displayName: person },
+    });
+    expect(login.statusCode).toBe(200);
+    const signed = String(login.headers['set-cookie']).split(';')[0]!;
+    const session = (
+      await app.inject({ url: '/api/session', headers: { cookie: signed } })
+    ).json();
+    identities[person] = { ...session.user, cookie: signed };
+  }
+  await withActor(runtime, identities.alex!.id, async (c) => {
+    const w = identities.alex!.personalWorkspaceId;
+    const goal = (
+      await c.query(
+        "INSERT INTO kompass.goals(workspace_id,type,title,description,motivation,progress_note,status,unit) VALUES($1,'qualitative','Befintlig riktning','','','','planned','') RETURNING id",
+        [w],
+      )
+    ).rows[0].id;
+    const task = (
+      await c.query(
+        "INSERT INTO kompass.tasks(workspace_id,title,description,priority,status,planned_date,goal_id,checklist) VALUES($1,'Befintlig uppgift','','normal','planned','2090-01-03',$2,$3) RETURNING id",
+        [
+          w,
+          goal,
+          JSON.stringify([
+            { id: randomUUID(), text: 'Behåll mig', done: true },
+          ]),
+        ],
+      )
+    ).rows[0].id;
+    await c.query(
+      "INSERT INTO kompass.calendar_events(workspace_id,title,description,location,category,kind,start_date,end_date) VALUES($1,'Befintlig händelse','','','activity','all_day','2090-01-03','2090-01-04')",
+      [w],
+    );
+    const series = (
+      await c.query(
+        "INSERT INTO kompass.recurrence_series(workspace_id,kind,template,frequency,cadence_interval,start_date,until_date) VALUES($1,'task',$2,'daily',1,'2090-01-03','2090-01-03') RETURNING id",
+        [
+          w,
+          JSON.stringify({
+            title: 'Befintlig serie',
+            plannedDate: '2090-01-03',
+            goalId: goal,
+          }),
+        ],
+      )
+    ).rows[0].id;
+    await c.query(
+      "INSERT INTO kompass.recurrence_occurrences(workspace_id,series_id,kind,generation,scheduled_date,task_id,baseline_version) VALUES($1,$2,'task',1,'2090-01-03',$3,1)",
+      [w, series, task],
+    );
+    await c.query(
+      'INSERT INTO kompass.recurrence_requests(workspace_id,request_id,series_id,payload) VALUES($1,$2,$3,$4)',
+      [w, randomUUID(), series, JSON.stringify({ legacy: true })],
+    );
+  });
+  beforeUpgrade = await legacySnapshot();
+  await migrateDatabase(migrationUrl);
+});
+afterAll(async () => {
+  await app?.close();
+  await runtime?.end();
+  await admin.query(`DROP DATABASE "${name}"`);
+  await admin.end();
+});
+
+it('upgrades 13 to 14 without changing recurrence or existing planning rows', async () => {
+  expect(await legacySnapshot()).toEqual(beforeUpgrade);
+  expect(
+    (
+      await runtime.query(
+        "SELECT to_regclass('kompass.weekly_plans') AS relation",
+      )
+    ).rows[0].relation,
+  ).toBe('kompass.weekly_plans');
+});
+it('reads an empty authorized week without creating a plan or requiring annual direction', async () => {
+  const w = identities.bea!.personalWorkspaceId;
+  const response = await get('bea', endpoint(w));
+  expect(response.statusCode, response.body).toBe(200);
+  expect(response.json()).toMatchObject({
+    plan: null,
+    contributions: [],
+    directionPlans: [],
+    schedule: { events: [], tasks: [], milestones: [] },
+    overlaps: { total: 0, pairs: [] },
+  });
+  const context = await get('bea', root(w) + '/weekly/context');
+  expect(context.statusCode).toBe(200);
+  expect(context.json().currentWeek).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  expect(
+    await withActor(
+      runtime,
+      identities.bea!.id,
+      async (c) =>
+        (
+          await c.query(
+            'SELECT count(*)::int AS n FROM kompass.weekly_plans WHERE workspace_id=$1',
+            [w],
+          )
+        ).rows[0].n,
+    ),
+  ).toBe(0);
+  expect((await get('bea', endpoint(w, '2027-01-01'))).statusCode).toBe(400);
+});
+it('creates and edits private priorities with optimistic versions and adjacent-week isolation', async () => {
+  const w = identities.bea!.personalWorkspaceId;
+  const input = {
+    ...blank(),
+    recovery: 'En lugn kväll',
+    priorities: [priority(), priority('Vänner')],
+  };
+  const plan = await save(w, input, 'bea');
+  expect(plan).toMatchObject({
+    weekStart: week,
+    workspaceId: w,
+    version: 1,
+    recovery: input.recovery,
+  });
+  const edited = await save(
+    w,
+    {
+      ...input,
+      expectedVersion: 1,
+      priorities: [...input.priorities].reverse(),
+    },
+    'bea',
+  );
+  expect(edited.priorities.map((p: { id: string }) => p.id)).toEqual(
+    input.priorities.map((p) => p.id).reverse(),
+  );
+  expect(
+    (await post('bea', endpoint(w), { ...input, expectedVersion: 1 }))
+      .statusCode,
+  ).toBe(409);
+  expect((await get('bea', endpoint(w, '2026-12-21'))).json().plan).toBeNull();
+  expect((await get('bea', endpoint(w, '2027-01-04'))).json().plan).toBeNull();
+  expect((await get('outsider', endpoint(w))).statusCode).toBe(404);
+  expect((await post('alex', endpoint(w), blank())).statusCode).toBe(404);
+});
+it('preserves unchanged historical links through reorder while rejecting new archived, wrong-kind and foreign links', async () => {
+  const { id: w } = await shared('Historiska prioriteringar');
+  const area = await item(w, 'area', 'Hälsa'),
+    role = await item(w, 'role', 'Vän');
+  const foreign = await item(
+    identities.alex!.personalWorkspaceId,
+    'area',
+    'Privat område',
+  );
+  const first = { ...priority(), areaId: area.id, roleId: role.id },
+    second = priority('Läsa');
+  await save(w, { ...blank(), priorities: [first, second] });
+  await post('alex', root(w) + '/compass/' + area.id, {
+    ...area,
+    archived: true,
+    expectedVersion: 1,
+  });
+  const reordered = await save(w, {
+    ...blank(),
+    expectedVersion: 1,
+    priorities: [second, first],
+  });
+  expect(reordered.priorities[1]).toMatchObject({
+    id: first.id,
+    areaTitle: 'Hälsa',
+    roleTitle: 'Vän',
+  });
+  for (const linked of [
+    { ...priority(), areaId: area.id },
+    { ...priority(), areaId: role.id },
+    { ...priority(), areaId: foreign.id },
+  ])
+    expect(
+      (
+        await post('alex', endpoint(w), {
+          ...blank(),
+          expectedVersion: 2,
+          priorities: [linked],
+        })
+      ).statusCode,
+    ).toBe(400);
+  expect((await get('alex', endpoint(w))).json().plan.version).toBe(2);
+  await save(w, { ...blank(), expectedVersion: 2, priorities: [second] });
+  expect((await get('alex', endpoint(w))).json().plan.priorities).toHaveLength(
+    1,
+  );
+});
+it('collaborates on a group plan while each member owns their contribution and loses access on removal', async () => {
+  const { id: w, group } = await shared('Gemensam vecka', true);
+  await save(w);
+  await save(
+    w,
+    { ...blank(), expectedVersion: 1, focus: 'Tillsammans' },
+    'bea',
+  );
+  const a = await post('alex', endpoint(w) + '/contribution', {
+    body: 'Min tanke',
+    expectedVersion: 0,
+  });
+  const b = await post('bea', endpoint(w) + '/contribution', {
+    body: 'Min andra tanke',
+    expectedVersion: 0,
+    authorId: identities.alex!.id,
+  });
+  expect(a.statusCode, a.body).toBe(200);
+  expect(b.statusCode, b.body).toBe(200);
+  expect(a.json().authorId).toBe(identities.alex!.id);
+  expect(b.json().authorId).toBe(identities.bea!.id);
+  expect((await get('bea', endpoint(w))).json().contributions).toHaveLength(2);
+  const n = await withActor(
+    runtime,
+    identities.bea!.id,
+    async (c) =>
+      (
+        await c.query(
+          "UPDATE kompass.weekly_contributions SET body='Ändra någon annans' WHERE id=$1 RETURNING id",
+          [a.json().id],
+        )
+      ).rowCount,
+  );
+  expect(n).toBe(0);
+  await groups.removeMember(identities.alex!.id, group, identities.bea!.id);
+  expect((await get('bea', endpoint(w))).statusCode).toBe(404);
+  expect(
+    (
+      await post('bea', endpoint(w) + '/contribution', {
+        body: 'Sen ändring',
+        expectedVersion: 1,
+      })
+    ).statusCode,
+  ).toBe(404);
+  expect((await get('alex', endpoint(w))).json().contributions).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ body: 'Min andra tanke', authorName: 'bea' }),
+    ]),
+  );
+});
+it('includes both calendar years and only same-workspace scheduled facts across New Year', async () => {
+  const { id: w } = await shared('Årsskifte');
+  for (const year of [2026, 2027]) {
+    const result = await post('alex', root(w) + '/plans/' + year, {
+      timeZone: 'Europe/Stockholm',
+      vision: '',
+      theme: String(year),
+      priorities: '',
+      more: '',
+      less: '',
+      quarters: [1, 2, 3, 4].map((quarter) => ({
+        quarter,
+        theme: '',
+        priorities: '',
+      })),
+    });
+    expect(result.statusCode, result.body).toBe(200);
+  }
+  await withActor(runtime, identities.alex!.id, async (c) => {
+    for (const [ws, title, start, end] of [
+      [w, 'Första', '2027-01-01T10:00Z', '2027-01-01T11:00Z'],
+      [w, 'Andra', '2027-01-01T10:30Z', '2027-01-01T11:30Z'],
+      [
+        identities.alex!.personalWorkspaceId,
+        'Privat händelse',
+        '2027-01-01T10:00Z',
+        '2027-01-01T11:00Z',
+      ],
+    ])
+      await c.query(
+        "INSERT INTO kompass.calendar_events(workspace_id,title,description,location,category,kind,local_start,time_zone,duration_minutes,disambiguation,start_at,end_at) VALUES($1,$2,'','','activity','timed',$3::timestamptz AT TIME ZONE 'UTC','UTC',60,'reject',$3,$4)",
+        [ws, title, start, end],
+      );
+    await c.query(
+      "INSERT INTO kompass.tasks(workspace_id,title,description,priority,status,planned_date) VALUES($1,'Planerad uppgift','','normal','planned','2026-12-31')",
+      [w],
+    );
+  });
+  const response = await get('alex', endpoint(w));
+  expect(response.statusCode, response.body).toBe(200);
+  expect(
+    response.json().directionPlans.map((p: { year: number }) => p.year),
+  ).toEqual([2026, 2027]);
+  expect(response.json().schedule.tasks).toHaveLength(1);
+  expect(response.json().schedule.events).toHaveLength(2);
+  expect(response.json().overlaps.total).toBe(1);
+  expect(response.body).not.toContain('Privat händelse');
+});
+
+it('enforces raw-role workspace, typed-reference, bounded-position and immutable-identity constraints', async () => {
+  const { id: w } = await shared('Databasgränser');
+  const plan = await save(w);
+  const foreignPlan = await save(identities.alex!.personalWorkspaceId);
+  const role = await item(w, 'role', 'Vän');
+  await expect(
+    withActor(runtime, identities.alex!.id, (c) =>
+      c.query(
+        "INSERT INTO kompass.weekly_priorities(workspace_id,plan_id,id,position,title,why,area_id) VALUES($1,$2,$3,0,'Fel typ','',$4)",
+        [w, plan.id, randomUUID(), role.id],
+      ),
+    ),
+  ).rejects.toMatchObject({ code: '23514' });
+  await expect(
+    withActor(runtime, identities.alex!.id, (c) =>
+      c.query(
+        "INSERT INTO kompass.weekly_priorities(workspace_id,plan_id,id,position,title,why) VALUES($1,$2,$3,0,'Fel plan','')",
+        [w, foreignPlan.id, randomUUID()],
+      ),
+    ),
+  ).rejects.toMatchObject({ code: '23503' });
+  await expect(
+    withActor(runtime, identities.alex!.id, (c) =>
+      c.query(
+        "INSERT INTO kompass.weekly_priorities(workspace_id,plan_id,id,position,title,why) VALUES($1,$2,$3,7,'Åttonde position','')",
+        [w, plan.id, randomUUID()],
+      ),
+    ),
+  ).rejects.toMatchObject({ code: '23514' });
+  await expect(
+    withActor(runtime, identities.alex!.id, (c) =>
+      c.query('UPDATE kompass.weekly_plans SET week_start=$2 WHERE id=$1', [
+        plan.id,
+        '2027-01-04',
+      ]),
+    ),
+  ).rejects.toMatchObject({ code: '42501' });
+  await expect(
+    withActor(runtime, identities.alex!.id, (c) =>
+      c.query(
+        "INSERT INTO kompass.weekly_contributions(workspace_id,plan_id,author_id,recorded_name,body) VALUES($1,$2,$3,'bea','Spoof')",
+        [w, plan.id, identities.bea!.id],
+      ),
+    ),
+  ).rejects.toMatchObject({ code: '42501' });
+  expect(
+    await withActor(
+      runtime,
+      identities.outsider!.id,
+      async (c) =>
+        (
+          await c.query(
+            'SELECT * FROM kompass.weekly_plans WHERE workspace_id=$1',
+            [w],
+          )
+        ).rowCount,
+    ),
+  ).toBe(0);
+  await expect(
+    withActor(runtime, identities.outsider!.id, (c) =>
+      c.query(
+        "INSERT INTO kompass.weekly_plans(workspace_id,week_start,reflection,focus,recovery) VALUES($1,'2027-01-04','','','')",
+        [w],
+      ),
+    ),
+  ).rejects.toMatchObject({ code: '42501' });
+  const tables = await runtime.query(
+    "SELECT relname,relrowsecurity,relforcerowsecurity FROM pg_class WHERE relnamespace='kompass'::regnamespace AND relname IN ('weekly_plans','weekly_priorities','weekly_contributions')",
+  );
+  expect(tables.rows).toHaveLength(3);
+  expect(
+    tables.rows.every((row) => row.relrowsecurity && row.relforcerowsecurity),
+  ).toBe(true);
+});
+async function waitForLock() {
+  for (let n = 0; n < 100; n++) {
+    if (
+      (
+        await admin.query(
+          "SELECT EXISTS(SELECT 1 FROM pg_stat_activity WHERE datname=$1 AND wait_event_type='Lock') AS waiting",
+          [name],
+        )
+      ).rows[0].waiting
+    )
+      return;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  throw new Error('Expected request to wait on a real PostgreSQL lock');
+}
+it('rejects a stale plan save after a held concurrent writer commits', async () => {
+  const { id: w } = await shared('Samtidig vecka');
+  const plan = await save(w);
+  let release!: () => void, started!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const arrived = new Promise<void>((resolve) => {
+    started = resolve;
+  });
+  const held = withActor(runtime, identities.alex!.id, async (c) => {
+    await c.query('SELECT kompass.lock_content_workspace($1)', [w]);
+    await c.query(
+      "UPDATE kompass.weekly_plans SET focus='Samtidigt val',version=version+1 WHERE id=$1",
+      [plan.id],
+    );
+    started();
+    await gate;
+  });
+  await arrived;
+  const pending = post('alex', endpoint(w), {
+    ...blank(),
+    expectedVersion: 1,
+    focus: 'Gammalt underlag',
+  });
+  try {
+    await waitForLock();
+  } finally {
+    release();
+    await held;
+  }
+  expect((await pending).statusCode).toBe(409);
+  expect((await get('alex', endpoint(w))).json().plan).toMatchObject({
+    version: 2,
+    focus: 'Samtidigt val',
+  });
+});
+it('rechecks group membership after waiting behind a concurrent removal', async () => {
+  const { id: w, group } = await shared('Borttagen medlem', true);
+  await save(w);
+  let release!: () => void, started!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const arrived = new Promise<void>((resolve) => {
+    started = resolve;
+  });
+  const held = withActor(runtime, identities.alex!.id, async (c) => {
+    await c.query('SELECT kompass.remove_group_member($1,$2)', [
+      group,
+      identities.bea!.id,
+    ]);
+    started();
+    await gate;
+  });
+  await arrived;
+  const pending = post('bea', endpoint(w), {
+    ...blank(),
+    expectedVersion: 1,
+    focus: 'Ska inte sparas',
+  });
+  try {
+    await waitForLock();
+  } finally {
+    release();
+    await held;
+  }
+  expect((await pending).statusCode).toBe(404);
+  expect((await get('alex', endpoint(w))).json().plan).toMatchObject({
+    version: 1,
+    focus: '',
+  });
+});
+it('fails explicitly when weekly schedule exceeds the existing complete-projection bound', async () => {
+  const { id: w } = await shared('Stor kalender');
+  await withActor(runtime, identities.alex!.id, (c) =>
+    c.query(
+      "INSERT INTO kompass.calendar_events(workspace_id,title,description,location,category,kind,start_date,end_date) SELECT $1,'Händelse '||n,'','','activity','all_day','2027-01-01','2027-01-02' FROM generate_series(1,1001) AS n",
+      [w],
+    ),
+  );
+  const response = await get('alex', endpoint(w));
+  expect(response.statusCode).toBe(400);
+  expect(response.json().code).toBe('RANGE_TOO_LARGE');
+});

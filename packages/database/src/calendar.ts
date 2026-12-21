@@ -84,27 +84,7 @@ export function createCalendarStore(pool: pg.Pool, now = () => new Date()) {
     view(actor: string, w: string, range: CalendarQuery) {
       return withActor(pool, actor, async (c) => {
         await c.query('SELECT kompass.lock_content_workspace($1)', [w]);
-        const { time_zone: timeZone } = (
-          await c.query(
-            'SELECT time_zone FROM kompass.workspaces WHERE id=$1',
-            [w],
-          )
-        ).rows[0];
-        const events = await readEvents(c, w, { range, timeZone }),
-          tasks = await readTasks(c, w, range),
-          milestones = await readMilestones(c, w, undefined, range);
-        if (events.length + tasks.length + milestones.length > 1000)
-          throw new Error('RANGE_TOO_LARGE');
-        return {
-          days: calendarDays(range.from, range.to, timeZone),
-          events,
-          tasks,
-          milestones,
-          assignees: await workspaceAssignees(c, w),
-          timeZone,
-          asOf: localDate(now(), timeZone),
-          ...range,
-        };
+        return readCalendarProjection(c, w, range, now());
       });
     },
     save(
@@ -119,6 +99,35 @@ export function createCalendarStore(pool: pg.Pool, now = () => new Date()) {
         saveEventInTransaction(c, w, input, id, expectedVersion, archived),
       );
     },
+  };
+}
+
+// Caller holds the workspace lock so this projection can join a larger snapshot.
+export async function readCalendarProjection(
+  c: pg.PoolClient,
+  w: string,
+  range: CalendarQuery,
+  instant: Date,
+) {
+  const row = (
+    await c.query('SELECT time_zone FROM kompass.workspaces WHERE id=$1', [w])
+  ).rows[0];
+  if (!row) throw new Error('NOT_FOUND');
+  const timeZone: string = row.time_zone;
+  const events = await readEvents(c, w, { range, timeZone });
+  const tasks = await readTasks(c, w, range);
+  const milestones = await readMilestones(c, w, undefined, range);
+  if (events.length + tasks.length + milestones.length > 1000)
+    throw new Error('RANGE_TOO_LARGE');
+  return {
+    days: calendarDays(range.from, range.to, timeZone),
+    events,
+    tasks,
+    milestones,
+    assignees: await workspaceAssignees(c, w),
+    timeZone,
+    asOf: localDate(instant, timeZone),
+    ...range,
   };
 }
 
