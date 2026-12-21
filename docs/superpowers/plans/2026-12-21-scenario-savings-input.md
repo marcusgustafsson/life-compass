@@ -34,6 +34,8 @@ Base2779ea4, existing isolated capital worktree/PR2. Preserve other worktrees an
 **Files:** ADR0024, roadmap/demo guide/implementation log/continuation decisions and this plan.
 **Interfaces:** Task1 output, existing demo and draftPR2; no migration or server update required.
 
-- [ ] One fresh read-only review; regrade findings and fix Important behavior regressions RED→GREEN, or add missing verification honestly if guards already work. No re-review; deferred minors stay documented.
-- [ ] Exercise the actual Alex Demo personal/group source flow with before/after plans/balances/history equality and no automatic scenario write. Inspect320px source preview. Update docs with actual evidence.
+- [x] One fresh read-only review; regrade findings and fix Important behavior regressions RED→GREEN, or add missing verification honestly if guards already work. No re-review; deferred minors stay documented.
+- [x] Exercise the actual Alex Demo personal/group source flow with before/after plans/balances/history equality and no automatic scenario write. Inspect320px source preview. Update docs with actual evidence.
 - [ ] Push existing branch/PR2, update description around final scope, verify both exact-HEAD CI runs. Retain preview and clean worktree; record final external evidence in PR/ledger.
+
+Local delivery evidence:152 unit tests,140 focused browser cases, static/build checks and actual private/group demo pass. One Important retry-display correction is RED→GREEN, and the Important concurrency coverage gap is closed. Post-push completion of the last external step is recorded in PR2 and the execution ledger against the exact commit.

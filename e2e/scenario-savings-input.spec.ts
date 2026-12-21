@@ -298,6 +298,48 @@ test('blocks overflowing sums but accepts a chosen zero amount', async ({
     '0.00',
   );
 });
+test('reviews a source changed during a held verification and applies it only after a second confirmation', async ({
+  page,
+  system,
+}) => {
+  const { w, a } = await setup(page, system.url);
+  await open(page);
+  await select(page);
+  let reached: () => void = () => {},
+    release: () => void = () => {};
+  const arrived = new Promise<void>((r) => (reached = r)),
+    gate = new Promise<void>((r) => (release = r));
+  await page.route('**' + planning(w) + '**', async (r) => {
+    reached();
+    await gate;
+    await r.continue();
+  });
+  await apply(page).click();
+  await arrived;
+  await command(
+    page,
+    system.url,
+    planning(w) + '/savings/' + a.id + '/edit',
+    change(a, { amount: '1.25' }),
+  );
+  release();
+  await expect(panel(page).getByRole('alert')).toContainText(
+    'Underlaget har ändrats',
+  );
+  await expect(panel(page)).toContainText('1,25 SEK');
+  await expect(page.getByLabel('Månadssparande', { exact: true })).toHaveValue(
+    '9',
+  );
+  await page.unroute('**' + planning(w) + '**');
+  await apply(page).click();
+  await expect(panel(page)).toHaveCount(0);
+  await expect(page.getByLabel('Månadssparande', { exact: true })).toHaveValue(
+    '1.25',
+  );
+  await expect(
+    page.getByRole('region', { name: 'Kopierat underlag', exact: true }),
+  ).toContainText('1,25 SEK');
+});
 test('preserves selection through failed verification and clears source display after manual monthly edits', async ({
   page,
   system,
@@ -312,12 +354,31 @@ test('preserves selection through failed verification and clears source display 
   await expect(panel(page).getByRole('alert')).toBeVisible();
   await expect(panel(page).getByRole('checkbox')).toHaveCount(0);
   await page.unroute('**' + planning(w) + '**');
+  let reached: () => void = () => {},
+    release: () => void = () => {};
+  const arrived = new Promise<void>((r) => (reached = r)),
+    gate = new Promise<void>((r) => (release = r));
+  await page.route('**' + planning(w) + '**', async (r) => {
+    reached();
+    await gate;
+    await r.continue();
+  });
   await panel(page)
     .getByRole('button', { name: 'Försök igen', exact: true })
     .click();
+  await arrived;
+  try {
+    await expect(panel(page).getByRole('checkbox')).toHaveCount(0);
+    await expect(panel(page)).not.toContainText('Första sparandet');
+    await expect(panel(page)).not.toContainText('0,10 SEK');
+    await expect(apply(page)).toBeDisabled();
+  } finally {
+    release();
+  }
   await expect(
     panel(page).getByRole('checkbox', { name: /Första sparandet/ }),
   ).toBeChecked();
+  await page.unroute('**' + planning(w) + '**');
   await apply(page).click();
   await expect(
     page.getByRole('region', { name: 'Kopierat underlag', exact: true }),

@@ -73,9 +73,10 @@ export function SavingsInput({
     const signal = life.current.signal,
       focus = focusRevision.current;
     setPending(true);
-    setError(undefined);
     try {
       await action(signal, focus);
+      // Failed source content stays hidden until a fresh read succeeds.
+      if (!signal.aborted) setError(undefined);
     } catch (e) {
       if (!signal.aborted) {
         setError(e);
