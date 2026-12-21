@@ -37,5 +37,5 @@ The exact regression scenarios and test layers are in [testing strategy](testing
 - Workspace initially contained no files or repository; a local main repository was initialized.
 - Git remote inspection returned success and no refs: the supplied GitHub repository was empty.
 - GitHub metadata reported public visibility; user explicitly accepted it before publication.
-- Prototype web access failed; browser service reported unavailable. Its interactions and visual details are unverified. Use the brief as the permitted fallback.
+- Live prototype web/browser access remains unavailable. A later read-only Sites lookup supplied its saved reference image, inspected in [prototype notes](prototype-reference.md); interactions and responsive behavior remain unverified. Use the brief as the permitted functional fallback.
 - Local command checks found Git, Node, pnpm and Docker CLI; Docker daemon availability and a supported project toolchain are not yet verified. GitHub CLI is absent.

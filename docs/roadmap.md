@@ -18,7 +18,7 @@ Dependencies: supplied brief and repository access. Acceptance: documented produ
 - [x] Establish four ADRs, design direction and mandatory TDD strategy.
 - [x] Compare AWS options and record explicitly assumed cost model; target user's AWS in eu-north-1.
 - [x] Create prioritized roadmap and next coherent slice plan.
-- [ ] Inspect prototype interactions/visuals — blocked: web fetch failed and browser host unavailable. Brief fallback is authorized.
+- [ ] Inspect prototype interactions/visuals — partial: the saved reference image was inspected through Sites; live interaction inspection remains blocked by web/browser access. See [inspection notes](prototype-reference.md). Brief fallback is authorized.
 - [ ] Verify exact regional AWS calculator estimate — planned prerequisite for provisioning, not a local-development blocker.
 
 Phase 0 documentation uses the authorized prototype fallback. No runtime or production readiness is claimed.
@@ -216,7 +216,7 @@ Status: completed and independently reviewed/verified locally with **364 passing
 
 ### Epic 6.3: Weekly planning and reminders
 
-Status: in progress. Weekly planning, individual contributions and immutable reviews are independently reviewed and pass419 local tests. Reviewed migration0014 is applied locally and authenticated plan/contribution/review/history works through the frontend proxy. GitHub delivery checks are tracked in PR1. Opt-in reminders follow as a separate slice. See the [weekly plan](superpowers/plans/2026-12-21-weekly-planning.md).
+Status: in progress. Weekly planning, individual contributions and immutable reviews are independently reviewed and pass419 local tests. Reviewed migration0014 is applied locally and authenticated plan/contribution/review/history works through the frontend proxy. Both exact-HEAD GitHub runs50746883453/50746878191 passed for965a37b on the existing draft PR. Opt-in reminders follow as a separate slice. See the [weekly plan](superpowers/plans/2026-12-21-weekly-planning.md).
 
 - [ ] Define acceptance and write/run failing behavior tests.
 - [ ] Implement: Values-based priorities, timeboxing/recovery, weekly reviews, opt-in reminders and retryable background work.

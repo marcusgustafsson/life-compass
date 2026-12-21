@@ -83,7 +83,7 @@ Preserved execution rulings for the authorized local roadmap continuation. Runti
 
 ## 2026-12-21-weekly-planning
 
-419 verified local tests; reviewed0014 applied with authenticated frontend-proxy verification. Exact-HEAD delivery checks are tracked in [PR1](https://github.com/marcusgustafsson/life-compass/pull/1/checks).
+419 verified local tests; reviewed0014 applied with authenticated frontend-proxy verification. Both exact-HEAD CI runs50746883453/50746878191 passed for965a37b; see [PR1](https://github.com/marcusgustafsson/life-compass/pull/1/checks).
 
 - Ruling: split6.3 into weekly planning then opt-in in-app reminders/retryable local work — each is independently usable and reviewable; no external delivery consent exists — cost:6.3 stays in progress until both slices are verified.
 - Ruling: weeks are Monday-start civil dates rather than year/week-number keys — year boundaries stay explicit and calendar projection can be reused — cost:date navigation is the primary interaction.

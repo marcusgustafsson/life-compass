@@ -68,4 +68,4 @@ UI: current/previous/next week, datechoice normalized toMonday, previousreflecti
 
 - [x] One fresh whole-branch read-only independent review; gradecompletefeedback, oneCritical/ImportantRED→GREENfixpass and greenfullsuite; ledgerMinors andeverydeclinedruling.
 - [x] Verify lockedinstall/types/lint/format/appcatalogbuild/unit/PG/appbrowser/catalog/infra/synth; applyreviewed0014locally and actualauthenticatedweekly flow throughfrontendproxy.
-- [ ] Update existingdraftPR/push, both exactHEADCIgreen. Preserveallrulings/deferreditems and deleteonlycompletedplan scratch. Continue6.3 opt-in in-app reminders/retryablelocalworker; noexternal delivery orpaidAWS resources withoutconcreteauthorization.
+- [x] Update existingdraftPR/push, both exactHEADCIgreen. Preserveallrulings/deferreditems and deleteonlycompletedplan scratch. Continue6.3 opt-in in-app reminders/retryablelocalworker; noexternal delivery orpaidAWS resources withoutconcreteauthorization.
