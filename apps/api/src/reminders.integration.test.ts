@@ -768,3 +768,62 @@ it('keeps inbox private, immutable and dismissible with scoped bounded history c
   expect(b.nextCursor).toBeNull();
   expect(new Set([...a.items, ...b.items].map((r) => r.id)).size).toBe(51);
 });
+it('rejects an existing worker with unexpected grants or ownership without reconfiguring it', async () => {
+  const { assertWorkerRole } =
+    await import('../../../packages/database/src/reminder-worker');
+  const { ensureLocalRoles } =
+    await import('../../../packages/database/src/local-roles');
+  const check = async () => {
+    await expect(assertWorkerRole(worker)).rejects.toThrow(
+      'UNSAFE_DATABASE_ROLE',
+    );
+    await expect(ensureLocalRoles(owner)).rejects.toThrow(
+      'UNSAFE_DATABASE_ROLE',
+    );
+  };
+  await expect(assertWorkerRole(worker)).resolves.toBeUndefined();
+  for (const [grant, revoke] of [
+    [
+      'GRANT SELECT ON kompass.reminders TO kompass_worker',
+      'REVOKE SELECT ON kompass.reminders FROM kompass_worker',
+    ],
+    [
+      'GRANT UPDATE(title) ON kompass.reminders TO kompass_worker',
+      'REVOKE UPDATE(title) ON kompass.reminders FROM kompass_worker',
+    ],
+    [
+      'GRANT EXECUTE ON FUNCTION kompass.provision_identity(text,text,text,boolean,text) TO kompass_worker',
+      'REVOKE EXECUTE ON FUNCTION kompass.provision_identity(text,text,text,boolean,text) FROM kompass_worker',
+    ],
+    [
+      'CREATE SCHEMA worker_owned AUTHORIZATION kompass_worker',
+      'DROP SCHEMA worker_owned',
+    ],
+    [
+      'GRANT CREATE ON SCHEMA kompass TO kompass_worker',
+      'REVOKE CREATE ON SCHEMA kompass FROM kompass_worker',
+    ],
+  ]) {
+    await owner.query(grant!);
+    try {
+      await check();
+    } finally {
+      await owner.query(revoke!);
+    }
+    await expect(assertWorkerRole(worker)).resolves.toBeUndefined();
+  }
+  const originalOwner = (
+    await owner.query(
+      'SELECT pg_get_userbyid(datdba) AS name FROM pg_database WHERE datname=current_database()',
+    )
+  ).rows[0].name as string;
+  await owner.query(`ALTER DATABASE "${name}" OWNER TO kompass_worker`);
+  try {
+    await check();
+  } finally {
+    await owner.query(
+      `ALTER DATABASE "${name}" OWNER TO "${originalOwner.replaceAll('"', '""')}"`,
+    );
+  }
+  await expect(assertWorkerRole(worker)).resolves.toBeUndefined();
+});

@@ -39,7 +39,10 @@ it('refuses incorrect modes, arguments, URLs and privileged or substituted roles
     expect(() => workerOptions(e, [...args])).toThrow();
   const pool = (row: object) =>
     ({
-      query: vi.fn().mockResolvedValue({ rows: [row] }),
+      query: vi
+        .fn()
+        .mockResolvedValueOnce({ rows: [row] })
+        .mockResolvedValue({ rows: [{ safe: true }] }),
     }) as unknown as pg.Pool;
   await expect(assertWorkerRole(pool(role))).resolves.toBeUndefined();
   for (const row of [
@@ -203,4 +206,54 @@ it('retries unavailable startup verification in watch mode but stops on an unsaf
       report,
     }),
   ).rejects.toThrow('UNSAFE_DATABASE_ROLE');
+});
+it('rejects local-looking connection strings that override the real connection target', () => {
+  for (const suffix of [
+    '?host=remote.example',
+    '?hostaddr=192.0.2.1',
+    '?port=6000',
+    '?host=%2Ftmp%2Fpostgres',
+    '#fragment',
+  ]) {
+    const url = 'postgres://worker:fictional@localhost:55432/postgres' + suffix;
+    expect(() =>
+      localRoleOptions({
+        NODE_ENV: 'development',
+        MIGRATION_DATABASE_URL: url,
+      }),
+    ).toThrow();
+    expect(() =>
+      workerOptions({ NODE_ENV: 'development', WORKER_DATABASE_URL: url }, []),
+    ).toThrow();
+  }
+});
+it('handles an idle pool error generically and continues the next watch tick', async () => {
+  const { createReminderWorkerPool } = await import('./reminder-worker');
+  const report = vi.fn(),
+    stop = new AbortController();
+  let ticks = 0;
+  const pool = createReminderWorkerPool(
+    { connectionString: 'postgres://fictional@localhost:1/test' },
+    report,
+  );
+  vi.spyOn(pool, 'query').mockResolvedValue({ rows: [] } as never);
+  try {
+    await runReminderLoop(pool, {
+      watch: true,
+      signal: stop.signal,
+      report,
+      wait: async () => {
+        if (++ticks === 1)
+          expect(() =>
+            pool.emit('error', new Error('private database detail')),
+          ).not.toThrow();
+        else stop.abort();
+      },
+    });
+    expect(pool.query).toHaveBeenCalledTimes(2);
+    expect(report.mock.calls).toContainEqual([{ errors: 1 }]);
+    expect(JSON.stringify(report.mock.calls)).not.toContain('private');
+  } finally {
+    await pool.end();
+  }
 });

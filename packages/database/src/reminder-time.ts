@@ -1,3 +1,4 @@
+import { Temporal } from '@js-temporal/polyfill';
 import {
   reminderHorizonDays,
   type ReminderInput,
@@ -18,6 +19,18 @@ export function resolveReminderTime(
     input.disambiguation === previous.disambiguation
   )
     return { dueAt: previous.dueAt, sourceOffset: previous.sourceOffset };
+  if (/^[+-]/.test(input.timeZone)) {
+    const zoned = Temporal.PlainDateTime.from(input.localStart).toZonedDateTime(
+      input.timeZone,
+    );
+    const delay = zoned.epochMilliseconds - now.getTime();
+    if (delay <= 0 || delay > reminderHorizonDays * 86400000)
+      throw new Error('INVALID_INPUT');
+    return {
+      dueAt: zoned.toInstant().toString({ smallestUnit: 'millisecond' }),
+      sourceOffset: zoned.offset,
+    };
+  }
   const resolved = resolveEventTime({
     kind: 'timed',
     ...input,

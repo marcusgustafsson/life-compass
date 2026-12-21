@@ -60,3 +60,31 @@ it('retains stored instants and offsets for metadata-only edits, including overd
     ),
   ).toThrow('INVALID_INPUT');
 });
+it('supports previously accepted fixed-offset workspaces and a future second occurrence before local now', () => {
+  const now = new Date('2027-01-01T00:00:00Z');
+  for (const [zone, dueAt, sourceOffset] of [
+    ['+02:00', '2027-01-02T08:00:00.000Z', '+02:00'],
+    ['-03:30', '2027-01-02T13:30:00.000Z', '-03:30'],
+  ]) {
+    expect(
+      resolveReminderTime(
+        {
+          localStart: '2027-01-02T10:00',
+          timeZone: zone!,
+          disambiguation: 'reject',
+        },
+        now,
+      ),
+    ).toEqual({ dueAt, sourceOffset });
+  }
+  expect(
+    resolveReminderTime(
+      {
+        localStart: '2027-10-31T02:30',
+        timeZone: 'Europe/Stockholm',
+        disambiguation: 'later',
+      },
+      new Date('2027-10-31T00:45:00Z'),
+    ).dueAt,
+  ).toBe('2027-10-31T01:30:00.000Z');
+});

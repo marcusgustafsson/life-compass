@@ -216,12 +216,12 @@ Status: completed and independently reviewed/verified locally with **364 passing
 
 ### Epic 6.3: Weekly planning and reminders
 
-Status: in progress. Weekly planning, individual contributions and immutable reviews are independently reviewed and pass419 local tests. Reviewed migration0014 is applied locally and authenticated plan/contribution/review/history works through the frontend proxy. Both exact-HEAD GitHub runs50746883453/50746878191 passed for965a37b on the existing draft PR. The separate opt-in reminder slice now has private scheduling/inbox UI, restricted atomic delivery and14 focused desktop/mobile journeys passing. Full regression, independent review, persistent migration/CLI verification and CI remain its completion gates. See the [weekly plan](superpowers/plans/2026-12-21-weekly-planning.md).
+Status: independently reviewed and verified locally with **488 passing tests**. Weekly planning, individual contributions and immutable reviews are joined by private opt-in reminders, a paged inbox and bounded retryable local delivery. Reviewed migrations0014–0015 are applied locally. Actual authenticated frontend-proxy creation, real due-time CLI delivery, no duplicate on rerun, dismissal and opt-out cancellation pass. Both exact-HEAD GitHub checks remain the delivery gate; see the [reminder plan](superpowers/plans/2026-12-21-reminders.md) and [PR checks](https://github.com/marcusgustafsson/life-compass/pull/1/checks). Hosted scheduling and external channels are separate release work.
 
-- [ ] Define acceptance and write/run failing behavior tests.
-- [ ] Implement: Values-based priorities, timeboxing/recovery, weekly reviews, opt-in reminders and retryable background work.
-- [ ] Verify: Planning remains usable without full schedules; retries do not duplicate deliveries; revoked membership respected.
-- [ ] Update documentation and record actual results.
+- [x] Define acceptance and write/run failing behavior tests.
+- [x] Implement: Values-based priorities, timeboxing/recovery, weekly reviews, opt-in reminders and retryable background work.
+- [x] Verify: Planning remains usable without full schedules; retries do not duplicate deliveries; revoked membership respected.
+- [x] Update documentation and record actual results.
 
 ## Phase 7 — Specialized life areas
 
@@ -350,7 +350,7 @@ Minor deferred: retry demo uses Storybook Reload story for reset; its check-agai
 
 2026-12-20: phases 4.1–4.3 passed local review and 164 tests (26 unit/API/component/contract, 39 PostgreSQL, 4 infrastructure, 34 app browser, 61 catalog). See the [execution record](implementation-log.md) for scope and deferred minor follow-ups.
 
-Next task: phase6.3 opt-in in-app reminders and retryable local background work; see the [reminder plan](superpowers/plans/2026-12-21-reminders.md).
+Next task after reminder GitHub delivery: phase7.1 manual assets/liabilities and immutable balance history; see the [financial balances plan](superpowers/plans/2026-12-21-financial-balances.md).
 
 2026-12-20: phase 5 local verification passes 209 tests (33 unit/API/component/contract, 49 PostgreSQL, 4 infrastructure, 62 app browser, 61 catalog), including independent-review regressions. Locked installation, typecheck, lint, formatting, application/catalog builds and credential-free synth passed. Additive migrations 0006–0008 are applied locally; hosted release gates remain open. See [PR checks](https://github.com/marcusgustafsson/life-compass/pull/1/checks) for GitHub delivery status.
 

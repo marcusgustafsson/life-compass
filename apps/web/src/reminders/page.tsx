@@ -88,6 +88,27 @@ function ReminderWorkspace({ id, session }: { id: string; session: Session }) {
     trigger = useRef<HTMLElement | null>(null),
     createButton = useRef<HTMLButtonElement>(null),
     inboxHeading = useRef<HTMLHeadingElement>(null);
+  const focusRevision = useRef(0);
+  useEffect(() => {
+    const changed = () => {
+      focusRevision.current++;
+    };
+    document.addEventListener('focusin', changed);
+    return () => {
+      changed();
+      document.removeEventListener('focusin', changed);
+    };
+  }, []);
+  const focusGuard = () => {
+    const revision = focusRevision.current;
+    return (target: HTMLElement | null) => {
+      if (revision === focusRevision.current && target?.isConnected)
+        target.focus();
+    };
+  };
+  const saveFocus = useRef<(target: HTMLElement | null) => void>(() => {});
+  const currentEditor = useRef(editor);
+  currentEditor.current = editor;
   const open = (initial?: Reminder) => {
     trigger.current = document.activeElement as HTMLElement;
     setNotice('');
@@ -98,12 +119,13 @@ function ReminderWorkspace({ id, session }: { id: string; session: Session }) {
       initial,
     });
   };
-  const close = () => {
+  const close = (key = editor?.key, focus = focusGuard()) => {
+    if (currentEditor.current?.key !== key) return;
+    const target = trigger.current;
     setEditor(undefined);
-    requestAnimationFrame(() => {
-      if (trigger.current?.isConnected) trigger.current.focus();
-      else createButton.current?.focus();
-    });
+    requestAnimationFrame(() =>
+      focus(target?.isConnected ? target : createButton.current),
+    );
   };
   const refresh = async () => {
     const results = await Promise.all([
@@ -131,15 +153,19 @@ function ReminderWorkspace({ id, session }: { id: string; session: Session }) {
       if (!signal.aborted) await refresh();
     }
   }
-  async function act(action: () => Promise<unknown>, done?: () => void) {
+  async function act(
+    action: () => Promise<unknown>,
+    done?: (focus: (target: HTMLElement | null) => void) => void,
+  ) {
     if (pending) return;
     const signal = scope.current.signal;
+    const focus = focusGuard();
     setPending(true);
     setError(undefined);
     setNotice('');
     try {
       await action();
-      if (!signal.aborted) done?.();
+      if (!signal.aborted) done?.(focus);
     } catch (e) {
       if (!signal.aborted) setError(e);
     } finally {
@@ -149,13 +175,24 @@ function ReminderWorkspace({ id, session }: { id: string; session: Session }) {
   const reload = async (signal: AbortSignal) => {
     const fresh = await refresh();
     if (signal.aborted || !editor) return;
+    const initial = fresh.reminders.find((r) => r.id === editor.id);
+    if (
+      editor.initial &&
+      (!initial || !['pending', 'retry'].includes(initial.state))
+    ) {
+      if (currentEditor.current?.key === editor.key) {
+        close();
+        setNotice(nm.noLongerEditable);
+      }
+      return;
+    }
     setEditor((current) =>
       current?.key !== editor.key
         ? current
         : {
             key: ++sequence.current,
             id: editor.id,
-            initial: fresh.reminders.find((r) => r.id === editor.id),
+            initial,
           },
     );
   };
@@ -189,8 +226,8 @@ function ReminderWorkspace({ id, session }: { id: string; session: Session }) {
                       enabled: !data.preference.enabled,
                       expectedVersion: data.preference.version,
                     }),
-                  () => {
-                    if (data.preference.enabled) close();
+                  (focus) => {
+                    if (data.preference.enabled) close(editor?.key, focus);
                   },
                 )
               }
@@ -209,7 +246,7 @@ function ReminderWorkspace({ id, session }: { id: string; session: Session }) {
             <Button
               ref={createButton}
               onClick={() => open()}
-              disabled={data.reminders.length >= 100}
+              disabled={pending || data.reminders.length >= 100}
             >
               {nm.create}
             </Button>
@@ -223,10 +260,11 @@ function ReminderWorkspace({ id, session }: { id: string; session: Session }) {
             initial={editor.initial}
             timeZone={context.data.timeZone}
             localNow={context.data.localNow}
-            cancel={close}
+            cancel={() => close()}
             reload={reload}
-            submit={(value) =>
-              mutate(
+            submit={(value) => {
+              saveFocus.current = focusGuard();
+              return mutate(
                 root + (editor.initial ? '/' + editor.id + '/edit' : ''),
                 reminderSchema,
                 {
@@ -235,14 +273,15 @@ function ReminderWorkspace({ id, session }: { id: string; session: Session }) {
                     ? { expectedVersion: editor.initial.version }
                     : {}),
                 },
-              )
-            }
+              );
+            }}
             saved={() => {
               setEditor((current) =>
                 current?.key === editor.key ? undefined : current,
               );
               setNotice(nm.saved);
-              requestAnimationFrame(() => createButton.current?.focus());
+              const focus = saveFocus.current;
+              requestAnimationFrame(() => focus(createButton.current));
             }}
           />
         )}
@@ -287,7 +326,7 @@ function ReminderWorkspace({ id, session }: { id: string; session: Session }) {
                             reminderSchema,
                             { expectedVersion: row.version },
                           ),
-                        () => createButton.current?.focus(),
+                        (focus) => focus(createButton.current),
                       )
                     }
                   >
@@ -352,7 +391,7 @@ function ReminderWorkspace({ id, session }: { id: string; session: Session }) {
                                   deliverySchema,
                                   {},
                                 ),
-                              () => inboxHeading.current?.focus(),
+                              (focus) => focus(inboxHeading.current),
                             )
                           }
                         >

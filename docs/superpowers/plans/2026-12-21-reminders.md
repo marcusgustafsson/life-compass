@@ -79,10 +79,10 @@ Run `pnpm exec vitest run packages/contracts/src/reminders.test.ts`; Expected: m
 
 - [x] Write built-browser tests before UI: off→enable→create→worker→inbox→dismiss; edit/cancel then no delivery; disable/re-enable cancels pending; same-group member cannot see another's note; revoked direct history read clears group frame; response loss/retry one reminder/inbox; failed delivery/manual retry; stale edit conflict/reload; old-scope delayed completion/newdraft; DST repeated hour/older-browser zone;50-entry pages; anonymous return. Run desktop focused; Expected: missing page/flow RED.
 - [x] Implement full native flow with pending disables, explicit errors, focus restore, same-scope reconciliation and no old-scope refetch. Display original source-zone time and UTC offset from server data. Retain drafts during transient revalidation and destroy them on denial.
-- [ ] Run desktop/mobile with light/dark axe, keyboard/focus and inspected screenshots at info.outputPath. Run full app/catalog/static/build/unit/PG/infra/synth; Expected: all green. Record actual results and commit.
+- [x] Run desktop/mobile with light/dark axe, keyboard/focus and inspected screenshots at info.outputPath. Run full app/catalog/static/build/unit/PG/infra/synth; Expected: all green. Record actual results and commit.
 
 ### Task 4: Single review and delivery
 
-- [ ] Fresh-context read-only whole-branch review using the skill template and Review Focus verbatim; regrade every finding/declined behavior, one Important/Critical RED→GREEN fix pass and green complete suite, preserve Minors.
-- [ ] Apply reviewed role setup/0015 to local persistent DB without dropping data. Verify actual authenticated frontend-proxy create/enable, CLI delivery, inbox/dismiss, opt-out and no duplicate on rerun using fictional accounts. Keep worker off after verification unless user-running dev workflow explicitly starts it.
+- [x] Fresh-context read-only whole-branch review using the skill template and Review Focus verbatim; regrade every finding/declined behavior, one Important/Critical RED→GREEN fix pass and green complete suite, preserve Minors.
+- [x] Apply reviewed role setup/0015 to local persistent DB without dropping data. Verify actual authenticated frontend-proxy create/enable, CLI delivery, inbox/dismiss, opt-out and no duplicate on rerun using fictional accounts. Keep worker off after verification unless user-running dev workflow explicitly starts it.
 - [ ] Update README/roadmap/ADR/evidence/continuation decisions. Push/update existing draft PR; both exact-HEAD CI runs green. Preserve all rulings/minors before removing only this plan's scratch. No merge or cloud deployment. Continue the next authorized roadmap slice after this gate.

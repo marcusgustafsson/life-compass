@@ -2,7 +2,7 @@
 
 A personal and group life OS for family and friends connecting values, annual direction, everyday choices and reflection.
 
-**Status: local planning preview.** Independent accounts/groups, configurable Life Compasses, immutable Life Wheel history/comparison, selected read-sharing, annual plans/goals, milestones and recorded reviews are implemented. Epic 6.1 adds standalone goal history, projects, tasks, subtasks and reusable checklist templates; it is independently reviewed and verified locally. Use fictional `.test` accounts locally. The internal calendar and finite recurring task/event series are implemented, including explicit previews and future-only changes. Live Cognito and AWS hosting remain release work; weekly planning and immutable weekly reflections are independently reviewed and verified locally. Private opt-in in-app reminders and a restricted local delivery worker are implemented; independent review and persistent local delivery verification are in progress. Source is public; application data is authorization-controlled.
+**Status: local planning preview.** Independent accounts/groups, configurable Life Compasses, immutable Life Wheel history/comparison, selected read-sharing, annual plans/goals, milestones and recorded reviews are implemented. Epic 6.1 adds standalone goal history, projects, tasks, subtasks and reusable checklist templates; it is independently reviewed and verified locally. Use fictional `.test` accounts locally. The internal calendar and finite recurring task/event series are implemented, including explicit previews and future-only changes. Live Cognito and AWS hosting remain release work; weekly planning and immutable weekly reflections are independently reviewed and verified locally. Private opt-in in-app reminders and a restricted local delivery worker are independently reviewed and verified locally. Source is public; application data is authorization-controlled.
 
 ## Start here
 
@@ -14,7 +14,7 @@ A personal and group life OS for family and friends connecting values, annual di
 - [Security](docs/security.md) · [Testing](docs/testing-strategy.md)
 - [Design system](docs/design-system.md)
 - [AWS and GitHub deployment](docs/deployment.md)
-- [Latest implementation slice](docs/superpowers/plans/2026-12-21-weekly-planning.md)
+- [Latest implementation slice](docs/superpowers/plans/2026-12-21-reminders.md)
 - [Agent instructions](AGENTS.md)
 
 ## Development
@@ -25,6 +25,7 @@ Requires Node **26.3.0**, pnpm **12.28.0**, and Docker Compose. Dependencies and
 pnpm install --frozen-lockfile
 cp .env.example .env
 docker compose up -d --wait
+NODE_ENV=development pnpm db:local-roles
 pnpm db:migrate
 pnpm dev
 ```
@@ -94,9 +95,9 @@ Storybook 11.0.7 uses the same Button, StatusMessage, Field, Select, Textarea an
 
 The static artifact is `storybook-static/`, separate from `apps/web/dist`. `pnpm test:storybook` requires that build and Chromium; it starts a temporary local server on port 6006 and runs 56 example checks (desktop/320px × light/dark), four accessibility-runner coordination checks and five Docs checks. CI runs both build and tests. The Accessibility panel supports interactive inspection; CI explicitly runs axe against the built examples. Screenshots are inspection artifacts, not visual-regression baselines. No Storybook hosting/publishing is configured.
 
-### Private in-app reminders (implementation in progress)
+### Private in-app reminders
 
-Reminders are private to each person within the selected workspace and disabled by default. Opting out cancels outstanding reminders; leaving a group also cancels that person's group reminders. Previously delivered inbox entries stay private. Reminders use the original source zone/offset and do not move when the workspace zone changes.
+Reminders are private to each person within the selected workspace and disabled by default. Opting out cancels outstanding reminders; leaving a group also cancels that person's group reminders. Previously delivered inbox entries stay private. Reminders use the original named or fixed-offset source zone and do not move when the workspace zone changes. Unsaved drafts also keep their displayed zone until an explicit conflict reload.
 
 For an existing local Docker volume, add the new restricted worker role without recreating the volume:
 
@@ -104,7 +105,7 @@ For an existing local Docker volume, add the new restricted worker role without 
 NODE_ENV=development pnpm db:local-roles
 ```
 
-This requires the local migration-owner URL, refuses non-loopback hosts/production mode, and validates existing roles without changing passwords or privileges. New Docker volumes initialize both restricted roles from `packages/database/local-init.sql`. Migration0015 must pass review before persistent application.
+Run role setup before migrations, including on an existing Docker volume. It requires the local migration-owner URL and refuses production mode, non-loopback hosts and connection-string query/fragment overrides. It validates existing role flags, memberships, object ownership and effective application privileges without changing passwords or grants. An unexpectedly privileged worker is rejected. New Docker volumes initialize both restricted roles from `packages/database/local-init.sql`. Reviewed migration0015 is applied locally; run all committed migrations after role setup on another checkout.
 
 After the reviewed migration is applied, set `WORKER_DATABASE_URL` from `.env.example` and run one batch or keep a separate terminal open:
 

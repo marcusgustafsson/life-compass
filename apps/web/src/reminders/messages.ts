@@ -32,6 +32,8 @@ export const nm = {
   close: 'Stäng formuläret',
   reload: 'Läs in senaste versionen',
   saved: 'Påminnelsen är sparad.',
+  noLongerEditable:
+    'Påminnelsen kan inte längre redigeras. Se dess aktuella status i listan eller skapa en ny.',
   saving: 'Sparar…',
   failed: 'Det gick inte att spara. Försök igen.',
   conflict:

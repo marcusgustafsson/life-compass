@@ -1,7 +1,8 @@
-import pg from 'pg';
+import type pg from 'pg';
 import { existsSync } from 'node:fs';
 import {
   workerOptions,
+  createReminderWorkerPool,
   assertWorkerRole,
   runReminderLoop,
 } from './reminder-worker';
@@ -16,15 +17,16 @@ try {
     process.env,
     process.argv.slice(2),
   );
-  pool = new pg.Pool(config);
+  const report = (counts: { errors: number }) => {
+    console.info(JSON.stringify(counts));
+    if (counts.errors && !watch) process.exitCode = 1;
+  };
+  pool = createReminderWorkerPool(config, report);
   await runReminderLoop(pool, {
     watch,
     verify: () => assertWorkerRole(pool!),
     signal: stop.signal,
-    report: (counts) => {
-      console.info(JSON.stringify(counts));
-      if (counts.errors && !watch) process.exitCode = 1;
-    },
+    report,
   });
 } catch {
   console.error('Reminder worker failed');

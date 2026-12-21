@@ -1,6 +1,10 @@
-import type pg from 'pg';
+import pg from 'pg';
 import { setTimeout as delay } from 'node:timers/promises';
-import { validateLocalRole } from './local-roles';
+import {
+  validateLocalRole,
+  localDatabaseUrl,
+  assertWorkerPrivileges,
+} from './local-roles';
 type Counts = {
   candidates: number;
   delivered: number;
@@ -18,11 +22,9 @@ export function workerOptions(
     throw new Error('LOCAL_MODE_REQUIRED');
   if (args.length > 1 || (args.length === 1 && args[0] !== '--watch'))
     throw new Error('INVALID_ARGUMENTS');
-  const url = new URL(env.WORKER_DATABASE_URL ?? '');
-  if (!['postgres:', 'postgresql:'].includes(url.protocol))
-    throw new Error('DATABASE_URL_REQUIRED');
+  const connectionString = localDatabaseUrl(env.WORKER_DATABASE_URL ?? '');
   return {
-    connectionString: url.toString(),
+    connectionString,
     watch: args.length === 1,
     connectionTimeoutMillis: 3000,
     statement_timeout: 5000,
@@ -37,6 +39,7 @@ export async function assertWorkerRole(pool: pg.Pool) {
     )
   ).rows[0];
   validateLocalRole(current, 'kompass_worker');
+  await assertWorkerPrivileges(pool);
 }
 export async function runReminderBatch(
   pool: pg.Pool,
@@ -125,4 +128,13 @@ export async function runReminderLoop(
       if (!options.signal.aborted) throw new Error('WORKER_WAIT_FAILED');
     }
   }
+}
+
+export function createReminderWorkerPool(
+  config: pg.PoolConfig,
+  report: (counts: { errors: number }) => void,
+) {
+  const pool = new pg.Pool(config);
+  pool.on('error', () => report({ errors: 1 }));
+  return pool;
 }

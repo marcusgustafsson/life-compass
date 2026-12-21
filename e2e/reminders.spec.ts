@@ -1,3 +1,5 @@
+import { reminderTransitionDates } from './reminder-dates';
+import { resolveReminderTime } from '../packages/database/src/reminder-time';
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { test, expect } from './fixtures';
@@ -456,31 +458,35 @@ test('requires explicit repeated-hour choices, rejects clock gaps and retains dr
 }) => {
   const user = await login(page, system.url, 'reminder-dst@example.test'),
     w = user.personalWorkspaceId;
+  const { gap, fold } = reminderTransitionDates(new Date());
   await command(
     page,
     system.url,
     '/api/workspaces/' + w + '/planning-settings',
-    { timeZone: 'Europe/Stockholm' },
+    { timeZone: gap.timeZone },
   );
-  const transition = (month: number) => {
-    let year = new Date().getUTCFullYear();
-    const lastSunday = (y: number) => {
-      const end = new Date(Date.UTC(y, month + 1, 0));
-      end.setUTCDate(end.getUTCDate() - end.getUTCDay());
-      return end;
-    };
-    if (lastSunday(year).getTime() <= Date.now()) year++;
-    return lastSunday(year).toISOString().slice(0, 10) + 'T02:30';
-  };
   await open(page, system.url, w);
   await enable(page);
   await draft(page, 'Tidsomställning');
-  await page.getByLabel('Datum och tid', { exact: true }).fill(transition(2));
+  await page.getByLabel('Datum och tid', { exact: true }).fill(gap.localStart);
   await page
     .getByRole('button', { name: 'Spara påminnelse', exact: true })
     .click();
   await expect(page.getByRole('alert')).toContainText('klockslaget finns inte');
-  await page.getByLabel('Datum och tid', { exact: true }).fill(transition(9));
+  await page
+    .getByRole('button', { name: 'Stäng formuläret', exact: true })
+    .click();
+  await command(
+    page,
+    system.url,
+    '/api/workspaces/' + w + '/planning-settings',
+    { timeZone: fold.timeZone },
+  );
+  await page
+    .getByRole('button', { name: 'Uppdatera påminnelser', exact: true })
+    .click();
+  await draft(page, 'Tidsomställning');
+  await page.getByLabel('Datum och tid', { exact: true }).fill(fold.localStart);
   await page
     .getByRole('button', { name: 'Spara påminnelse', exact: true })
     .click();
@@ -490,7 +496,7 @@ test('requires explicit repeated-hour choices, rejects clock gaps and retains dr
     .selectOption('earlier');
   await save(page);
   await draft(page, 'Andra klockslaget');
-  await page.getByLabel('Datum och tid', { exact: true }).fill(transition(9));
+  await page.getByLabel('Datum och tid', { exact: true }).fill(fold.localStart);
   await page
     .getByLabel('Om klockslaget inträffar två gånger', { exact: true })
     .selectOption('later');
@@ -500,13 +506,21 @@ test('requires explicit repeated-hour choices, rejects clock gaps and retains dr
       name: 'Tidsomställning',
       exact: true,
     }),
-  ).toContainText('UTC+02:00');
+  ).toContainText(
+    'UTC' +
+      resolveReminderTime({ ...fold, disambiguation: 'earlier' }, new Date())
+        .sourceOffset,
+  );
   await expect(
     pending(page).getByRole('article', {
       name: 'Andra klockslaget',
       exact: true,
     }),
-  ).toContainText('UTC+01:00');
+  ).toContainText(
+    'UTC' +
+      resolveReminderTime({ ...fold, disambiguation: 'later' }, new Date())
+        .sourceOffset,
+  );
   const rows = (await (await page.request.get(system.url + root(w))).json())
     .reminders;
   expect(Date.parse(rows[1].dueAt) - Date.parse(rows[0].dueAt)).toBe(3600000);

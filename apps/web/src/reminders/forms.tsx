@@ -70,8 +70,9 @@ export function ReminderForm({
     [week, setWeek] = useState(initial?.weekStart ?? ''),
     [pending, setPending] = useState(false),
     [error, setError] = useState<unknown>();
-  const sourceZone = initial?.timeZone ?? timeZone,
-    form = useRef<HTMLFormElement>(null),
+  const [sourceZone] = useState(initial?.timeZone ?? timeZone);
+  const [sourceNow] = useState(localNow);
+  const form = useRef<HTMLFormElement>(null),
     life = useRef(new AbortController());
   useEffect(() => {
     life.current = new AbortController();
@@ -128,11 +129,15 @@ export function ReminderForm({
             type="datetime-local"
             required
             value={localStart}
-            min={initial ? undefined : localNow}
+            min={
+              initial
+                ? undefined
+                : addDays(sourceNow.slice(0, 10), -1) + 'T00:00'
+            }
             max={
               initial
                 ? '2200-12-31T23:59'
-                : addDays(localNow.slice(0, 10), 366) + 'T23:59'
+                : addDays(sourceNow.slice(0, 10), 366) + 'T23:59'
             }
             hint={nm.zone(sourceZone)}
             onChange={(e) => setLocalStart(e.target.value)}
