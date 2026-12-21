@@ -97,6 +97,10 @@ export const eventSchema = z.discriminatedUnion('kind', [
   allDayInput.safeExtend(metadata),
   timedResolved.safeExtend(metadata),
 ]);
+export const calendarContext = z.object({
+  timeZone: z.string(),
+  asOf: calendarDate,
+});
 export const calendarView = z.object({
   events: z.array(eventSchema),
   tasks: z.array(taskSchema),

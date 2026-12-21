@@ -11,11 +11,22 @@ export async function readMilestones(
   c: pg.PoolClient,
   w: string,
   planId?: string,
+  range?: { from: string; to: string },
 ) {
+  const values: string[] = [w];
+  let filter = '';
+  if (planId) {
+    values.push(planId);
+    filter += ' AND plan_id=$' + values.length;
+  }
+  if (range) {
+    values.push(range.from, range.to);
+    filter += ` AND NOT archived AND target_date >= $${values.length - 1}::date AND target_date < $${values.length}::date`;
+  }
   return (
     await c.query(
-      `SELECT ${columns} FROM kompass.milestones WHERE workspace_id=$1 ${planId ? 'AND plan_id=$2' : ''} ORDER BY target_date,id`,
-      planId ? [w, planId] : [w],
+      `SELECT ${columns} FROM kompass.milestones WHERE workspace_id=$1 ${filter} ORDER BY target_date,id ${range ? 'LIMIT 1001' : ''}`,
+      values,
     )
   ).rows.map((m) => ({
     ...m,

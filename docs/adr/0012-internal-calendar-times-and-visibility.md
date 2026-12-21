@@ -4,7 +4,7 @@ Status: proposed during the internal calendar slice of epic 6.2; independent rev
 
 ## Decision
 
-Add a workspace-owned internal calendar before introducing recurring series. Events, date-only planned tasks and milestones share day/week/month views. Participant names describe collaboration; they neither grant access to personal content nor restrict visibility within a group. Current workspace authorization, composite references, optimistic versions and the existing workspace lock apply to every operation and coherent projection.
+Add a workspace-owned internal calendar before introducing recurring series. Events, date-only planned tasks and milestones share day/week/month views. Participant names describe collaboration; they neither grant access to personal content nor restrict visibility within a group. Current workspace authorization, composite references, optimistic versions and the existing workspace lock apply to every operation and coherent projection. Participant INSERT policy also requires a current member or personal owner; unchanged recorded rows remain readable after departure. Edits insert only new links and delete explicitly removed ones, preserving old names without re-admitting departed members.
 
 All-day events retain civil dates with an exclusive end; the form presents an inclusive last day. Timed events retain entered local time, named time zone, an elapsed-minute duration, explicit overlap choice and authoritative resolved UTC instants. A metadata-only edit reuses stored instants. Editing temporal fields explicitly resolves them again. A future timezone-data change must not silently move an already stored appointment.
 

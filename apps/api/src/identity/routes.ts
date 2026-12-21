@@ -1,3 +1,4 @@
+import { registerCalendarRoutes } from '../calendar-routes';
 import { registerEverydayRoutes } from '../everyday-routes';
 import { registerAnnualRoutes } from '../annual-routes';
 import { registerPlanningRoutes } from '../planning-routes';
@@ -103,6 +104,9 @@ export async function accountRoutes(
       CONFLICT: 409,
       PREVIEW_CHANGED: 409,
       INVALID_INPUT: 400,
+      INVALID_LOCAL_TIME: 400,
+      AMBIGUOUS_LOCAL_TIME: 400,
+      RANGE_TOO_LARGE: 400,
     };
     const status =
       codes[e.message] ??
@@ -238,6 +242,7 @@ export async function accountRoutes(
   registerPlanningRoutes(app, pool, actor);
   registerAnnualRoutes(app, pool, actor);
   registerEverydayRoutes(app, pool, actor);
+  registerCalendarRoutes(app, pool, actor);
   app.get(
     '/api/groups',
     { schema: { response: { 200: json(z.array(groupSchema)) } } },

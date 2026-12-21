@@ -36,12 +36,12 @@ Interfaces: eventInput common {title<=80,description<=4000,location<=200,categor
 ### Task 2: Authorized calendar persistence and API
 
 Files: migration0012_internal_calendar.sql and journal; new database/calendar.ts exports; API/calendar-routes.ts and calendar.integration.test.ts; identity route registration. Extend readTasks/readMilestones with optional date-range filtering only if used and tested.
-Interfaces: createCalendarStore(pool).view(actor,w,{from,to}), .save(actor,w,eventInput,id?,expectedVersion?,archived?). Routes GET workspace/calendar/view?from&to; POST workspace/calendar/events and /:eventId/edit. Event editing responds with current full DTO. Error codes INVALID_LOCAL_TIME/AMBIGUOUS_LOCAL_TIME/RANGE_TOO_LARGE map to400; auth404/stale409 existing conventions. View includes projected nonarchived dated tasks (plannedDate) and milestones (targetDate), even paused/completed with explicit status. The same bounded events response includes archived rows; the normal calendar hides them, while an explicit “Inställda händelser under vald period” management section enables restoration. Archived rows count toward the 1000 limit. Participants are name snapshots; unchanged departed participants retained, new ones require current workspace membership.
+Interfaces: createCalendarStore(pool).view(actor,w,{from,to}), .save(actor,w,eventInput,id?,expectedVersion?,archived?). Routes GET workspace/calendar/context returns {timeZone,asOf} for server-date navigation; GET workspace/calendar/events/:eventId reloads an authorized event even after a concurrent date move; GET workspace/calendar/view?from&to; POST workspace/calendar/events and /:eventId/edit. Event editing responds with current full DTO. Error codes INVALID_LOCAL_TIME/AMBIGUOUS_LOCAL_TIME/RANGE_TOO_LARGE map to400; auth404/stale409 existing conventions. View includes projected nonarchived dated tasks (plannedDate) and milestones (targetDate), even paused/completed with explicit status. The same bounded events response includes archived rows; the normal calendar hides them, while an explicit “Inställda händelser under vald period” management section enables restoration. Archived rows count toward the 1000 limit. Participants are name snapshots; unchanged departed participants retained, new ones require current workspace membership.
 
-- [ ] RED real-PG/API tests for personal/group CRUD and concurrent versions, participant assignment/removal, foreign scope/raw RLS/FKs, temporal validation no partial writes, interval overlap, archive/restore and query cap.
-- [ ] RED upgrade fixture preserves phase6.1 tasks/goals/templates and their histories through migration0012.
-- [ ] GREEN constrained tables, explicit DTOs, locked mutations/coherent view and routes. Never alter already applied migrations.
-- [ ] Verify complete PG suite, units/typecheck/lint/build; commit.
+- [x] RED real-PG/API tests for personal/group CRUD and concurrent versions, participant assignment/removal, foreign scope/raw RLS/FKs, temporal validation no partial writes, interval overlap, archive/restore and query cap.
+- [x] RED upgrade fixture preserves phase6.1 tasks/goals/templates and their histories through migration0012.
+- [x] GREEN constrained tables, explicit DTOs, locked mutations/coherent view and routes. Never alter already applied migrations.
+- [x] Verify complete PG suite, units/typecheck/lint/build; commit.
 
 ### Task 3: Complete calendar user journey
 

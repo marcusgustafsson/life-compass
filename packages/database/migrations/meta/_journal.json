@@ -85,6 +85,13 @@
       "when": 1797760009002,
       "tag": "0011_checklist_templates",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797760009003,
+      "tag": "0012_internal_calendar",
+      "breakpoints": true
     }
   ]
 }

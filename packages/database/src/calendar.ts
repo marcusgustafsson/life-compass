@@ -1,0 +1,155 @@
+import type pg from 'pg';
+import {
+  eventSchema,
+  type EventInput,
+  type CalendarEvent,
+  type CalendarQuery,
+} from '@kompass/contracts/calendar';
+import { withActor } from './groups';
+import { workspaceAssignees } from './planning';
+import { expectVersion } from './annual';
+import { readTasks } from './everyday';
+import { readMilestones } from './milestones';
+import { localDate } from './annual-metrics';
+import { calendarBounds, resolveEventTime } from './calendar-time';
+const columns = `e.id,e.workspace_id AS "workspaceId",e.title,e.description,e.location,e.category,e.kind,e.start_date::text AS "startDate",e.end_date::text AS "endDate",to_char(e.local_start,'YYYY-MM-DD"T"HH24:MI') AS "localStart",e.time_zone AS "timeZone",e.duration_minutes AS "durationMinutes",e.disambiguation,e.start_at AS "startAt",e.end_at AS "endAt",e.archived,e.version,
+ coalesce((SELECT jsonb_agg(jsonb_build_object('id',p.user_id,'name',p.recorded_name) ORDER BY p.user_id) FROM kompass.calendar_event_participants p WHERE p.workspace_id=e.workspace_id AND p.event_id=e.id),'[]'::jsonb) AS participants`;
+async function readEvents(
+  c: pg.PoolClient,
+  w: string,
+  selection: { id: string } | { range: CalendarQuery; timeZone: string },
+): Promise<CalendarEvent[]> {
+  const values: string[] = [w];
+  let filter: string;
+  if ('id' in selection) {
+    values.push(selection.id);
+    filter = 'AND e.id=$2';
+  } else {
+    const { range, timeZone } = selection,
+      bounds = calendarBounds(range.from, range.to, timeZone);
+    values.push(range.from, range.to, bounds.startAt, bounds.endAt);
+    filter = `AND ((e.kind='all_day' AND e.start_date<$3::date AND e.end_date>$2::date) OR
+      (e.kind='timed' AND $4::timestamptz<$5::timestamptz AND e.start_at<$5::timestamptz AND e.end_at>$4::timestamptz))`;
+  }
+  const result = await c.query(
+    `SELECT ${columns} FROM kompass.calendar_events e WHERE e.workspace_id=$1 ${filter} ORDER BY e.id LIMIT 1001`,
+    values,
+  );
+  return result.rows.map((row) =>
+    eventSchema.parse({
+      ...row,
+      startAt: row.startAt?.toISOString(),
+      endAt: row.endAt?.toISOString(),
+    }),
+  );
+}
+export function createCalendarStore(pool: pg.Pool, now = () => new Date()) {
+  return {
+    context(actor: string, w: string) {
+      return withActor(pool, actor, async (c) => {
+        const row = (
+          await c.query(
+            'SELECT time_zone FROM kompass.workspaces WHERE id=$1',
+            [w],
+          )
+        ).rows[0];
+        if (!row) throw new Error('NOT_FOUND');
+        return {
+          timeZone: row.time_zone,
+          asOf: localDate(now(), row.time_zone),
+        };
+      });
+    },
+    get(actor: string, w: string, id: string) {
+      return withActor(pool, actor, async (c) => {
+        const event = (await readEvents(c, w, { id }))[0];
+        if (!event) throw new Error('NOT_FOUND');
+        return event;
+      });
+    },
+    view(actor: string, w: string, range: CalendarQuery) {
+      return withActor(pool, actor, async (c) => {
+        await c.query('SELECT kompass.lock_content_workspace($1)', [w]);
+        const { time_zone: timeZone } = (
+          await c.query(
+            'SELECT time_zone FROM kompass.workspaces WHERE id=$1',
+            [w],
+          )
+        ).rows[0];
+        const events = await readEvents(c, w, { range, timeZone }),
+          tasks = await readTasks(c, w, range),
+          milestones = await readMilestones(c, w, undefined, range);
+        if (events.length + tasks.length + milestones.length > 1000)
+          throw new Error('RANGE_TOO_LARGE');
+        return {
+          events,
+          tasks,
+          milestones,
+          assignees: await workspaceAssignees(c, w),
+          timeZone,
+          asOf: localDate(now(), timeZone),
+          ...range,
+        };
+      });
+    },
+    save(
+      actor: string,
+      w: string,
+      input: EventInput,
+      id?: string,
+      expectedVersion?: number,
+      archived = false,
+    ) {
+      return withActor(pool, actor, async (c) => {
+        await c.query('SELECT kompass.lock_content_workspace($1)', [w]);
+        const old = id ? (await readEvents(c, w, { id }))[0] : undefined;
+        if (id) expectVersion(old ?? null, expectedVersion!);
+        const choices = await workspaceAssignees(c, w);
+        const participants = input.participantIds.map((id) => {
+          const recorded = old?.participants.find((p) => p.id === id);
+          const current = choices.find((p) => p.id === id);
+          if (!recorded && !current) throw new Error('INVALID_INPUT');
+          return recorded ?? current!;
+        });
+        const time = resolveEventTime(input, old);
+        const values = [
+          w,
+          input.title,
+          input.description,
+          input.location,
+          input.category,
+          time.kind,
+          time.kind === 'all_day' ? time.startDate : null,
+          time.kind === 'all_day' ? time.endDate : null,
+          time.kind === 'timed' ? time.localStart : null,
+          time.kind === 'timed' ? time.timeZone : null,
+          time.kind === 'timed' ? time.durationMinutes : null,
+          time.kind === 'timed' ? time.disambiguation : null,
+          time.kind === 'timed' ? time.startAt : null,
+          time.kind === 'timed' ? time.endAt : null,
+        ];
+        const saved = (
+          await c.query(
+            id
+              ? 'UPDATE kompass.calendar_events SET title=$2,description=$3,location=$4,category=$5,kind=$6,start_date=$7,end_date=$8,local_start=$9,time_zone=$10,duration_minutes=$11,disambiguation=$12,start_at=$13,end_at=$14,archived=$15,version=version+1 WHERE workspace_id=$1 AND id=$16 RETURNING id'
+              : 'INSERT INTO kompass.calendar_events(workspace_id,title,description,location,category,kind,start_date,end_date,local_start,time_zone,duration_minutes,disambiguation,start_at,end_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id',
+            id ? [...values, archived, id] : values,
+          )
+        ).rows[0];
+        await c.query(
+          'DELETE FROM kompass.calendar_event_participants WHERE workspace_id=$1 AND event_id=$2 AND NOT(user_id=ANY($3::uuid[]))',
+          [w, saved.id, input.participantIds],
+        );
+        for (const participant of participants) {
+          // Existing recorded links remain intact when a participant has left.
+          if (old?.participants.some((p) => p.id === participant.id)) continue;
+          await c.query(
+            'INSERT INTO kompass.calendar_event_participants(workspace_id,event_id,user_id,recorded_name) VALUES($1,$2,$3,$4)',
+            [w, saved.id, participant.id, participant.name],
+          );
+        }
+        return (await readEvents(c, w, { id: saved.id }))[0]!;
+      });
+    },
+  };
+}

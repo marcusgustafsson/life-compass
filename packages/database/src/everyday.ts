@@ -30,11 +30,15 @@ export async function readProjects(
     )
   ).rows;
 }
-export async function readTasks(c: pg.PoolClient, w: string): Promise<Task[]> {
+export async function readTasks(
+  c: pg.PoolClient,
+  w: string,
+  range?: { from: string; to: string },
+): Promise<Task[]> {
   return (
     await c.query(
-      `SELECT ${taskColumns} FROM kompass.tasks WHERE workspace_id=$1 ORDER BY due_date NULLS LAST,title,id`,
-      [w],
+      `SELECT ${taskColumns} FROM kompass.tasks WHERE workspace_id=$1 ${range ? 'AND NOT archived AND planned_date >= $2::date AND planned_date < $3::date' : ''} ORDER BY due_date NULLS LAST,title,id ${range ? 'LIMIT 1001' : ''}`,
+      range ? [w, range.from, range.to] : [w],
     )
   ).rows.map((t) => ({
     ...t,
