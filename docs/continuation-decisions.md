@@ -191,3 +191,19 @@ Preserved execution rulings for the authorized local roadmap continuation. Runti
 - Final: Ruling: live Cognito, hosted recovery/deployment/real-data readiness and manual assistive-technology certification remain separate release gates — this is a local preview with automated accessibility and keyboard checks — cost:not claiming hosted production readiness or a full manual audit.
 - Ruling: continue existing authorized draft-PR delivery rather than repeat a branch-choice menu — user already chose GitHub and continuous action — cost:branch remains unmerged and cloud deployment remains gated.
 - Task1: Ruling: use the just-completed per-layer logs for task-done instead of repeating unchanged-source suites — all575 tests and static/build/synth/proxy gates ran and passed in this session — cost:source changes after these results must trigger appropriate fresh checks.
+
+## 2026-12-21 — Native data visualizations
+
+Task 1: Ruling: extend the existing connected demo journey instead of duplicating its heavy setup in a second file; new data-visuals.spec.ts covers empty and denied states — same coverage with lower CI/API cost — cost if wrong: combined fixture could obscure an isolated component failure (covered by unit cases).
+
+Final: Ruling: regrade the reported heading-hierarchy Minor to Important — identical h3 levels made the newly standalone section and its currencies indistinguishable in heading navigation; fix together with the local error section and assert h2/h3 after retry — cost if wrong: a small semantic markup change, no data behavior.
+
+Final: Ruling: keep history limited to highest loaded revisions on the current page; scope is visible and source values remain available — cost: cross-page comparisons require pagination, not a complete trend.
+
+Final: Ruling: keep milestones bounded to the selected year and six open items — cost: cross-year planning requires changing year/opening the full plan.
+
+Final: Ruling: no forecasts, conversion or cross-workspace score — preserves domain meaning; cost: these remain unavailable.
+
+Final: Ruling: no new backend RLS audit or infrastructure/recovery deployment claim; existing boundaries are unchanged and frontend denial is tested — cost: hosted release gates remain open.
+
+The single final review found one misleading error state and one heading-hierarchy issue, regraded by keyboard/screen-reader user effect. Both are corrected in the same history-section change, with a failing-before-fix unit journey and a desktop/mobile retry journey. No second review was requested. No review finding remains deferred. Automated/visual checks do not claim a complete manual assistive-technology audit.

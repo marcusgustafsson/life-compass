@@ -1,6 +1,6 @@
 # Local demonstration data
 
-Status: implemented and verified locally. This is a fictional local account and group, created through the normal application API in development authentication mode. No new charts are part of this slice; the populated screens make the existing visualizations and their next improvements reviewable.
+Status: implemented and verified locally. This is a fictional local account and group, created through the normal application API in development authentication mode. The subsequent visual slice adds individual progress rings and a milestone timeline on a selected workspace overview, a radial Life Wheel companion, and financial history charts per currency.
 
 Acceptance: populate all implemented product areas with connected examples; use current Stockholm dates; preserve personal/group boundaries; support repeated setup without duplicates or overwriting a completed demo; provide a convenient explicit demo sign-in; keep the script local-only and out of production authentication. No real data, messages, external integrations or database-owner bypass.
 
@@ -47,4 +47,4 @@ The data lives in the existing local database and survives an application restar
 
 The browser journey checks connected data, exact financial totals, private/group access, selected sharing and preservation of edits on a second setup. It signs in through the explicit demo action and checks populated overview, Life Wheel, annual plan and finance screens at 1280px and 320px with axe. The actual persistent local demo was also visited across thirteen routes. See the implementation log for executed checks.
 
-Next, refine the dashboard around current priorities and useful visual summaries: goal-specific progress, Life Wheel comparisons, annual milestones and financial history per currency. Keep underlying values and accessible text/table alternatives available. Then finish monthly savings/upcoming-expense persistence and UI. Real signup and an AWS test deployment follow the concrete hosting, cost and operational approval gates; development demo authentication must never be enabled there.
+Explore **Mål i fokus** and **Milstolpar i blickfånget** on a selected workspace overview. Select another annual plan to change the milestone timeline. In the Life Wheel, choose an older assessment under **Jämför med**. Finance shows saved net per currency, with exact values in a disclosure; charts cover only the currently loaded history page. The source values and existing controls remain available. Next, finish monthly savings/upcoming-expense persistence and UI. Real signup and an AWS test deployment follow the concrete hosting, cost and operational approval gates; development demo authentication must never be enabled there.

@@ -1,3 +1,4 @@
+import { historyMessages } from './history-messages';
 import { FinancialHistory } from './history-chart';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
@@ -375,11 +376,25 @@ function FinanceWorkspace({ id, session }: { id: string; session: Session }) {
           />
         )}
         <Totals values={data.totals} labelled />
-        <Revalidation pending={history.isFetching} error={history.error}>
-          {history.data && !history.error && (
-            <FinancialHistory rows={history.data.items} />
-          )}
-        </Revalidation>
+        <section aria-label={historyMessages.title} className={styles.card}>
+          <h2>{historyMessages.title}</h2>
+          <Revalidation
+            pending={history.isFetching}
+            error={history.error}
+            fallback={
+              history.error ? (
+                <ReadError
+                  error={history.error}
+                  retry={() => void history.refetch()}
+                />
+              ) : undefined
+            }
+          >
+            {history.data && !history.error && (
+              <FinancialHistory rows={history.data.items} />
+            )}
+          </Revalidation>
+        </section>
         <section aria-label={fm.accounts} className={styles.card}>
           <h2>{fm.accounts}</h2>
           {data.accounts.length === 0 && <p>{fm.empty}</p>}

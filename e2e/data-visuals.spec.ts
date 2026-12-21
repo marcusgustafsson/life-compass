@@ -84,3 +84,81 @@ test('visual overview handles an empty workspace, then hides cached goals during
     page.getByText('Privat mål i diagram', { exact: true }),
   ).toHaveCount(0);
 });
+
+test('financial history reports a recoverable error next to the chart and exposes correctly nested values after retry', async ({
+  page,
+  system,
+}) => {
+  await post(page, system.url, '/api/development/accounts', {
+    email: 'visual-history@example.test',
+    displayName: 'Visual Demo',
+  });
+  await post(page, system.url, '/api/onboarding', {});
+  const user = (
+    await (await page.request.get(system.url + '/api/session')).json()
+  ).user;
+  const root = '/api/workspaces/' + user.personalWorkspaceId + '/finance';
+  let failed = true;
+  await page.route('**' + root + '/snapshots', (route) =>
+    route.fulfill({
+      status: failed ? 500 : 200,
+      contentType: 'application/json',
+      body: JSON.stringify(
+        failed
+          ? { code: 'UNAVAILABLE' }
+          : {
+              items: [
+                {
+                  id: '33333333-3333-4333-8333-333333333333',
+                  workspaceId: user.personalWorkspaceId,
+                  asOf: '2026-01-01',
+                  recordedAt: '2026-01-01T10:00:00Z',
+                  revision: 1,
+                  authorName: 'Demo',
+                  totals: [
+                    {
+                      currency: 'SEK',
+                      assets: '12.34',
+                      liabilities: '0.00',
+                      net: '12.34',
+                    },
+                  ],
+                },
+              ],
+              nextCursor: null,
+            },
+      ),
+    }),
+  );
+  await page.goto(
+    system.url + '/workspaces/' + user.personalWorkspaceId + '/finance',
+  );
+  const chart = page.getByRole('region', {
+    name: 'Ekonomin över tid',
+    exact: true,
+  });
+  await expect(chart.getByRole('alert')).toBeVisible();
+  await expect(chart.getByRole('status')).toHaveCount(0);
+  failed = false;
+  await chart.getByRole('button', { name: 'Försök igen', exact: true }).click();
+  await expect(
+    chart.getByRole('heading', { name: 'Ekonomin över tid', level: 2 }),
+  ).toBeVisible();
+  await expect(
+    chart.getByRole('heading', { name: 'SEK', level: 3 }),
+  ).toBeVisible();
+  await expect(
+    chart.getByRole('img', { name: 'Sparat netto i SEK' }),
+  ).toBeVisible();
+  await chart.getByText('Visa diagrammets värden', { exact: true }).click();
+  await expect(chart.getByRole('listitem')).toContainText('12,34 SEK');
+  await page.emulateMedia({ forcedColors: 'active' });
+  await expect(
+    chart.getByRole('img', { name: 'Sparat netto i SEK' }),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+});

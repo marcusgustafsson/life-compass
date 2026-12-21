@@ -252,3 +252,16 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+@media (max-width: 480px) {
+  .pair {
+    gap: var(--space-3);
+  }
+  .pair .ring {
+    width: 64px;
+    height: 64px;
+  }
+  .pair .ring > span {
+    font-size: 0.75rem;
+  }
+}

@@ -97,16 +97,15 @@ function Plot({
 }
 export function FinancialHistory({ rows }: { rows: HistoryRow[] }) {
   const series = historySeries(rows);
-  if (!series.length) return null;
+  if (!series.length) return <p>{m.empty}</p>;
   return (
-    <section aria-label={m.title}>
-      <h3>{m.title}</h3>
+    <>
       <p>{m.scope}</p>
       <div className={css.grid}>
         {series.map((s) => (
           <Plot key={s.currency} {...s} />
         ))}
       </div>
-    </section>
+    </>
   );
 }

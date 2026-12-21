@@ -1,6 +1,6 @@
 # ADR 0019: Native visual summaries
 
-Status: implemented; local verification in progress, 2026-12-21.
+Status: implemented and verified locally, 2026-12-21. Exact-commit remote CI remains the delivery gate.
 
 The user accepted the warm glass interface and populated demo, then authorized the next step: useful graphics over actual planning data. Use small native SVG/CSS views instead of a new chart dependency or aggregate backend endpoint. Existing schema-validated reads, actor/workspace query keys, cancellation and revalidation remain authoritative. No migrations or data writes are introduced.
 
