@@ -14,7 +14,7 @@
 
 - Planned only. Start after financial balances pass their complete delivery gate. Preserve applied 0000–0016; add reviewed 0017.
 - SEK/EUR/USD, amounts 0..9999999999999.99, two-decimal string transport and BigInt arithmetic. No inferred FX or budget.
-  - At most 100 unarchived records per kind, including paused/completed; archive pages 50. Currency/creation identity immutable; stable initial-payload replay and optimistic versions.
+- At most 100 unarchived records per kind, including paused/completed; archive pages 50. Currency/creation identity immutable; stable initial-payload replay and optimistic versions.
 - Months 1900-01..2200-12; expense dates 1900-01-01..2200-12-31. Inclusive plan ranges; past expenses remain valid and overdue status uses server today.
 - Authorization/group→workspace lock before read/write/replay; personal/group isolation, ForceRLS, narrow grants and direct-write guards.
 - Native Swedish UI, full sign-in return, scoped drafts/caches, no balance/goal writes, no external channels or cloud provisioning.
@@ -33,8 +33,8 @@
 
 **Interfaces:** savingsInput={id,title,note,currency,amount,startMonth,endMonth:null|string}; expenseInput={id,title,note,currency,amount,date}. Updates add paused/archived or completed/archived and expectedVersion. DTOs add workspaceId,version,createdAt and status flags. planningContext={today,timeZone,month}; planningView={context,savings≤100,expenses≤100,totals:[{currency,monthlySavings,plannedExpenses,overdueExpenses}]}. projectFinancePlanning(today,month,savings,expenses) returns exact totals with explicit overdue inclusion independent of selected month.
 
-- [ ] Write literal tests:0.10+0.20=0.30; zero/max100 totals; separateSEK/USD; December/January and leap-day boundaries; start/end inclusive; paused/archived savings excluded; completed/archived expenses excluded; an overdue November expense remains overdue when viewing next January but is not January planned spending. Reject signs/exponents/excess precision/unsupported currencies and invalid/reversed ranges. Run focused Vitest; Expected: missing modules RED.
-- [ ] Implement contracts and pure projection using existing exact-money helpers. Run focused and full unit and static checks; Expected: all pass. Commit.
+- [x] Write literal tests:0.10+0.20=0.30; zero/max100 totals; separateSEK/USD; December/January and leap-day boundaries; start/end inclusive; paused/archived savings excluded; completed/archived expenses excluded; an overdue November expense remains overdue when viewing next January but is not January planned spending. Reject signs/exponents/excess precision/unsupported currencies and invalid/reversed ranges. Run focused Vitest; Expected: missing modules RED.
+- [x] Implement contracts and pure projection using existing exact-money helpers. Run focused and full unit and static checks; Expected: all pass. Commit.
 
 ### Task 2: Authorized persistence and APIs
 
