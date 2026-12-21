@@ -1,3 +1,4 @@
+import { weekDate } from './weekly';
 import { calendarLocation } from './calendar';
 import { z } from 'zod';
 export const displayName = z.string().trim().min(1).max(80);
@@ -9,9 +10,11 @@ export const returnPath = z
   .string()
   .max(200)
   .regex(
-    /^\/(?:(?:groups|overview)(?:\/[0-9a-f-]{36})?|join\/[A-Za-z0-9_-]{43}|workspaces\/[0-9a-f-]{36}\/(?:compass|wheel|shared|goals|recurrence(?:\?series=[0-9a-f-]{36})?|calendar(?:\?(?:date=\d{4}-\d{2}-\d{2}&view=(?:day|week|month)|view=(?:day|week|month)&date=\d{4}-\d{2}-\d{2}))?|projects(?:\/[0-9a-f-]{36})?|tasks(?:\?(?:project=[0-9a-f-]{36}(?:&goal=[0-9a-f-]{36})?|goal=[0-9a-f-]{36}(?:&project=[0-9a-f-]{36})?))?|year\/(?:19[0-9]{2}|20[0-9]{2}|21[0-9]{2}|2200)))$/,
+    /^\/(?:(?:groups|overview)(?:\/[0-9a-f-]{36})?|join\/[A-Za-z0-9_-]{43}|workspaces\/[0-9a-f-]{36}\/(?:compass|wheel|shared|goals|week(?:\/\d{4}-\d{2}-\d{2})?|recurrence(?:\?series=[0-9a-f-]{36})?|calendar(?:\?(?:date=\d{4}-\d{2}-\d{2}&view=(?:day|week|month)|view=(?:day|week|month)&date=\d{4}-\d{2}-\d{2}))?|projects(?:\/[0-9a-f-]{36})?|tasks(?:\?(?:project=[0-9a-f-]{36}(?:&goal=[0-9a-f-]{36})?|goal=[0-9a-f-]{36}(?:&project=[0-9a-f-]{36})?))?|year\/(?:19[0-9]{2}|20[0-9]{2}|21[0-9]{2}|2200)))$/,
   )
   .refine((path) => {
+    const weekly = path.match(/\/week\/(.+)$/);
+    if (weekly) return weekDate.safeParse(weekly[1]).success;
     if (!path.includes('?')) return true;
     const parameters = new URLSearchParams(path.split('?')[1]);
     if (path.split('?')[0]!.endsWith('/calendar'))

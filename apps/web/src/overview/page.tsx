@@ -1,3 +1,4 @@
+import { wm } from '../weekly/messages';
 import { rm } from '../recurrence/messages';
 import { cm } from '../calendar/messages';
 import { EverydaySummary } from '../everyday/summary';
@@ -78,6 +79,7 @@ function Card({
           {em.projects}
         </Link>
         <Link to={'/workspaces/' + workspace.id + '/calendar'}>{cm.title}</Link>
+        <Link to={'/workspaces/' + workspace.id + '/week'}>{wm.title}</Link>
         <Link to={'/workspaces/' + workspace.id + '/recurrence'}>
           {rm.title}
         </Link>

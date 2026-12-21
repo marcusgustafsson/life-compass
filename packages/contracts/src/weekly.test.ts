@@ -99,3 +99,18 @@ it('reads a persisted week with explicitly resolved link labels', () => {
   };
   expect(weeklyPlanSchema.parse(saved)).toEqual(saved);
 });
+
+it('allows only valid weekly return paths after sign-in', async () => {
+  const { returnPath } = await import('./accounts');
+  const root = '/workspaces/00000000-0000-4000-8000-000000000001/week';
+  expect(returnPath.safeParse(root).success).toBe(true);
+  expect(returnPath.safeParse(root + '/2026-12-28').success).toBe(true);
+  for (const suffix of [
+    '/2027-01-01',
+    '/2200-12-29',
+    '/2027-02-30',
+    '?redirect=https://example.test',
+    '/2026-12-28/extra',
+  ])
+    expect(returnPath.safeParse(root + suffix).success).toBe(false);
+});
