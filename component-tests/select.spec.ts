@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import AxeBuilder from '@axe-core/playwright';
 for (const variant of ['default', 'disabled'])
   test(`Select ${variant} has an accessible native keyboard interaction`, async ({

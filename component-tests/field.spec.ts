@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import AxeBuilder from '@axe-core/playwright';
 for (const example of ['default', 'error'])
   test(`Field ${example} has an accessible label, description and visible keyboard focus`, async ({

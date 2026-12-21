@@ -24,6 +24,7 @@ export default defineConfig({
           '**/field.spec.ts',
           '**/select.spec.ts',
           '**/textarea.spec.ts',
+          '**/runner.spec.ts',
         ],
         use: {
           viewport,

@@ -207,7 +207,7 @@ Status: completed and independently reviewed/verified locally with 260 passing t
 
 ### Epic 6.2: Recurrence and calendar
 
-Status: completed and independently reviewed/verified locally with **360 passing tests**. Internal calendar views, finite recurring task/event series, explicit previews and future-only changes/stops are available. Reviewed migration0013 is applied locally and authenticated series creation/stop works through the frontend proxy. GitHub delivery checks follow on the existing draft PR. See the [calendar plan](superpowers/plans/2026-12-21-internal-calendar.md) and [recurrence plan](superpowers/plans/2026-12-21-recurrence.md).
+Status: completed and independently reviewed/verified locally with **364 passing tests**. Internal calendar views, finite recurring task/event series, explicit previews and future-only changes/stops are available. Reviewed migration0013 is applied locally and authenticated series creation/stop works through the frontend proxy. GitHub delivery checks follow on the existing draft PR. See the [calendar plan](superpowers/plans/2026-12-21-internal-calendar.md) and [recurrence plan](superpowers/plans/2026-12-21-recurrence.md).
 
 - [x] Define acceptance and write/run failing behavior tests.
 - [x] Implement: Recurring tasks/events, participants, time zones, daily/weekly/monthly views, scheduled tasks and milestones.
