@@ -12,7 +12,8 @@
     "./everyday": "./src/everyday.ts",
     "./calendar": "./src/calendar.ts",
     "./recurrence": "./src/recurrence.ts",
-    "./weekly": "./src/weekly.ts"
+    "./weekly": "./src/weekly.ts",
+    "./reminders": "./src/reminders.ts"
   },
   "scripts": {
     "test": "vitest run --root ../.. packages/contracts/src"

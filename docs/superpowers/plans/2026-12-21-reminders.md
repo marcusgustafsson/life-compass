@@ -1,6 +1,6 @@
 # In-app Reminders Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Continuous inline execution is already authorized; one final fresh-context read-only reviewer, no implementation delegation.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking. Continuous inline execution is already authorized; one final fresh-context read-only reviewer, no implementation delegation.
 
 **Goal:** Deliver private, explicitly enabled workspace reminders and a retryable local worker that produces one in-app delivery.
 
@@ -32,13 +32,13 @@ Self-review: ownership/auth, temporal bounds, retry identity, restricted-role se
 - A stored source zone is missing from browser timezone data, or its clock rolls back: due time remains understandable and history readable without local conversion.
 - A delayed mutation or direct history denial arrives while a different workspace/editor is active: no labels reappear and no newer draft is replaced.
 
-### Task1: Private preferences and scheduled reminder API
+### Task 1: Private preferences and scheduled reminder API
 
 **Files:** packages/contracts/src/reminders.ts, reminders.test.ts, package.json exports; packages/database/migrations/0015_reminders.sql; packages/database/src/reminders.ts, reminder-time.ts, reminder-time.test.ts, package exports; apps/api/src/reminder-routes.ts, identity/routes.ts, reminders.integration.test.ts; docs/adr/0015-private-in-app-reminders.md.
 
 **Interfaces:** Contracts reminderInput={id UUID,title,localStart,timeZone bounded string,disambiguation reject|earlier|later,weekStart nullable}; reminderUpdate adds expectedVersion and retains id; preferenceInput={enabled,expectedVersion}; mutationVersion={expectedVersion}. DTO reminder includes source timeZone,dueAt,sourceOffset,state,attempts,nextAttemptAt,version. Preference DTO={enabled,version}, absent version0. Context={timeZone,now}; active list at most100. createReminderStore(pool).context/read/preferences/create/update/cancel(actor,w,...). GET /reminders/context and /reminders; POST /reminders/preferences, /reminders, /reminders/:reminderId/edit|cancel. API errors use established CONFLICT/NOT_FOUND/INVALID_INPUT/RANGE_TOO_LARGE handling. Creation checks the displayed timeZone still equals the workspace zone; editing preserves and uses the stored original zone. No worker/retry function yet.
 
-- [ ] Write contract tests: empty/81-character title, invalid/partial Monday week, ambiguous choice shape, UUID normalization, response zone is a bounded string. Example assertions:
+- [x] Write contract tests: empty/81-character title, invalid/partial Monday week, ambiguous choice shape, UUID normalization, response zone is a bounded string. Example assertions:
 
 ```ts
 expect(reminderInput.safeParse({ ...valid, title: '' }).success).toBe(false);
@@ -55,12 +55,12 @@ expect(reminderInput.parse({ ...valid, id: valid.id.toUpperCase() }).id).toBe(
 
 Run `pnpm exec vitest run packages/contracts/src/reminders.test.ts`; Expected: missing module/export RED.
 
-- [ ] Implement contracts and run the same command; Expected: all cases pass. Before writing reminder-time.ts, add literal tests and run its missing-module RED: Stockholm2027-03-28T02:30 rejects a gap;2027-10-31T02:30 earlier/later differ by60minutes; exactly366days is accepted and366days+1minute rejected; unchanged metadata retains stored instant/offset. Then add resolveReminderTime(input: Pick<ReminderInput, 'localStart' | 'timeZone' | 'disambiguation'>, now: Date, previous?) using resolveEventTime and calendarDisplay. Run `pnpm exec vitest run packages/database/src/reminder-time.test.ts`; Expected: all pass. Return dueAt/sourceOffset; retain stored instant/offset on unchanged local time/zone/disambiguation. Response schemas must not execute Intl zone checks. Pin literal clock bounds/DST with the pure resolver; API tests use dates relative to server now.
-- [ ] Write real-PG/API tests before routes/tables: empty read has no writes/off default; create requires opt-in;100/101 bound; author versus same-group member; foreign workspace IDs; stable create retry after edits/changed payload; optimistic edit/cancel; disabling cancels backlog and stale edits cannot restore it; DST gap/earlier/later and366-day bounds; raw role owner/reference/state constraints;14→15 upgrade preserves old weekly reviews and recurrence. Run focused integration command; Expected: absent routes/tables RED.
-- [ ] Implement0015 table/RLS/grants and transaction-scoped store/routes with typed errors and workspace-first locks. Runtime may not mark delivery or write attempt counters. Guard transitions and immutable initial payload/identity. Cancellation retains rows but removes them from active list. Insert guards check enabled preference and100-active cap under the workspace lock; state/identity fields remain constrained for raw runtime writes. No inputs accept a recipient.
-- [ ] Run focused then full `pnpm test:integration`, `pnpm test`, types/lint/format/build with dedicated TEST_DATABASE_URL; Expected: all pass. Commit implementation/evidence; no persistent0015 application.
+- [x] Implement contracts and run the same command; Expected: all cases pass. Before writing reminder-time.ts, add literal tests and run its missing-module RED: Stockholm2027-03-28T02:30 rejects a gap;2027-10-31T02:30 earlier/later differ by60minutes; exactly366days is accepted and366days+1minute rejected; unchanged metadata retains stored instant/offset. Then add resolveReminderTime(input: Pick<ReminderInput, 'localStart' | 'timeZone' | 'disambiguation'>, now: Date, previous?) using resolveEventTime and calendarDisplay. Run `pnpm exec vitest run packages/database/src/reminder-time.test.ts`; Expected: all pass. Return dueAt/sourceOffset; retain stored instant/offset on unchanged local time/zone/disambiguation. Response schemas must not execute Intl zone checks. Pin literal clock bounds/DST with the pure resolver; API tests use dates relative to server now.
+- [x] Write real-PG/API tests before routes/tables: empty read has no writes/off default; create requires opt-in;100/101 bound; author versus same-group member; removal cancels only the departing member and rejoining remains disabled; held removal versus create; foreign workspace IDs; stable create retry after edits/changed payload; optimistic edit/cancel; disabling cancels backlog and stale edits cannot restore it; DST gap/earlier/later and366-day bounds; raw role owner/reference/state constraints;14→15 upgrade preserves old weekly reviews and recurrence. Run focused integration command; Expected: absent routes/tables RED.
+- [x] Implement0015 table/RLS/grants and transaction-scoped store/routes with typed errors and workspace-first locks. Runtime may not mark delivery or write attempt counters. Guard transitions and immutable initial payload/identity. Cancellation retains rows but removes them from active list. Insert guards check enabled preference and100-active cap under the workspace lock; state/identity fields remain constrained for raw runtime writes. An additive AFTER DELETE group_members trigger disables/cancels only OLD.user_id in the group workspace, with group→workspace lock order; rejoining never revives old consent or pending rows. No inputs accept a recipient.
+- [x] Run focused then full `pnpm test:integration`, `pnpm test`, types/lint/format/build with dedicated TEST_DATABASE_URL; Expected: all pass. Commit implementation/evidence; no persistent0015 application.
 
-### Task2: Atomic delivery and restricted local worker
+### Task 2: Atomic delivery and restricted local worker
 
 **Files:** extend0015; packages/database/local-init.sql; packages/database/src/local-roles-cli.ts, reminder-worker.ts, reminder-worker-cli.ts; package.json scripts/exports; apps/api/src/reminders.integration.test.ts; packages/database/src/reminder-worker.test.ts; .env.example; README.
 
@@ -71,7 +71,7 @@ Run `pnpm exec vitest run packages/contracts/src/reminders.test.ts`; Expected: m
 - [ ] Write CLI/unit tests before implementation for wrong role/mode/arguments, partial batch connection failure and graceful stop. Implement runner and local setup command; watch interval30seconds, no overlapping ticks, generic failure output; connection timeout3seconds, lock timeout2seconds, statement timeout5seconds and bounded shutdown. Role setup rejects production/non-loopback URLs and unexpected privileged existing roles without changing them. Expected: RED→GREEN without real external effects.
 - [ ] Run real-PG suite, unit/static/build and direct role tests; Expected: all pass including existing restricted migrator. Document existing-volume role setup explicitly; do not apply0015 persistently before final review. Commit.
 
-### Task3: Native reminders and inbox journey
+### Task 3: Native reminders and inbox journey
 
 **Files:** apps/web/src/reminders/{page,forms,messages,styles.module.css}; router, workspace/overview navigation; accounts returnPath; e2e/reminders.spec.ts and fixture-only worker/database hooks scoped to each temporary test DB.
 
@@ -81,7 +81,7 @@ Run `pnpm exec vitest run packages/contracts/src/reminders.test.ts`; Expected: m
 - [ ] Implement full native flow with pending disables, explicit errors, focus restore, same-scope reconciliation and no old-scope refetch. Display original source-zone time and UTC offset from server data. Retain drafts during transient revalidation and destroy them on denial.
 - [ ] Run desktop/mobile with light/dark axe, keyboard/focus and inspected screenshots at info.outputPath. Run full app/catalog/static/build/unit/PG/infra/synth; Expected: all green. Record actual results and commit.
 
-### Task4: Single review and delivery
+### Task 4: Single review and delivery
 
 - [ ] Fresh-context read-only whole-branch review using the skill template and Review Focus verbatim; regrade every finding/declined behavior, one Important/Critical RED→GREEN fix pass and green complete suite, preserve Minors.
 - [ ] Apply reviewed role setup/0015 to local persistent DB without dropping data. Verify actual authenticated frontend-proxy create/enable, CLI delivery, inbox/dismiss, opt-out and no duplicate on rerun using fictional accounts. Keep worker off after verification unless user-running dev workflow explicitly starts it.

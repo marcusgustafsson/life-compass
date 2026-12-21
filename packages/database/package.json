@@ -19,7 +19,8 @@
     "./calendar": "./src/calendar.ts",
     "./recurrence": "./src/recurrence.ts",
     "./weekly": "./src/weekly.ts",
-    "./weekly-reviews": "./src/weekly-reviews.ts"
+    "./weekly-reviews": "./src/weekly-reviews.ts",
+    "./reminders": "./src/reminders.ts"
   },
   "scripts": {
     "test": "vitest run --root ../.. packages/database/src",
