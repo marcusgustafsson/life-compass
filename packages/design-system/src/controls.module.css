@@ -1,16 +1,16 @@
 .button {
   font: inherit;
   font-weight: 550;
-  color: var(--action-text);
-  background: var(--action);
-  border: 1px solid transparent;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius-control);
   min-height: var(--control-height);
   padding: var(--space-3) var(--space-6);
   cursor: pointer;
 }
 .button:hover:enabled {
-  background: var(--action-hover);
+  background: var(--surface-muted);
 }
 .button:disabled {
   opacity: 0.65;
@@ -39,4 +39,13 @@
 }
 .indicator[data-state='loading'] {
   background: var(--text-muted);
+}
+
+.button[type='submit'] {
+  background: var(--action);
+  color: var(--action-text);
+  border-color: var(--action);
+}
+.button[type='submit']:hover:enabled {
+  background: var(--action-hover);
 }

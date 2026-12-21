@@ -342,6 +342,7 @@ function AccountRoutes() {
   }
   return (
     <Shell
+      currentPath={location.pathname}
       accountMode
       sectionLabel={
         location.pathname.startsWith('/overview')

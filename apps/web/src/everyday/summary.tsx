@@ -48,7 +48,7 @@ export function EverydaySummary({
         ) : undefined
       }
     >
-      <section aria-label={em.summary} className={styles.page}>
+      <section aria-label={em.summary} className={styles.summary}>
         <h3>{em.summary}</h3>
         <p>
           {em.inbox}: {query.data.inbox} · {em.open}: {query.data.open} ·{' '}

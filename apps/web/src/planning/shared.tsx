@@ -7,9 +7,9 @@ import { em } from '../everyday/messages';
 import { gm } from './goal-messages';
 import { a } from '../planning/annual-messages';
 import { Revalidation } from '../account/revalidation';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useParams } from 'react-router';
+import { Link, NavLink, useLocation, useParams } from 'react-router';
 import type { Session } from '@kompass/contracts/accounts';
 import { overviewSchema } from '@kompass/contracts/overview';
 import { Button } from '@kompass/design-system';
@@ -25,7 +25,9 @@ export function WorkspaceFrame({
   session: Session;
   children: (id: string) => ReactNode;
 }) {
-  const { id } = useParams();
+  const { id, year } = useParams();
+  const location = useLocation();
+  const navigation = useRef<HTMLElement>(null);
   const query = useQuery({
     queryKey: ['planning-workspace', session.user!.id, id],
     queryFn: ({ signal }) =>
@@ -34,6 +36,15 @@ export function WorkspaceFrame({
     networkMode: 'always',
     refetchOnReconnect: 'always',
   });
+  useEffect(() => {
+    const rail = navigation.current;
+    const active = rail?.querySelector<HTMLElement>('[aria-current="page"]');
+    // Move only the rail, never the document or a restored keyboard focus.
+    if (rail && active && !rail.contains(document.activeElement)) {
+      rail.scrollLeft =
+        active.offsetLeft - (rail.clientWidth - active.offsetWidth) / 2;
+    }
+  }, [location.pathname, query.isFetching]);
   if (query.error && !query.data)
     return <ReadError error={query.error} retry={() => void query.refetch()} />;
   if (!query.data) return <Loading />;
@@ -52,22 +63,35 @@ export function WorkspaceFrame({
         <p className={styles.context}>
           {workspace.kind === 'personal' ? m.personal : workspace.name}
         </p>
-        <nav aria-label={m.overview} className={styles.actions}>
-          <Link to={'/overview/' + id}>{m.overview}</Link>
-          <Link to={'/workspaces/' + id + '/compass'}>{m.compass}</Link>
-          <Link to={'/workspaces/' + id + '/wheel'}>{m.wheel}</Link>
-          <Link to={'/workspaces/' + id + '/year/' + new Date().getFullYear()}>
+        <nav
+          ref={navigation}
+          aria-label={m.overview}
+          className={styles.workspaceNavigation}
+        >
+          <NavLink to={'/overview/' + id}>{m.overview}</NavLink>
+          <NavLink to={'/workspaces/' + id + '/compass'}>{m.compass}</NavLink>
+          <NavLink to={'/workspaces/' + id + '/wheel'}>{m.wheel}</NavLink>
+          <NavLink
+            to={
+              '/workspaces/' +
+              id +
+              '/year/' +
+              (year ?? new Date().getFullYear())
+            }
+          >
             {a.annual}
-          </Link>
-          <Link to={'/workspaces/' + id + '/goals'}>{gm.title}</Link>
-          <Link to={'/workspaces/' + id + '/tasks'}>{em.tasks}</Link>
-          <Link to={'/workspaces/' + id + '/projects'}>{em.projects}</Link>
-          <Link to={'/workspaces/' + id + '/calendar'}>{cm.title}</Link>
-          <Link to={'/workspaces/' + id + '/week'}>{wm.title}</Link>
-          <Link to={'/workspaces/' + id + '/reminders'}>{nm.title}</Link>
-          <Link to={'/workspaces/' + id + '/finance'}>{fm.title}</Link>
-          <Link to={'/workspaces/' + id + '/recurrence'}>{rm.title}</Link>
-          <Link to={'/workspaces/' + id + '/shared'}>{m.shared}</Link>
+          </NavLink>
+          <NavLink to={'/workspaces/' + id + '/goals'}>{gm.title}</NavLink>
+          <NavLink to={'/workspaces/' + id + '/tasks'}>{em.tasks}</NavLink>
+          <NavLink to={'/workspaces/' + id + '/projects'}>
+            {em.projects}
+          </NavLink>
+          <NavLink to={'/workspaces/' + id + '/calendar'}>{cm.title}</NavLink>
+          <NavLink to={'/workspaces/' + id + '/week'}>{wm.title}</NavLink>
+          <NavLink to={'/workspaces/' + id + '/reminders'}>{nm.title}</NavLink>
+          <NavLink to={'/workspaces/' + id + '/finance'}>{fm.title}</NavLink>
+          <NavLink to={'/workspaces/' + id + '/recurrence'}>{rm.title}</NavLink>
+          <NavLink to={'/workspaces/' + id + '/shared'}>{m.shared}</NavLink>
         </nav>
         {children(id!)}
       </div>

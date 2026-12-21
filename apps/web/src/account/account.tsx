@@ -158,7 +158,12 @@ export function IdentityBar({
 }) {
   return (
     <div className={styles.identity}>
-      <span>{session.user!.displayName}</span>
+      <span className={styles.person}>
+        <span className={styles.avatar} aria-hidden="true">
+          {session.user!.displayName.slice(0, 1)}
+        </span>
+        <span>{session.user!.displayName}</span>
+      </span>
       <ActionForm label={m.logout} action={logout} />
     </div>
   );

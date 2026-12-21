@@ -4,7 +4,8 @@
 }
 .page h1 {
   font-family: var(--font-heading);
-  font-weight: 400;
+  font-weight: 650;
+  letter-spacing: -0.045em;
   font-size: clamp(2rem, 4vw, 2.75rem);
   line-height: 1.2;
   margin: 0;
@@ -25,7 +26,8 @@
 .card {
   padding: var(--space-6);
   border: 1px solid var(--border);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
   background: var(--surface);
   min-width: 0;
 }
@@ -97,4 +99,35 @@
     align-items: stretch;
     flex-direction: column;
   }
+}
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  font-size: var(--text-small);
+}
+.person > span:last-child {
+  min-width: 0;
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--surface-muted);
+  font-weight: 650;
+}
+.identity button[type='submit'] {
+  background: var(--surface);
+  color: var(--text-muted);
+  border-color: var(--border);
+  font-size: var(--text-small);
+  padding: var(--space-2) var(--space-3);
+}
+.identity button[type='submit']:hover:enabled {
+  background: var(--surface-muted);
 }

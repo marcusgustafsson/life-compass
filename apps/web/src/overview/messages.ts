@@ -1,5 +1,7 @@
 export const m = {
   overview: 'Översikt',
+  kicker: 'Utrymme för det som är viktigt',
+  planWeek: 'Planera veckan',
   compass: 'Livskompass',
   wheel: 'Livshjul',
   shared: 'Delade reflektioner',
@@ -25,8 +27,8 @@ export const m = {
   open: 'Öppna arbetsytan',
   account: 'Ditt konto',
   members: 'Hantera medlemskap',
-  nextTitle: 'Plats för er riktning',
-  next: 'Börja med livsområden och värderingar i din livskompass. Mål och årsplanering kommer i nästa steg.',
+  nextTitle: 'Tillsammans, på era villkor',
+  next: 'Skapa en grupp med familjen eller vännerna. Ni väljer vad ni vill planera och dela tillsammans.',
   manageGroups: 'Dina grupper',
   back: 'Till samlad översikt',
   unavailable: 'Du har inte tillgång till den här arbetsytan.',

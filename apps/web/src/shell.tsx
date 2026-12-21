@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode, type MouseEvent } from 'react';
 import { sv } from './messages/sv';
 import styles from './shell.module.css';
+import { Icon } from './ui/icon';
 function navigate(event: MouseEvent<HTMLAnchorElement>) {
   const target = document.getElementById(event.currentTarget.hash.slice(1));
   target?.focus();
@@ -9,10 +10,12 @@ export function Shell({
   children,
   accountMode = false,
   sectionLabel,
+  currentPath = '/',
 }: {
   children: ReactNode;
   accountMode?: boolean;
   sectionLabel?: string;
+  currentPath?: string;
 }) {
   const [open, setOpen] = useState(false);
   const menu = useRef<HTMLButtonElement>(null);
@@ -31,7 +34,9 @@ export function Shell({
         }}
       >
         <div className={styles.brand}>
-          <span aria-hidden="true">✳</span>
+          <span className={styles.mark}>
+            <Icon name="compass" />
+          </span>
           {sv.brand}
         </div>
         <button
@@ -52,11 +57,13 @@ export function Shell({
         >
           <a
             href={accountMode ? '/' : '#main-content'}
+            aria-current={currentPath === '/' ? 'page' : undefined}
             onClick={(event) => {
               navigate(event);
               setOpen(false);
             }}
           >
+            <Icon name="home" />
             {sv.start}
           </a>
           <a
@@ -66,10 +73,29 @@ export function Shell({
               setOpen(false);
             }}
           >
+            <Icon name="connection" />
             {sv.connection}
           </a>
-          <a href="/overview">{sv.overview}</a>
-          <a href="/groups">{sv.account}</a>
+          <a
+            href="/overview"
+            aria-current={
+              /^\/(overview|workspaces)(\/|$)/.test(currentPath)
+                ? 'page'
+                : undefined
+            }
+          >
+            <Icon name="overview" />
+            {sv.overview}
+          </a>
+          <a
+            href="/groups"
+            aria-current={
+              /^\/(groups|account)(\/|$)/.test(currentPath) ? 'page' : undefined
+            }
+          >
+            <Icon name="people" />
+            {sv.account}
+          </a>
         </nav>
         <p className={styles.sidebarNote}>{sv.footer}</p>
       </aside>

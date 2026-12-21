@@ -4,7 +4,8 @@
 }
 .page h1 {
   font-family: var(--font-heading);
-  font-weight: 400;
+  font-weight: 650;
+  letter-spacing: -0.045em;
   font-size: clamp(2rem, 4vw, 2.75rem);
   line-height: 1.2;
   margin: 0;
@@ -25,7 +26,8 @@
 .card {
   padding: var(--space-6);
   border: 1px solid var(--border);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
   background: var(--surface);
   min-width: 0;
 }
@@ -176,7 +178,8 @@
   text-align: left;
   padding: var(--space-3);
   border: 1px solid var(--border);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
   background: var(--surface);
   color: var(--text);
   cursor: pointer;
@@ -218,4 +221,60 @@
   min-width: 0;
   display: grid;
   gap: var(--space-4);
+}
+
+.workspaceNavigation {
+  position: relative;
+  display: flex;
+  gap: var(--space-1);
+  overflow-x: auto;
+  min-width: 0;
+  max-width: 100%;
+  padding: var(--space-2);
+  margin: calc(-1 * var(--space-2));
+  scrollbar-width: thin;
+  scroll-padding-inline: var(--space-2);
+  border-bottom: 1px solid var(--border);
+}
+.workspaceNavigation a {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  color: var(--text-muted);
+  text-decoration: none;
+  font-size: var(--text-small);
+}
+.workspaceNavigation a:hover {
+  background: var(--surface);
+  color: var(--text);
+}
+.workspaceNavigation a[aria-current] {
+  background: var(--surface-muted);
+  color: var(--text);
+  font-weight: 650;
+}
+
+.summary {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--border);
+}
+.summary h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.summary p {
+  margin: 0;
+}
+.summary > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+  font-size: var(--text-small);
 }

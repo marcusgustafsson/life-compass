@@ -16,7 +16,7 @@
   padding: var(--space-2) var(--space-3);
   color: var(--text);
   background: var(--surface);
-  border: 1px solid var(--text-muted);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius-control);
 }
 .field input:focus-visible,

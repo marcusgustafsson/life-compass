@@ -21,6 +21,8 @@ import { api, ApiError } from '../account/api';
 import { Loading, ErrorNotice } from '../account/shared';
 import { m } from './messages';
 import styles from './overview.module.css';
+import coast from '../assets/nordic-coast.png';
+import { Icon, type IconName } from '../ui/icon';
 const title = (workspace: WorkspaceSummary) =>
   workspace.kind === 'personal' ? m.personal : workspace.name;
 function selectorLabel(
@@ -57,6 +59,7 @@ function Card({
       data-kind={workspace.kind}
     >
       <span className={styles.eyebrow}>
+        <Icon name={workspace.kind === 'personal' ? 'lock' : 'people'} />
         {workspace.kind === 'personal' ? m.privateLabel : m.groupLabel}
       </span>
       <h2 id={heading}>{title(workspace)}</h2>
@@ -65,31 +68,30 @@ function Card({
         <span>{m.people(workspace.memberCount)}</span>
       </div>
       <p>{workspace.kind === 'personal' ? m.privateNote : m.groupNote}</p>
+      <div className={styles.tools}>
+        {(
+          [
+            ['compass', m.compass, 'compass'],
+            ['wheel', m.wheel, 'wheel'],
+            ['year/' + new Date().getFullYear(), a.annual, 'calendar'],
+            ['goals', gm.title, 'goal'],
+            ['tasks', em.tasks, 'tasks'],
+            ['projects', em.projects, 'project'],
+            ['calendar', cm.title, 'calendar'],
+            ['week', wm.title, 'calendar'],
+            ['reminders', nm.title, 'bell'],
+            ['finance', fm.title, 'finance'],
+            ['recurrence', rm.title, 'repeat'],
+            ['shared', m.shared, 'shared'],
+          ] satisfies [string, string, IconName][]
+        ).map(([path, label, icon]) => (
+          <Link key={path} to={'/workspaces/' + workspace.id + '/' + path}>
+            <Icon name={icon} />
+            <span>{label}</span>
+          </Link>
+        ))}
+      </div>
       <div className={styles.actions}>
-        <Link to={'/workspaces/' + workspace.id + '/compass'}>{m.compass}</Link>
-        <Link to={'/workspaces/' + workspace.id + '/wheel'}>{m.wheel}</Link>
-        <Link
-          to={
-            '/workspaces/' + workspace.id + '/year/' + new Date().getFullYear()
-          }
-        >
-          {a.annual}
-        </Link>
-        <Link to={'/workspaces/' + workspace.id + '/goals'}>{gm.title}</Link>
-        <Link to={'/workspaces/' + workspace.id + '/tasks'}>{em.tasks}</Link>
-        <Link to={'/workspaces/' + workspace.id + '/projects'}>
-          {em.projects}
-        </Link>
-        <Link to={'/workspaces/' + workspace.id + '/calendar'}>{cm.title}</Link>
-        <Link to={'/workspaces/' + workspace.id + '/week'}>{wm.title}</Link>
-        <Link to={'/workspaces/' + workspace.id + '/reminders'}>
-          {nm.title}
-        </Link>
-        <Link to={'/workspaces/' + workspace.id + '/finance'}>{fm.title}</Link>
-        <Link to={'/workspaces/' + workspace.id + '/recurrence'}>
-          {rm.title}
-        </Link>
-        <Link to={'/workspaces/' + workspace.id + '/shared'}>{m.shared}</Link>
         {combined ? (
           <Link to={'/overview/' + workspace.id}>{m.open}</Link>
         ) : workspace.kind === 'personal' ? (
@@ -176,44 +178,76 @@ export function OverviewPage({ session }: { session: Session }) {
     context === 'all' ? m.combined : current ? title(current) : m.overview;
   return (
     <div className={styles.page}>
-      <Select
-        label={m.selector}
-        hint={m.selectorHint}
-        value={context}
-        aria-busy={choicesLoading}
-        onChange={(event) =>
-          void navigate(
-            event.target.value === 'all'
-              ? '/overview'
-              : '/overview/' + event.target.value,
-          )
-        }
-      >
-        {choicesLoading ? (
-          <option value={context}>{m.loadingChoices}</option>
-        ) : (
-          <>
-            <option value="all">{m.combined}</option>
-            {available.map((w) => (
-              <option key={w.id} value={w.id}>
-                {selectorLabel(w, available)}
-              </option>
-            ))}
-          </>
-        )}
-      </Select>
+      <div className={styles.toolbar}>
+        <Select
+          label={m.selector}
+          hint={m.selectorHint}
+          value={context}
+          aria-busy={choicesLoading}
+          onChange={(event) =>
+            void navigate(
+              event.target.value === 'all'
+                ? '/overview'
+                : '/overview/' + event.target.value,
+            )
+          }
+        >
+          {choicesLoading ? (
+            <option value={context}>{m.loadingChoices}</option>
+          ) : (
+            <>
+              <option value="all">{m.combined}</option>
+              {available.map((w) => (
+                <option key={w.id} value={w.id}>
+                  {selectorLabel(w, available)}
+                </option>
+              ))}
+            </>
+          )}
+        </Select>
+      </div>
       {loading ? (
         <Loading />
       ) : (
         <>
-          <h1>{heading}</h1>
-          <p className={styles.lead}>
-            {context === 'all'
-              ? m.combinedLead
-              : current?.kind === 'personal'
-                ? m.personalLead
-                : m.groupLead}
-          </p>
+          <header className={styles.hero}>
+            <div className={styles.heroContent}>
+              <span className={styles.kicker}>{m.kicker}</span>
+              <h1>{heading}</h1>
+              <p className={styles.lead}>
+                {context === 'all'
+                  ? m.combinedLead
+                  : current?.kind === 'personal'
+                    ? m.personalLead
+                    : m.groupLead}
+              </p>
+              {(context !== 'all'
+                ? current
+                : workspaces.find((w) => w.kind === 'personal')) && (
+                <Link
+                  className={styles.primaryLink}
+                  to={
+                    '/workspaces/' +
+                    (context !== 'all'
+                      ? current!.id
+                      : workspaces.find((w) => w.kind === 'personal')!.id) +
+                    '/week'
+                  }
+                >
+                  {m.planWeek}
+                  <Icon name="arrow" />
+                </Link>
+              )}
+            </div>
+            <img
+              className={styles.scene}
+              data-scene="overview"
+              src={coast}
+              alt=""
+              width="1680"
+              height="940"
+            />
+          </header>
           <section aria-label={m.workspaces} className={styles.cards}>
             {workspaces.map((workspace) => (
               <Card
