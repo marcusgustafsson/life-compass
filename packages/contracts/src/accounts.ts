@@ -8,8 +8,15 @@ export const returnPath = z
   .string()
   .max(200)
   .regex(
-    /^\/(?:(?:groups|overview)(?:\/[0-9a-f-]{36})?|join\/[A-Za-z0-9_-]{43}|workspaces\/[0-9a-f-]{36}\/(?:compass|wheel|shared|goals|year\/(?:19[0-9]{2}|20[0-9]{2}|21[0-9]{2}|2200)))$/,
-  );
+    /^\/(?:(?:groups|overview)(?:\/[0-9a-f-]{36})?|join\/[A-Za-z0-9_-]{43}|workspaces\/[0-9a-f-]{36}\/(?:compass|wheel|shared|goals|projects(?:\/[0-9a-f-]{36})?|tasks(?:\?(?:project=[0-9a-f-]{36}(?:&goal=[0-9a-f-]{36})?|goal=[0-9a-f-]{36}(?:&project=[0-9a-f-]{36})?))?|year\/(?:19[0-9]{2}|20[0-9]{2}|21[0-9]{2}|2200)))$/,
+  )
+  .refine((path) => {
+    if (!path.includes('?')) return true;
+    const parameters = new URLSearchParams(path.split('?')[1]);
+    return [...parameters.values()].every(
+      (value) => z.uuid().safeParse(value).success,
+    );
+  });
 export const developmentAccountInput = z.strictObject({
   email: emailAddress.refine((v) => v.endsWith('.test')),
   displayName,

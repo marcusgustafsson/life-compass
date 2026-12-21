@@ -1,3 +1,4 @@
+import { returnPath } from '@kompass/contracts/accounts';
 import { useState, type ReactNode } from 'react';
 import { Button, StatusMessage } from '@kompass/design-system';
 import { ApiError } from './api';
@@ -37,7 +38,16 @@ export function ErrorNotice({
     <div className={styles.notice}>
       <p role="alert">{message}</p>
       {error instanceof ApiError && error.status === 401 ? (
-        <a href={'/account?returnTo=' + encodeURIComponent(location.pathname)}>
+        <a
+          href={
+            '/account?returnTo=' +
+            encodeURIComponent(
+              returnPath.safeParse(location.pathname + location.search).success
+                ? location.pathname + location.search
+                : location.pathname,
+            )
+          }
+        >
           {m.login}
         </a>
       ) : (

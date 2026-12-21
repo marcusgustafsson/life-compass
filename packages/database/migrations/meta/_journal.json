@@ -71,6 +71,13 @@
       "when": 1797760009000,
       "tag": "0009_goal_history",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797760009001,
+      "tag": "0010_projects_tasks",
+      "breakpoints": true
     }
   ]
 }

@@ -96,7 +96,11 @@ export function AccountPage({ session }: { session: Session }) {
   );
 }
 export function SignInRequired() {
-  const path = useLocation().pathname;
+  const location = useLocation(),
+    fullPath = location.pathname + location.search;
+  const path = returnPath.safeParse(fullPath).success
+    ? fullPath
+    : location.pathname;
   return (
     <div className={styles.page}>
       <h1>{m.required}</h1>

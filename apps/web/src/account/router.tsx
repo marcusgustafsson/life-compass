@@ -1,3 +1,4 @@
+import { EverydayPage } from '../everyday/page';
 import { GoalsPage } from '../planning/goals-page';
 import { AnnualPage } from '../planning/annual-page';
 import { Revalidation } from './revalidation';
@@ -136,6 +137,37 @@ function AccountRoutes() {
             <Onboarding session={session} refresh={() => query.refetch()} />
           ) : (
             <Routes>
+              <Route
+                path="/workspaces/:id/tasks"
+                element={
+                  session.user ? (
+                    <EverydayPage session={session} mode="tasks" />
+                  ) : (
+                    <SignInRequired />
+                  )
+                }
+              />
+              <Route
+                path="/workspaces/:id/projects"
+                element={
+                  session.user ? (
+                    <EverydayPage session={session} mode="projects" />
+                  ) : (
+                    <SignInRequired />
+                  )
+                }
+              />
+              <Route
+                path="/workspaces/:id/projects/:projectId"
+                element={
+                  session.user ? (
+                    <EverydayPage session={session} mode="projects" />
+                  ) : (
+                    <SignInRequired />
+                  )
+                }
+              />
+
               <Route
                 path="/workspaces/:id/goals"
                 element={

@@ -10,12 +10,12 @@ const columns =
 export async function readMilestones(
   c: pg.PoolClient,
   w: string,
-  planId: string,
+  planId?: string,
 ) {
   return (
     await c.query(
-      `SELECT ${columns} FROM kompass.milestones WHERE workspace_id=$1 AND plan_id=$2 ORDER BY target_date,id`,
-      [w, planId],
+      `SELECT ${columns} FROM kompass.milestones WHERE workspace_id=$1 ${planId ? 'AND plan_id=$2' : ''} ORDER BY target_date,id`,
+      planId ? [w, planId] : [w],
     )
   ).rows.map((m) => ({
     ...m,

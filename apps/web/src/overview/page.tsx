@@ -1,3 +1,4 @@
+import { em } from '../everyday/messages';
 import { gm } from '../planning/goal-messages';
 import { AnnualSummary } from '../planning/annual-summary';
 import { a } from '../planning/annual-messages';
@@ -69,6 +70,10 @@ function Card({
           {a.annual}
         </Link>
         <Link to={'/workspaces/' + workspace.id + '/goals'}>{gm.title}</Link>
+        <Link to={'/workspaces/' + workspace.id + '/tasks'}>{em.tasks}</Link>
+        <Link to={'/workspaces/' + workspace.id + '/projects'}>
+          {em.projects}
+        </Link>
         <Link to={'/workspaces/' + workspace.id + '/shared'}>{m.shared}</Link>
         {combined ? (
           <Link to={'/overview/' + workspace.id}>{m.open}</Link>

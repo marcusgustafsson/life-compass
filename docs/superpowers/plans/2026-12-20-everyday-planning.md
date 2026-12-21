@@ -39,10 +39,10 @@ Interfaces: Goal adds optional nullable startDate,targetDate,assigneeId,assignee
 Files: contracts/everyday.ts; migration0010_projects_tasks; database/everyday.ts; API everyday-routes.ts and integration tests; web/everyday projects/tasks/components/messages/styles; router/return-path contracts; e2e/everyday.spec.ts.
 Interfaces: Project {id,workspaceId,title,description,outcome,areaId,goalId,assigneeId,assigneeName,status,startDate,targetDate,archived,version}. Task {id,workspaceId,title,description,dueDate,plannedDate,priority,assigneeId,assigneeName,areaId,goalId,milestoneId,projectId,parentId,status,completedAt,checklist:[{id,text,done}],archived,version}. Read paths workspace/projects and workspace/tasks; POST same creates, POST /:resourceId/edit updates with expectedVersion. Quick-create task requires title only; defaults inbox, null links/dates/owner, normal priority, empty checklist. POST full edit preserves explicit same-workspace validated links. Root-only parent hierarchy enforced under lock. Project detail route /workspaces/:id/projects/:projectId and validated task project/goal query parameters preserve deep links through sign-in. Add workspaces.time_zone default Europe/Stockholm with authorized column-scoped update; GET/POST workspace/planning-settings exposes only {timeZone}. Task projections include one server-derived asOf date in this persisted zone. Annual-plan zones remain independent; calendar instants remain 6.2.
 
-- [ ] RED real-PG CRUD/version/FK/removed-member/active-link/date/time-zone/hierarchy tests and title-only quick capture. Expect absent routes/tables.
-- [ ] GREEN constrained tables, authorized DTOs/CRUD, historical assignee names, server completion times and linked-resource validation. Verify upgrade preservation.
-- [ ] RED two-account browser private/shared capture→organize→subtask/checklist→complete/reopen/archive, conflict recovery and delayed scopes.
-- [ ] GREEN task inbox/filter/editor, hierarchy/checklists and project editor/filter links with responsive/keyboard/axe checks; verify and commit.
+- [x] RED real-PG CRUD/version/FK/removed-member/active-link/date/time-zone/hierarchy tests and title-only quick capture. Expect absent routes/tables.
+- [x] GREEN constrained tables, authorized DTOs/CRUD, historical assignee names, server completion times and linked-resource validation. Verify upgrade preservation.
+- [x] RED two-account browser private/shared capture→organize→subtask/checklist→complete/reopen/archive, conflict recovery and delayed scopes.
+- [x] GREEN task inbox/filter/editor, hierarchy/checklists and project editor/filter links with responsive/keyboard/axe checks; verify and commit.
 
 ### Task 3: Checklist templates, linked projections and completion
 

@@ -8,7 +8,8 @@
     "./overview": "./src/overview.ts",
     "./planning": "./src/planning.ts",
     "./annual": "./src/annual.ts",
-    "./goal-history": "./src/goal-history.ts"
+    "./goal-history": "./src/goal-history.ts",
+    "./everyday": "./src/everyday.ts"
   },
   "scripts": {
     "test": "vitest run --root ../.. packages/contracts/src"

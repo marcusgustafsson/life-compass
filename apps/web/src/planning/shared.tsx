@@ -1,3 +1,4 @@
+import { em } from '../everyday/messages';
 import { gm } from './goal-messages';
 import { a } from '../planning/annual-messages';
 import { Revalidation } from '../account/revalidation';
@@ -54,6 +55,8 @@ export function WorkspaceFrame({
             {a.annual}
           </Link>
           <Link to={'/workspaces/' + id + '/goals'}>{gm.title}</Link>
+          <Link to={'/workspaces/' + id + '/tasks'}>{em.tasks}</Link>
+          <Link to={'/workspaces/' + id + '/projects'}>{em.projects}</Link>
           <Link to={'/workspaces/' + id + '/shared'}>{m.shared}</Link>
         </nav>
         {children(id!)}
