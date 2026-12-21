@@ -610,3 +610,438 @@ it('fails explicitly when weekly schedule exceeds the existing complete-projecti
   expect(response.statusCode).toBe(400);
   expect(response.json().code).toBe('RANGE_TOO_LARGE');
 });
+
+const reviewWeek = '2026-12-14';
+const reviewEndpoint = (w: string) => endpoint(w, reviewWeek);
+const reviewNotes = {
+  conclusion: 'Vi hittade en lugnare rytm',
+  nextSteps: 'Behålla utrymme för vila',
+};
+async function reviewPreview(w: string, person = 'alex') {
+  const response = await post(
+    person,
+    reviewEndpoint(w) + '/review-preview',
+    reviewNotes,
+  );
+  expect(response.statusCode, response.body).toBe(200);
+  return response.json();
+}
+async function seedReviewTask(w: string) {
+  return withActor(
+    runtime,
+    identities.alex!.id,
+    async (c) =>
+      (
+        await c.query(
+          "INSERT INTO kompass.tasks(workspace_id,title,description,priority,status,planned_date) VALUES($1,'Uppgiften vid reflektion','','normal','planned',$2) RETURNING id",
+          [w, reviewWeek],
+        )
+      ).rows[0].id as string,
+  );
+}
+it('captures immutable weekly facts and deduplicates concurrent retries while allowing explicit later revisions', async () => {
+  const { id: w } = await shared('Veckohistorik');
+  const area = await item(w, 'area', 'Vänner');
+  const p = { ...priority(), areaId: area.id };
+  await save(
+    w,
+    { ...blank(), focus: 'Lugn vecka', priorities: [p] },
+    'alex',
+    reviewWeek,
+  );
+  const taskId = await seedReviewTask(w);
+  const preview = await reviewPreview(w);
+  expect(preview.snapshot.plan.priorities[0].areaTitle).toBe('Vänner');
+  expect(preview.snapshot.schedule.tasks[0].title).toBe(
+    'Uppgiften vid reflektion',
+  );
+  const body = {
+    ...reviewNotes,
+    expectedContext: preview.expectedContext,
+    requestId: randomUUID(),
+  };
+  const [first, retry] = await Promise.all([
+    post('alex', reviewEndpoint(w) + '/reviews', body),
+    post('alex', reviewEndpoint(w) + '/reviews', body),
+  ]);
+  expect(first.statusCode, first.body).toBe(200);
+  expect(retry.statusCode, retry.body).toBe(200);
+  expect(retry.json().id).toBe(first.json().id);
+  expect(first.json()).toMatchObject({
+    revision: 1,
+    schemaVersion: 1,
+    authorId: identities.alex!.id,
+  });
+  await save(
+    w,
+    { ...blank(), expectedVersion: 1, focus: 'Ändrad vecka', priorities: [p] },
+    'alex',
+    reviewWeek,
+  );
+  await withActor(runtime, identities.alex!.id, async (c) => {
+    await c.query('SELECT kompass.lock_content_workspace($1)', [w]);
+    await c.query(
+      "UPDATE kompass.tasks SET title='Ändrad uppgift',version=version+1 WHERE id=$1",
+      [taskId],
+    );
+    await c.query(
+      "UPDATE kompass.compass_items SET title='Nytt namn',version=version+1 WHERE id=$1",
+      [area.id],
+    );
+  });
+  const replay = await post('alex', reviewEndpoint(w) + '/reviews', body);
+  expect(replay.statusCode).toBe(200);
+  expect(replay.json()).toEqual(first.json());
+  expect(
+    (
+      await post('alex', reviewEndpoint(w) + '/reviews', {
+        ...body,
+        conclusion: 'Annat innehåll',
+      })
+    ).statusCode,
+  ).toBe(409);
+  const fresh = await reviewPreview(w);
+  const second = await post('alex', reviewEndpoint(w) + '/reviews', {
+    ...reviewNotes,
+    expectedContext: fresh.expectedContext,
+    requestId: randomUUID(),
+  });
+  expect(second.statusCode, second.body).toBe(200);
+  expect(second.json().revision).toBe(2);
+  const history = (await get('alex', reviewEndpoint(w) + '/reviews')).json()
+    .reviews;
+  expect(history).toHaveLength(2);
+  expect(history[1]).toEqual(first.json());
+  expect(history[1].snapshot.plan.focus).toBe('Lugn vecka');
+  expect(history[1].snapshot.plan.priorities[0].areaTitle).toBe('Vänner');
+  expect(history[1].snapshot.schedule.tasks[0].title).toBe(
+    'Uppgiften vid reflektion',
+  );
+});
+it('detects priority edits and task additions, updates, movements and removal without a plan-version change', async () => {
+  const { id: w } = await shared('Ändrat veckounderlag');
+  await save(w, { ...blank(), priorities: [priority()] }, 'alex', reviewWeek);
+  let taskId = '';
+  const changes = [
+    async () => {
+      await withActor(runtime, identities.alex!.id, (c) =>
+        c.query(
+          "UPDATE kompass.weekly_priorities SET title='Ändrad prioritering' WHERE workspace_id=$1",
+          [w],
+        ),
+      );
+    },
+    async () => {
+      taskId = await seedReviewTask(w);
+    },
+    async () => {
+      await withActor(runtime, identities.alex!.id, (c) =>
+        c.query(
+          "UPDATE kompass.tasks SET title='Nytt namn',version=version+1 WHERE id=$1",
+          [taskId],
+        ),
+      );
+    },
+    async () => {
+      await withActor(runtime, identities.alex!.id, (c) =>
+        c.query(
+          "UPDATE kompass.tasks SET planned_date='2026-12-21',version=version+1 WHERE id=$1",
+          [taskId],
+        ),
+      );
+    },
+    async () => {
+      await withActor(runtime, identities.alex!.id, (c) =>
+        c.query(
+          'UPDATE kompass.tasks SET planned_date=$2,version=version+1 WHERE id=$1',
+          [taskId, reviewWeek],
+        ),
+      );
+    },
+    async () => {
+      await withActor(runtime, identities.alex!.id, (c) =>
+        c.query(
+          'UPDATE kompass.tasks SET archived=true,version=version+1 WHERE id=$1',
+          [taskId],
+        ),
+      );
+    },
+  ];
+  for (const change of changes) {
+    const preview = await reviewPreview(w);
+    await change();
+    const response = await post('alex', reviewEndpoint(w) + '/reviews', {
+      ...reviewNotes,
+      expectedContext: preview.expectedContext,
+      requestId: randomUUID(),
+    });
+    expect(response.statusCode, response.body).toBe(409);
+    expect(response.json().code).toBe('PREVIEW_CHANGED');
+  }
+  expect((await get('alex', reviewEndpoint(w))).json().plan.version).toBe(1);
+  expect(
+    (await get('alex', reviewEndpoint(w) + '/reviews')).json().reviews,
+  ).toEqual([]);
+});
+it('detects changed contributions, workspace zone and current author name', async () => {
+  const { id: w } = await shared('Reflektionsunderlag', true);
+  await save(w, blank(), 'alex', reviewWeek);
+  const changes = [
+    () =>
+      post('bea', reviewEndpoint(w) + '/contribution', {
+        body: 'En ny tanke',
+        expectedVersion: 0,
+      }),
+    () =>
+      withActor(runtime, identities.alex!.id, (c) =>
+        c.query("UPDATE kompass.workspaces SET time_zone='UTC' WHERE id=$1", [
+          w,
+        ]),
+      ),
+    () => groups.onboard(identities.alex!.id, 'Alex nytt namn'),
+  ];
+  try {
+    for (const change of changes) {
+      const preview = await reviewPreview(w);
+      await change();
+      const response = await post('alex', reviewEndpoint(w) + '/reviews', {
+        ...reviewNotes,
+        expectedContext: preview.expectedContext,
+        requestId: randomUUID(),
+      });
+      expect(response.statusCode, response.body).toBe(409);
+    }
+  } finally {
+    await groups.onboard(identities.alex!.id, 'alex');
+  }
+});
+it('compares review context after a held concurrent schedule change commits', async () => {
+  const { id: w } = await shared('Samtidig veckoreflektion');
+  await save(w, blank(), 'alex', reviewWeek);
+  const taskId = await seedReviewTask(w),
+    preview = await reviewPreview(w);
+  let release!: () => void, started!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const arrived = new Promise<void>((resolve) => {
+    started = resolve;
+  });
+  const held = withActor(runtime, identities.alex!.id, async (c) => {
+    await c.query('SELECT kompass.lock_content_workspace($1)', [w]);
+    await c.query(
+      "UPDATE kompass.tasks SET status='completed',completed_at=clock_timestamp(),version=version+1 WHERE id=$1",
+      [taskId],
+    );
+    started();
+    await gate;
+  });
+  await arrived;
+  const pending = post('alex', reviewEndpoint(w) + '/reviews', {
+    ...reviewNotes,
+    expectedContext: preview.expectedContext,
+    requestId: randomUUID(),
+  });
+  try {
+    await waitForLock();
+  } finally {
+    release();
+    await held;
+  }
+  expect((await pending).statusCode).toBe(409);
+  expect(
+    (await get('alex', reviewEndpoint(w) + '/reviews')).json().reviews,
+  ).toEqual([]);
+});
+it('keeps reviews and replay records immutable under the runtime role and checks membership before replay', async () => {
+  const { id: w, group } = await shared('Skyddad veckohistorik', true);
+  await save(w, blank(), 'alex', reviewWeek);
+  const preview = await reviewPreview(w, 'bea');
+  const body = {
+    ...reviewNotes,
+    expectedContext: preview.expectedContext,
+    requestId: randomUUID(),
+  };
+  const response = await post('bea', reviewEndpoint(w) + '/reviews', body);
+  expect(response.statusCode, response.body).toBe(200);
+  for (const statement of [
+    "UPDATE kompass.weekly_reviews SET snapshot='{}'::jsonb WHERE workspace_id=$1",
+    'DELETE FROM kompass.weekly_reviews WHERE workspace_id=$1',
+    "UPDATE kompass.weekly_review_requests SET payload='{}'::jsonb WHERE workspace_id=$1",
+    'DELETE FROM kompass.weekly_review_requests WHERE workspace_id=$1',
+  ])
+    await expect(
+      withActor(runtime, identities.alex!.id, (c) => c.query(statement, [w])),
+    ).rejects.toMatchObject({ code: '42501' });
+  await groups.removeMember(identities.alex!.id, group, identities.bea!.id);
+  expect(
+    (await post('bea', reviewEndpoint(w) + '/reviews', body)).statusCode,
+  ).toBe(404);
+  expect((await get('bea', reviewEndpoint(w) + '/reviews')).statusCode).toBe(
+    404,
+  );
+  expect(
+    (await get('outsider', reviewEndpoint(w) + '/reviews')).statusCode,
+  ).toBe(404);
+  expect(
+    await withActor(
+      runtime,
+      identities.outsider!.id,
+      async (c) =>
+        (
+          await c.query(
+            'SELECT * FROM kompass.weekly_reviews WHERE workspace_id=$1',
+            [w],
+          )
+        ).rowCount,
+    ),
+  ).toBe(0);
+  expect(
+    (await get('alex', reviewEndpoint(w) + '/reviews')).json().reviews,
+  ).toHaveLength(1);
+});
+it('requires an existing week that has begun and returns empty history without creating a plan', async () => {
+  const { id: w } = await shared('Framtida reflektion');
+  expect(
+    (await get('alex', reviewEndpoint(w) + '/reviews')).json().reviews,
+  ).toEqual([]);
+  expect(
+    (await post('alex', reviewEndpoint(w) + '/review-preview', reviewNotes))
+      .statusCode,
+  ).toBe(404);
+  await save(w, blank(), 'alex', '2200-12-22');
+  expect(
+    (
+      await post(
+        'alex',
+        endpoint(w, '2200-12-22') + '/review-preview',
+        reviewNotes,
+      )
+    ).statusCode,
+  ).toBe(400);
+  const currentWeek = (await get('alex', root(w) + '/weekly/context')).json()
+    .currentWeek;
+  await save(w, blank(), 'alex', currentWeek);
+  expect(
+    (
+      await post(
+        'alex',
+        endpoint(w, currentWeek) + '/review-preview',
+        reviewNotes,
+      )
+    ).statusCode,
+  ).toBe(200);
+});
+
+it('detects event additions and movement out of the selected week', async () => {
+  const { id: w } = await shared('Kalenderunderlag');
+  await save(w, blank(), 'alex', reviewWeek);
+  let preview = await reviewPreview(w);
+  const event = await post('alex', root(w) + '/calendar/events', {
+    title: 'Vila',
+    description: '',
+    location: '',
+    category: 'recovery',
+    participantIds: [],
+    kind: 'all_day',
+    startDate: reviewWeek,
+    endDate: '2026-12-15',
+  });
+  expect(event.statusCode, event.body).toBe(200);
+  expect(
+    (
+      await post('alex', reviewEndpoint(w) + '/reviews', {
+        ...reviewNotes,
+        expectedContext: preview.expectedContext,
+        requestId: randomUUID(),
+      })
+    ).statusCode,
+  ).toBe(409);
+  preview = await reviewPreview(w);
+  await withActor(runtime, identities.alex!.id, (c) =>
+    c.query(
+      "UPDATE kompass.calendar_events SET start_date='2026-12-21',end_date='2026-12-22',version=version+1 WHERE id=$1",
+      [event.json().id],
+    ),
+  );
+  expect(
+    (
+      await post('alex', reviewEndpoint(w) + '/reviews', {
+        ...reviewNotes,
+        expectedContext: preview.expectedContext,
+        requestId: randomUUID(),
+      })
+    ).statusCode,
+  ).toBe(409);
+  expect((await get('alex', reviewEndpoint(w))).json().plan.version).toBe(1);
+});
+it('compares derived linked-goal progress when an off-week milestone changes without a goal version bump', async () => {
+  const { id: w } = await shared('Målunderlag');
+  const goal = await post('alex', root(w) + '/goals', {
+    type: 'milestone',
+    title: 'Gemensam riktning',
+    description: '',
+    motivation: '',
+    progressNote: '',
+    areaId: null,
+    status: 'planned',
+    baseline: null,
+    current: null,
+    target: null,
+    unit: '',
+  });
+  expect(goal.statusCode, goal.body).toBe(200);
+  const annual = await post('alex', root(w) + '/plans/2026', {
+    timeZone: 'Europe/Stockholm',
+    vision: '',
+    theme: '',
+    priorities: '',
+    more: '',
+    less: '',
+    quarters: [1, 2, 3, 4].map((quarter) => ({
+      quarter,
+      theme: '',
+      priorities: '',
+    })),
+  });
+  expect(annual.statusCode, annual.body).toBe(200);
+  await save(
+    w,
+    { ...blank(), priorities: [{ ...priority(), goalId: goal.json().id }] },
+    'alex',
+    reviewWeek,
+  );
+  const milestoneId = await withActor(
+    runtime,
+    identities.alex!.id,
+    async (c) =>
+      (
+        await c.query(
+          "INSERT INTO kompass.milestones(workspace_id,plan_id,plan_year,title,description,success_definition,target_date,goal_id,status) VALUES($1,$2,2026,'Tidigare steg','','','2026-01-15',$3,'planned') RETURNING id",
+          [w, annual.json().id, goal.json().id],
+        )
+      ).rows[0].id,
+  );
+  const preview = await reviewPreview(w);
+  expect(preview.snapshot.goals[0].progress.percent).toBe(0);
+  await withActor(runtime, identities.alex!.id, (c) =>
+    c.query(
+      "UPDATE kompass.milestones SET status='completed',completed_at=clock_timestamp(),version=version+1 WHERE id=$1",
+      [milestoneId],
+    ),
+  );
+  expect(
+    (
+      await post('alex', reviewEndpoint(w) + '/reviews', {
+        ...reviewNotes,
+        expectedContext: preview.expectedContext,
+        requestId: randomUUID(),
+      })
+    ).statusCode,
+  ).toBe(409);
+  const fresh = await reviewPreview(w);
+  expect(fresh.snapshot.goals[0].progress.percent).toBe(100);
+  expect(fresh.snapshot.goals[0].version).toBe(
+    preview.snapshot.goals[0].version,
+  );
+});

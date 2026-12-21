@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import { calendarDate, calendarView } from './calendar';
+import {
+  calendarDate,
+  calendarView,
+  calendarDay,
+  eventSchema,
+} from './calendar';
 import { compassItem } from './planning';
 import { annualPlan, goalSchema } from './annual';
 
@@ -116,3 +121,81 @@ export const weeklyView = z.object({
 export type WeeklyContributionInput = z.infer<typeof weeklyContributionInput>;
 export type WeeklyContribution = z.infer<typeof weeklyContributionSchema>;
 export type WeeklyView = z.infer<typeof weeklyView>;
+
+export const weeklyReviewInput = z.object({
+  conclusion: note,
+  nextSteps: note,
+});
+const versioned = z.object({
+  id: z.uuid(),
+  version: z.number().int().positive(),
+});
+export const weeklyReviewContext = z.object({
+  asOf: calendarDate,
+  timeZone: z.string().min(1).max(80),
+  authorName: z.string().min(1).max(80),
+  plan: versioned,
+  priorities: z.array(weeklyPrioritySchema).max(7),
+  compass: z.array(versioned).max(1000),
+  goals: z
+    .array(versioned.extend({ progress: goalSchema.shape.progress }))
+    .max(1000),
+  directionPlans: z.array(versioned).max(2),
+  contributions: z.array(versioned).max(1000),
+  tasks: z.array(versioned).max(1000),
+  milestones: z.array(versioned).max(1000),
+  events: z
+    .array(
+      versioned.extend({
+        startDate: z.iso.date().nullable(),
+        endDate: z.iso.date().nullable(),
+        startAt: z.iso.datetime().nullable(),
+        endAt: z.iso.datetime().nullable(),
+        display: eventSchema.options[1].shape.display.nullable(),
+      }),
+    )
+    .max(1000),
+  days: z
+    .array(
+      calendarDay.extend({ intervals: calendarDay.shape.intervals.max(10) }),
+    )
+    .max(7),
+});
+export const weeklySnapshot = weeklyReviewInput.extend({
+  plan: weeklyPlanSchema,
+  compass: z.array(compassItem).max(1000),
+  goals: z.array(goalSchema).max(1000),
+  directionPlans: z.array(annualPlan).max(2),
+  contributions: z.array(weeklyContributionSchema).max(1000),
+  schedule: calendarView.omit({ assignees: true }),
+  overlaps: weeklyOverlapSchema,
+  asOf: calendarDate,
+  timeZone: z.string().min(1).max(80),
+});
+export const weeklyReviewPreview = z.object({
+  snapshot: weeklySnapshot,
+  expectedContext: weeklyReviewContext,
+});
+export const weeklyReviewCreate = weeklyReviewInput.extend({
+  requestId: uuid,
+  expectedContext: weeklyReviewContext,
+});
+export const weeklyReviewSchema = z.object({
+  id: z.uuid(),
+  workspaceId: z.uuid(),
+  planId: z.uuid(),
+  weekStart: weekDate,
+  revision: z.number().int().positive(),
+  schemaVersion: z.literal(1),
+  recordedAt: z.iso.datetime(),
+  authorId: z.uuid(),
+  authorName: z.string(),
+  snapshot: weeklySnapshot,
+});
+export const weeklyReviewList = z.object({
+  reviews: z.array(weeklyReviewSchema),
+});
+export type WeeklyReviewInput = z.infer<typeof weeklyReviewInput>;
+export type WeeklyReviewCreate = z.infer<typeof weeklyReviewCreate>;
+export type WeeklyReviewPreview = z.infer<typeof weeklyReviewPreview>;
+export type WeeklyReview = z.infer<typeof weeklyReviewSchema>;

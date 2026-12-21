@@ -18,7 +18,8 @@
     "./checklists": "./src/checklists.ts",
     "./calendar": "./src/calendar.ts",
     "./recurrence": "./src/recurrence.ts",
-    "./weekly": "./src/weekly.ts"
+    "./weekly": "./src/weekly.ts",
+    "./weekly-reviews": "./src/weekly-reviews.ts"
   },
   "scripts": {
     "test": "vitest run --root ../.. packages/database/src",

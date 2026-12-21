@@ -1,3 +1,11 @@
+import {
+  weeklyReviewInput,
+  weeklyReviewCreate,
+  weeklyReviewPreview,
+  weeklyReviewSchema,
+  weeklyReviewList,
+} from '@kompass/contracts/weekly';
+import { createWeeklyReviewStore } from '@kompass/database/weekly-reviews';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type pg from 'pg';
 import { z } from 'zod';
@@ -75,6 +83,58 @@ export function registerWeeklyRoutes(
         p.id,
         p.week,
         weeklyContributionInput.parse(req.body),
+      );
+    },
+  );
+  const reviews = createWeeklyReviewStore(pool);
+  app.get(
+    root + '/:week/reviews',
+    {
+      schema: {
+        params: json(params),
+        response: { 200: json(weeklyReviewList) },
+      },
+    },
+    (req) => {
+      const p = params.parse(req.params);
+      return reviews.list(actor(req), p.id, p.week);
+    },
+  );
+  app.post(
+    root + '/:week/review-preview',
+    {
+      schema: {
+        params: json(params),
+        body: json(weeklyReviewInput),
+        response: { 200: json(weeklyReviewPreview) },
+      },
+    },
+    (req) => {
+      const p = params.parse(req.params);
+      return reviews.preview(
+        actor(req),
+        p.id,
+        p.week,
+        weeklyReviewInput.parse(req.body),
+      );
+    },
+  );
+  app.post(
+    root + '/:week/reviews',
+    {
+      schema: {
+        params: json(params),
+        body: json(weeklyReviewCreate),
+        response: { 200: json(weeklyReviewSchema) },
+      },
+    },
+    (req) => {
+      const p = params.parse(req.params);
+      return reviews.capture(
+        actor(req),
+        p.id,
+        p.week,
+        weeklyReviewCreate.parse(req.body),
       );
     },
   );

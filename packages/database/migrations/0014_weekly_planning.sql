@@ -74,3 +74,34 @@ END $$;
 REVOKE ALL ON FUNCTION kompass.guard_weekly_priority() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION kompass.guard_weekly_priority() TO kompass_app;
 CREATE TRIGGER weekly_priority_scope BEFORE INSERT OR UPDATE OF area_id,role_id,value_id,goal_id ON kompass.weekly_priorities FOR EACH ROW EXECUTE FUNCTION kompass.guard_weekly_priority();
+
+--> statement-breakpoint
+CREATE TABLE kompass.weekly_reviews (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), workspace_id uuid NOT NULL, plan_id uuid NOT NULL,
+ revision integer NOT NULL CHECK(revision>0), schema_version integer NOT NULL CHECK(schema_version=1),
+ recorded_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+ author_id uuid NOT NULL DEFAULT kompass.actor_id() REFERENCES kompass.users(id),
+ recorded_name text NOT NULL CHECK(length(btrim(recorded_name)) BETWEEN 1 AND 80),
+ snapshot jsonb NOT NULL CHECK(jsonb_typeof(snapshot)='object'),
+ FOREIGN KEY(workspace_id,plan_id) REFERENCES kompass.weekly_plans(workspace_id,id),
+ UNIQUE(workspace_id,id), UNIQUE(workspace_id,plan_id,revision)
+);
+CREATE TABLE kompass.weekly_review_requests (
+ workspace_id uuid NOT NULL,request_id uuid NOT NULL,review_id uuid NOT NULL,
+ payload jsonb NOT NULL CHECK(jsonb_typeof(payload)='object'),
+ PRIMARY KEY(workspace_id,request_id),
+ FOREIGN KEY(workspace_id,review_id) REFERENCES kompass.weekly_reviews(workspace_id,id)
+);
+DO $$ DECLARE t text; BEGIN
+ FOREACH t IN ARRAY ARRAY['weekly_reviews','weekly_review_requests'] LOOP
+  EXECUTE format('ALTER TABLE kompass.%I ENABLE ROW LEVEL SECURITY',t);
+  EXECUTE format('ALTER TABLE kompass.%I FORCE ROW LEVEL SECURITY',t);
+  EXECUTE format('CREATE POLICY visible_content ON kompass.%I FOR SELECT TO kompass_app USING(EXISTS(SELECT 1 FROM kompass.workspaces w WHERE w.id=workspace_id))',t);
+  EXECUTE format('CREATE POLICY maintenance ON kompass.%I TO %I USING(true) WITH CHECK(true)',t,current_user);
+  EXECUTE format('GRANT SELECT ON kompass.%I TO kompass_app',t);
+ END LOOP;
+END $$;
+CREATE POLICY own_insert ON kompass.weekly_reviews FOR INSERT TO kompass_app WITH CHECK(author_id=kompass.actor_id() AND EXISTS(SELECT 1 FROM kompass.workspaces w WHERE w.id=workspace_id));
+CREATE POLICY authorized_insert ON kompass.weekly_review_requests FOR INSERT TO kompass_app WITH CHECK(EXISTS(SELECT 1 FROM kompass.workspaces w WHERE w.id=workspace_id));
+GRANT INSERT(workspace_id,plan_id,revision,schema_version,recorded_name,snapshot) ON kompass.weekly_reviews TO kompass_app;
+GRANT INSERT(workspace_id,request_id,review_id,payload) ON kompass.weekly_review_requests TO kompass_app;
