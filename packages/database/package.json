@@ -21,7 +21,8 @@
     "./weekly": "./src/weekly.ts",
     "./weekly-reviews": "./src/weekly-reviews.ts",
     "./reminders": "./src/reminders.ts",
-    "./finance": "./src/finance.ts"
+    "./finance": "./src/finance.ts",
+    "./finance-snapshots": "./src/finance-snapshots.ts"
   },
   "scripts": {
     "test": "vitest run --root ../.. packages/database/src",

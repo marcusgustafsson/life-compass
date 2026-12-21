@@ -54,3 +54,48 @@ export type AccountInput = z.infer<typeof accountInput>;
 export type AccountUpdate = z.infer<typeof accountUpdate>;
 export type FinanceAccount = z.infer<typeof accountDTO>;
 export type CurrencyTotal = z.infer<typeof currencyTotal>;
+
+export const financeDate = z.iso
+  .date()
+  .refine(
+    (value) => value >= '1900-01-01' && value <= '2200-12-31',
+    'Date outside supported range',
+  );
+export const snapshotInput = z.strictObject({
+  asOf: financeDate,
+  note: z.string().max(2000).default(''),
+});
+export const financeSnapshot = snapshotInput.extend({
+  timeZone: z.string().min(1).max(80),
+  accounts: z.array(accountDTO).max(100),
+  totals: z.array(currencyTotal).max(3),
+});
+export const snapshotPreview = z.object({
+  snapshot: financeSnapshot,
+  expectedContext: z.string().min(1).max(16384),
+});
+export const snapshotCreate = snapshotInput.extend({
+  requestId: uuid,
+  expectedContext: z.string().min(1).max(16384),
+});
+export const snapshotDTO = z.object({
+  id: z.uuid(),
+  workspaceId: z.uuid(),
+  asOf: financeDate,
+  recordedAt: z.iso.datetime(),
+  revision: z.number().int().positive(),
+  authorId: z.uuid(),
+  authorName: z.string().min(1).max(80),
+  schemaVersion: z.literal(1),
+  snapshot: financeSnapshot,
+});
+export const snapshotSummary = snapshotDTO
+  .omit({ authorId: true, schemaVersion: true, snapshot: true })
+  .extend({ totals: z.array(currencyTotal).max(3) });
+export const snapshotList = z.object({
+  items: z.array(snapshotSummary).max(50),
+  nextCursor: z.uuid().nullable(),
+});
+export type SnapshotInput = z.infer<typeof snapshotInput>;
+export type SnapshotCreate = z.infer<typeof snapshotCreate>;
+export type FinancialSnapshot = z.infer<typeof snapshotDTO>;

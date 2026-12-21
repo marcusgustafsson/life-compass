@@ -42,3 +42,35 @@ END $$;
 REVOKE ALL ON FUNCTION kompass.guard_finance_account() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION kompass.guard_finance_account() TO kompass_app;
 CREATE TRIGGER finance_account_write BEFORE INSERT OR UPDATE ON kompass.finance_accounts FOR EACH ROW EXECUTE FUNCTION kompass.guard_finance_account();
+
+--> statement-breakpoint
+CREATE TABLE kompass.finance_snapshots (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), workspace_id uuid NOT NULL REFERENCES kompass.workspaces(id),
+ as_of date NOT NULL CHECK(as_of BETWEEN '1900-01-01'::date AND '2200-12-31'::date),
+ recorded_at timestamptz NOT NULL DEFAULT clock_timestamp() CHECK(isfinite(recorded_at)),
+ revision integer NOT NULL CHECK(revision>0), schema_version integer NOT NULL CHECK(schema_version=1),
+ author_id uuid NOT NULL DEFAULT kompass.actor_id() REFERENCES kompass.users(id),
+ recorded_name text NOT NULL CHECK(length(btrim(recorded_name)) BETWEEN 1 AND 80),
+ snapshot jsonb NOT NULL CHECK(jsonb_typeof(snapshot)='object' AND snapshot ? 'asOf' AND snapshot->>'asOf'=as_of::text),
+ UNIQUE(workspace_id,id), UNIQUE(workspace_id,as_of,revision)
+);
+CREATE INDEX finance_snapshot_page ON kompass.finance_snapshots(workspace_id,recorded_at DESC,id DESC);
+CREATE TABLE kompass.finance_snapshot_requests (
+ workspace_id uuid NOT NULL,request_id uuid NOT NULL,snapshot_id uuid NOT NULL,
+ payload jsonb NOT NULL CHECK(jsonb_typeof(payload)='object'),
+ PRIMARY KEY(workspace_id,request_id),
+ FOREIGN KEY(workspace_id,snapshot_id) REFERENCES kompass.finance_snapshots(workspace_id,id)
+);
+DO $$ DECLARE t text; BEGIN
+ FOREACH t IN ARRAY ARRAY['finance_snapshots','finance_snapshot_requests'] LOOP
+  EXECUTE format('ALTER TABLE kompass.%I ENABLE ROW LEVEL SECURITY',t);
+  EXECUTE format('ALTER TABLE kompass.%I FORCE ROW LEVEL SECURITY',t);
+  EXECUTE format('CREATE POLICY visible_finance ON kompass.%I FOR SELECT TO kompass_app USING(EXISTS(SELECT 1 FROM kompass.workspaces w WHERE w.id=workspace_id))',t);
+  EXECUTE format('CREATE POLICY maintenance ON kompass.%I TO %I USING(true) WITH CHECK(true)',t,current_user);
+  EXECUTE format('GRANT SELECT ON kompass.%I TO kompass_app',t);
+ END LOOP;
+END $$;
+CREATE POLICY own_insert ON kompass.finance_snapshots FOR INSERT TO kompass_app WITH CHECK(author_id=kompass.actor_id() AND EXISTS(SELECT 1 FROM kompass.workspaces w WHERE w.id=workspace_id));
+CREATE POLICY authorized_insert ON kompass.finance_snapshot_requests FOR INSERT TO kompass_app WITH CHECK(EXISTS(SELECT 1 FROM kompass.workspaces w WHERE w.id=workspace_id));
+GRANT INSERT(workspace_id,as_of,revision,schema_version,recorded_name,snapshot) ON kompass.finance_snapshots TO kompass_app;
+GRANT INSERT(workspace_id,request_id,snapshot_id,payload) ON kompass.finance_snapshot_requests TO kompass_app;

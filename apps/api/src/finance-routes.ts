@@ -1,3 +1,11 @@
+import { createFinanceSnapshotStore } from '@kompass/database/finance-snapshots';
+import {
+  snapshotInput,
+  snapshotCreate,
+  snapshotPreview,
+  snapshotDTO,
+  snapshotList,
+} from '@kompass/contracts/finance';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type pg from 'pg';
 import { z } from 'zod';
@@ -24,6 +32,78 @@ export function registerFinanceRoutes(
 ) {
   const store = createFinanceStore(pool),
     root = '/api/workspaces/:id/finance';
+  const history = createFinanceSnapshotStore(pool),
+    snapshotParams = workspaceParams.extend({
+      snapshotId: z.uuid().transform((value) => value.toLowerCase()),
+    });
+  app.post(
+    root + '/snapshot-preview',
+    {
+      preValidation: async (req) => {
+        snapshotInput.parse(req.body);
+      },
+      schema: {
+        params: json(workspaceParams),
+        body: json(snapshotInput),
+        response: { 200: json(snapshotPreview) },
+      },
+    },
+    (req) =>
+      history.preview(
+        actor(req),
+        workspaceParams.parse(req.params).id,
+        snapshotInput.parse(req.body),
+      ),
+  );
+  app.post(
+    root + '/snapshots',
+    {
+      preValidation: async (req) => {
+        snapshotCreate.parse(req.body);
+      },
+      schema: {
+        params: json(workspaceParams),
+        body: json(snapshotCreate),
+        response: { 200: json(snapshotDTO) },
+      },
+    },
+    (req) =>
+      history.capture(
+        actor(req),
+        workspaceParams.parse(req.params).id,
+        snapshotCreate.parse(req.body),
+      ),
+  );
+  app.get(
+    root + '/snapshots',
+    {
+      schema: {
+        params: json(workspaceParams),
+        querystring: json(archivedQuery),
+        response: { 200: json(snapshotList) },
+      },
+    },
+    (req) =>
+      history.list(
+        actor(req),
+        workspaceParams.parse(req.params).id,
+        archivedQuery.parse(req.query).before,
+      ),
+  );
+  app.get(
+    root + '/snapshots/:snapshotId',
+    {
+      schema: {
+        params: json(snapshotParams),
+        response: { 200: json(snapshotDTO) },
+      },
+    },
+    (req) => {
+      const p = snapshotParams.parse(req.params);
+      return history.detail(actor(req), p.id, p.snapshotId);
+    },
+  );
+
   app.get(
     root + '/context',
     {

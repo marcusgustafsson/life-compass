@@ -579,3 +579,272 @@ it('rechecks membership after a held removal lock before accepting creation', as
     gate.release();
   }
 });
+
+const snapshots = (w: string) => endpoint(w) + '/snapshots';
+const accountEdit = (row: Record<string, unknown>, changes: object = {}) => ({
+  id: row.id,
+  kind: row.kind,
+  title: row.title,
+  note: row.note,
+  currency: row.currency,
+  amount: row.amount,
+  archived: row.archived,
+  expectedVersion: row.version,
+  ...changes,
+});
+async function snapshotBody(w: string, who = 'alex', overrides: object = {}) {
+  const context = (await get(who, endpoint(w) + '/context')).json();
+  const values = {
+    asOf: context.asOf,
+    note: 'Manuellt sparade siffror',
+    ...overrides,
+  };
+  const preview = await command(who, endpoint(w) + '/snapshot-preview', values);
+  return {
+    ...values,
+    requestId: randomUUID(),
+    expectedContext: preview.expectedContext,
+  };
+}
+it('captures exact immutable balances and replays the original request after edits, archive and restore', async () => {
+  const { w } = await shared('Sparade siffror');
+  const asset = await command('alex', accounts(w), {
+    ...input('Tillgång'),
+    amount: '0.30',
+    note: 'Ursprunglig anteckning',
+  });
+  await command('alex', accounts(w), {
+    ...input('Skuld'),
+    kind: 'liability',
+    amount: '0.15',
+  });
+  const body = await snapshotBody(w);
+  const [a, b] = await Promise.all([
+    command('alex', snapshots(w), body),
+    command('alex', snapshots(w), body),
+  ]);
+  expect(a.id).toBe(b.id);
+  expect(a.revision).toBe(1);
+  expect(a.snapshot.totals).toEqual([
+    { currency: 'SEK', assets: '0.30', liabilities: '0.15', net: '0.15' },
+  ]);
+  const changed = await command(
+    'alex',
+    edit(w, asset.id),
+    accountEdit(asset, { amount: '99', note: 'Ny anteckning', archived: true }),
+  );
+  await command(
+    'alex',
+    edit(w, asset.id),
+    accountEdit(changed, { archived: false }),
+  );
+  expect((await get('alex', snapshots(w) + '/' + a.id)).json()).toEqual(a);
+  expect((await command('alex', snapshots(w), body)).id).toBe(a.id);
+  expect(
+    (await post('alex', snapshots(w), { ...body, note: 'Annat' })).statusCode,
+  ).toBe(409);
+  expect((await get('alex', snapshots(w))).json().items).toHaveLength(1);
+  const second = await command('alex', snapshots(w), await snapshotBody(w));
+  expect(second.revision).toBe(2);
+  expect(second.snapshot.totals[0].assets).toBe('99.00');
+});
+for (const change of ['added', 'changed', 'archived', 'restored'] as const)
+  it('conflicts when a preview source is ' + change, async () => {
+    const { w } = await shared('Ändrad förhandsgranskning ' + change);
+    let row = await command('alex', accounts(w), input());
+    if (change === 'restored')
+      row = await command(
+        'alex',
+        edit(w, row.id),
+        accountEdit(row, { archived: true }),
+      );
+    const body = await snapshotBody(w);
+    if (change === 'added')
+      await command('alex', accounts(w), input('Tillagd'));
+    else
+      await command(
+        'alex',
+        edit(w, row.id),
+        accountEdit(
+          row,
+          change === 'changed'
+            ? { amount: '11' }
+            : { archived: change === 'archived' },
+        ),
+      );
+    const result = await post('alex', snapshots(w), body);
+    expect(result.statusCode).toBe(409);
+    expect(result.json().code).toBe('PREVIEW_CHANGED');
+    expect((await get('alex', snapshots(w))).json().items).toEqual([]);
+  });
+it('validates manual as-of dates and orders later recordings independently of backdated labels', async () => {
+  const { w } = await shared('Manuellt historikdatum');
+  const today = (await get('alex', endpoint(w) + '/context')).json().asOf;
+  const tomorrow = new Date(Date.parse(today + 'T12:00Z') + 86400000)
+    .toISOString()
+    .slice(0, 10);
+  for (const asOf of [tomorrow, '2026-02-30', '1899-12-31', '2201-01-01'])
+    expect(
+      (
+        await post('alex', endpoint(w) + '/snapshot-preview', {
+          asOf,
+          note: '',
+        })
+      ).statusCode,
+    ).toBe(400);
+  const current = await command('alex', snapshots(w), await snapshotBody(w));
+  const past = await command(
+    'alex',
+    snapshots(w),
+    await snapshotBody(w, 'alex', { asOf: '1900-01-01' }),
+  );
+  const items = (await get('alex', snapshots(w))).json().items;
+  expect(items.map((r: { id: string }) => r.id)).toEqual([past.id, current.id]);
+  expect(items[0]).toMatchObject({
+    asOf: '1900-01-01',
+    revision: 1,
+    recordedAt: expect.any(String),
+  });
+  expect(past.snapshot.accounts).toEqual([]);
+  expect(past.snapshot.totals).toEqual([]);
+});
+it('paginates summary-only history and authorizes cursors and on-demand details', async () => {
+  const { w } = await shared('Sidhistorik', true);
+  await command('alex', accounts(w), {
+    ...input('Detaljens post'),
+    note: 'Bara i detaljer',
+  });
+  const captured = await command('alex', snapshots(w), await snapshotBody(w));
+  await owner.query(
+    "UPDATE kompass.finance_snapshots SET recorded_at='2026-01-01T00:00Z' WHERE id=$1",
+    [captured.id],
+  );
+  await owner.query(
+    `INSERT INTO kompass.finance_snapshots(workspace_id,as_of,revision,schema_version,author_id,recorded_name,snapshot,recorded_at) SELECT workspace_id,as_of,n,1,author_id,recorded_name,snapshot,'2026-01-01T00:00Z' FROM kompass.finance_snapshots CROSS JOIN generate_series(2,51)n WHERE id=$1`,
+    [captured.id],
+  );
+  const first = (await get('bea', snapshots(w))).json();
+  expect(first.items).toHaveLength(50);
+  expect(first.nextCursor).toBeTruthy();
+  expect(JSON.stringify(first)).not.toContain('Bara i detaljer');
+  expect(JSON.stringify(first)).not.toContain('Detaljens post');
+  expect(first.items[0]).not.toHaveProperty('snapshot');
+  expect(first.items[0]).not.toHaveProperty('note');
+  const second = (
+    await get('bea', snapshots(w) + '?before=' + first.nextCursor)
+  ).json();
+  expect(second.items).toHaveLength(1);
+  expect(second.nextCursor).toBeNull();
+  expect(new Set([...first.items, ...second.items].map((r) => r.id)).size).toBe(
+    51,
+  );
+  expect(
+    (await get('bea', snapshots(w) + '/' + captured.id)).json().snapshot
+      .accounts[0].note,
+  ).toBe('Bara i detaljer');
+  expect((await get('outsider', snapshots(w))).statusCode).toBe(404);
+  expect(
+    (await get('outsider', snapshots(w) + '/' + captured.id)).statusCode,
+  ).toBe(404);
+  expect(
+    (
+      await get(
+        'alex',
+        snapshots(people.alex!.personalWorkspaceId) +
+          '?before=' +
+          first.nextCursor,
+      )
+    ).statusCode,
+  ).toBe(404);
+  expect(
+    (
+      await get(
+        'alex',
+        snapshots(people.alex!.personalWorkspaceId) + '/' + captured.id,
+      )
+    ).statusCode,
+  ).toBe(404);
+});
+it('protects immutable snapshot bodies, recorded identities, request payloads and cross-workspace references', async () => {
+  const { w } = await shared('Skyddad historik'),
+    { w: other } = await shared('Annan historik');
+  const body = await snapshotBody(w),
+    saved = await command('alex', snapshots(w), body);
+  for (const [sql, args] of [
+    [
+      "UPDATE kompass.finance_snapshots SET snapshot='{}' WHERE id=$1",
+      [saved.id],
+    ],
+    [
+      'UPDATE kompass.finance_snapshots SET author_id=$2 WHERE id=$1',
+      [saved.id, people.bea!.id],
+    ],
+    ['DELETE FROM kompass.finance_snapshots WHERE id=$1', [saved.id]],
+    [
+      "UPDATE kompass.finance_snapshot_requests SET payload='{}' WHERE request_id=$1",
+      [body.requestId],
+    ],
+    [
+      'DELETE FROM kompass.finance_snapshot_requests WHERE request_id=$1',
+      [body.requestId],
+    ],
+    [
+      "INSERT INTO kompass.finance_snapshot_requests(workspace_id,request_id,snapshot_id,payload) VALUES($1,$2,$3,'{}')",
+      [other, randomUUID(), saved.id],
+    ],
+    [
+      "INSERT INTO kompass.finance_snapshots(workspace_id,as_of,revision,schema_version,author_id,recorded_name,snapshot) VALUES($1,'2026-01-01',1,1,$2,'Förfalskad','{}')",
+      [other, people.bea!.id],
+    ],
+  ] as const)
+    await expect(
+      withActor(runtime, people.alex!.id, (c) => c.query(sql, [...args])),
+    ).rejects.toThrow();
+  expect((await get('alex', snapshots(w) + '/' + saved.id)).json()).toEqual(
+    saved,
+  );
+});
+it('authorizes replay per actor and rejects capture after membership is removed behind a held lock', async () => {
+  const { group, w } = await shared('Historikbehörighet', true);
+  const body = await snapshotBody(w, 'bea');
+  const saved = await command('bea', snapshots(w), body);
+  expect((await post('alex', snapshots(w), body)).statusCode).toBe(409);
+  const next = await snapshotBody(w, 'bea');
+  const gate = await owner.connect();
+  try {
+    await gate.query('BEGIN');
+    await gate.query('SELECT id FROM kompass.groups WHERE id=$1 FOR UPDATE', [
+      group,
+    ]);
+    const request = post('bea', snapshots(w), next);
+    let blocked = false;
+    for (let i = 0; i < 100; i++) {
+      if (
+        (
+          await owner.query(
+            "SELECT 1 FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' AND query LIKE '%lock_content_workspace%'",
+          )
+        ).rowCount
+      ) {
+        blocked = true;
+        break;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    expect(blocked).toBe(true);
+    await gate.query(
+      'DELETE FROM kompass.group_members WHERE group_id=$1 AND user_id=$2',
+      [group, people.bea!.id],
+    );
+    await gate.query('COMMIT');
+    expect((await request).statusCode).toBe(404);
+  } finally {
+    await gate.query('ROLLBACK');
+    gate.release();
+  }
+  expect((await post('bea', snapshots(w), body)).statusCode).toBe(404);
+  expect((await get('bea', snapshots(w) + '/' + saved.id)).statusCode).toBe(
+    404,
+  );
+  expect((await get('alex', snapshots(w))).json().items).toHaveLength(1);
+});
