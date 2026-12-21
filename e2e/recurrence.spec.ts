@@ -111,6 +111,7 @@ test('previews, creates, changes and stops a task series while completed checkli
   await page
     .getByRole('button', { name: 'Spara uppgift', exact: true })
     .click();
+  await expect(task.getByText(/^Klart ·/)).toBeVisible();
   const completed = (
     await (await page.request.get(system.url + p + '/tasks')).json()
   ).tasks.find((t: { id: string }) => t.id === first.id);

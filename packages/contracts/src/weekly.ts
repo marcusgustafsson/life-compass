@@ -109,12 +109,17 @@ export const weeklyContext = z.object({
   timeZone: z.string(),
   currentWeek: weekDate,
 });
+// Annual input validation stays server-side; persisted response zones may be
+// newer than a reader's browser timezone database, including in old snapshots.
+const directionPlan = annualPlan.extend({
+  timeZone: z.string().min(1).max(80),
+});
 export const weeklyView = z.object({
   plan: weeklyPlanSchema.nullable(),
   contributions: z.array(weeklyContributionSchema).max(1000),
   compassChoices: z.array(compassItem).max(1000),
   goals: z.array(goalSchema).max(1000),
-  directionPlans: z.array(annualPlan).max(2),
+  directionPlans: z.array(directionPlan).max(2),
   schedule: calendarView,
   overlaps: weeklyOverlapSchema,
 });
@@ -165,7 +170,7 @@ export const weeklySnapshot = weeklyReviewInput.extend({
   plan: weeklyPlanSchema,
   compass: z.array(compassItem).max(1000),
   goals: z.array(goalSchema).max(1000),
-  directionPlans: z.array(annualPlan).max(2),
+  directionPlans: z.array(directionPlan).max(2),
   contributions: z.array(weeklyContributionSchema).max(1000),
   schedule: calendarView.omit({ assignees: true }),
   overlaps: weeklyOverlapSchema,

@@ -51,6 +51,10 @@ function WeeklyWorkspace({ id, session }: { id: string; session: Session }) {
     networkMode: 'always',
     refetchOnReconnect: 'always',
   });
+  useEffect(() => {
+    if (accessDenied(query.error))
+      window.dispatchEvent(new Event(accessChanged));
+  }, [query.error]);
   const fallback = query.error ? (
     <ReadError error={query.error} retry={() => void query.refetch()} />
   ) : undefined;
@@ -174,6 +178,10 @@ function WeekPage({
     networkMode: 'always',
     refetchOnReconnect: 'always',
   });
+  useEffect(() => {
+    if (accessDenied(query.error) || accessDenied(history.error))
+      window.dispatchEvent(new Event(accessChanged));
+  }, [query.error, history.error]);
   const [editor, setEditor] = useState<Editor>(),
     [notice, setNotice] = useState('');
   const counter = useRef(0),

@@ -216,7 +216,7 @@ Status: completed and independently reviewed/verified locally with **364 passing
 
 ### Epic 6.3: Weekly planning and reminders
 
-Status: in progress. Weekly contracts, scoped plans/priorities and individual contributions pass local backend checks; reviews, UI and final verification remain. Opt-in reminders follow as a separate slice. See the [weekly plan](superpowers/plans/2026-12-21-weekly-planning.md).
+Status: in progress. Weekly planning, individual contributions and immutable reviews are independently reviewed and pass419 local tests. Reviewed migration0014 is applied locally and authenticated plan/contribution/review/history works through the frontend proxy. GitHub delivery checks are tracked in PR1. Opt-in reminders follow as a separate slice. See the [weekly plan](superpowers/plans/2026-12-21-weekly-planning.md).
 
 - [ ] Define acceptance and write/run failing behavior tests.
 - [ ] Implement: Values-based priorities, timeboxing/recovery, weekly reviews, opt-in reminders and retryable background work.
@@ -350,7 +350,7 @@ Minor deferred: retry demo uses Storybook Reload story for reset; its check-agai
 
 2026-12-20: phases 4.1–4.3 passed local review and 164 tests (26 unit/API/component/contract, 39 PostgreSQL, 4 infrastructure, 34 app browser, 61 catalog). See the [execution record](implementation-log.md) for scope and deferred minor follow-ups.
 
-Next task: phase6.3 weekly planning, followed by opt-in reminders and retryable background work.
+Next task: phase6.3 opt-in in-app reminders and retryable local background work; see the [reminder plan](superpowers/plans/2026-12-21-reminders.md).
 
 2026-12-20: phase 5 local verification passes 209 tests (33 unit/API/component/contract, 49 PostgreSQL, 4 infrastructure, 62 app browser, 61 catalog), including independent-review regressions. Locked installation, typecheck, lint, formatting, application/catalog builds and credential-free synth passed. Additive migrations 0006–0008 are applied locally; hosted release gates remain open. See [PR checks](https://github.com/marcusgustafsson/life-compass/pull/1/checks) for GitHub delivery status.
 

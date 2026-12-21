@@ -68,6 +68,163 @@ async function reviewDraft(page: Page) {
     }),
   ).toBeFocused();
 }
+test('preserves endpoint offsets and source-zone times in the week, preview and history', async ({
+  page,
+  system,
+}) => {
+  const user = await login(page, system.url, 'weekly-offsets@example.test'),
+    w = user.personalWorkspaceId,
+    date = '2026-10-19';
+  await command(page, system.url, apiWeek(w, date), {
+    ...blank,
+    focus: 'Omställningsveckan',
+  });
+  for (const [title, localStart, timeZone, disambiguation] of [
+    ['Omställningssamtal', '2026-10-25T02:45', 'Europe/Stockholm', 'earlier'],
+    ['Samtal i New York', '2026-10-25T10:00', 'America/New_York', 'reject'],
+  ])
+    await command(
+      page,
+      system.url,
+      '/api/workspaces/' + w + '/calendar/events',
+      {
+        title,
+        localStart,
+        timeZone,
+        disambiguation,
+        durationMinutes: 30,
+        kind: 'timed',
+        description: '',
+        location: '',
+        category: 'activity',
+        participantIds: [],
+      },
+    );
+  await open(page, system.url, w, date);
+  const checkTimes = async (count: number) => {
+    const schedules = page.getByRole('region', {
+      name: 'Veckans kalender',
+      exact: true,
+    });
+    await expect(schedules).toHaveCount(count);
+    for (const schedule of await schedules.all()) {
+      const rollback = schedule
+        .getByRole('listitem')
+        .filter({ hasText: 'Omställningssamtal' });
+      await expect(rollback).toContainText('2026-10-25 02:45 UTC+02:00');
+      await expect(rollback).toContainText('2026-10-25 02:15 UTC+01:00');
+      const source = schedule
+        .getByRole('listitem')
+        .filter({ hasText: 'Samtal i New York' });
+      await expect(source).toContainText('2026-10-25 15:00 UTC+01:00');
+      await expect(source).toContainText('2026-10-25 10:00');
+      await expect(source).toContainText('America/New_York');
+    }
+  };
+  await checkTimes(1);
+  await reviewDraft(page);
+  await checkTimes(2);
+  await page
+    .getByRole('button', { name: 'Spara veckoreflektion', exact: true })
+    .click();
+  const history = page.getByRole('article', {
+    name: 'Veckoreflektion 1',
+    exact: true,
+  });
+  await history.getByText('Visa sparat underlag', { exact: true }).click();
+  await checkTimes(2);
+  await page.reload();
+  await page
+    .getByRole('article', { name: 'Veckoreflektion 1', exact: true })
+    .getByText('Visa sparat underlag', { exact: true })
+    .click();
+  await checkTimes(2);
+});
+
+test('reads live annual direction and saved weekly history with an older browser zone database', async ({
+  page,
+  system,
+}) => {
+  const user = await login(page, system.url, 'weekly-new-zone@example.test'),
+    w = user.personalWorkspaceId;
+  const annual = {
+    timeZone: 'America/Coyhaique',
+    vision: '',
+    theme: 'Riktning i ny tidszon',
+    priorities: '',
+    more: '',
+    less: '',
+    quarters: [1, 2, 3, 4].map((quarter) => ({
+      quarter,
+      theme: '',
+      priorities: '',
+    })),
+  };
+  await command(
+    page,
+    system.url,
+    '/api/workspaces/' + w + '/plans/2026',
+    annual,
+  );
+  await command(page, system.url, apiWeek(w), {
+    ...blank,
+    focus: 'Veckan går att läsa',
+  });
+  const notes = { conclusion: 'Historik med ny tidszon', nextSteps: '' };
+  const preview = await command(
+    page,
+    system.url,
+    apiWeek(w) + '/review-preview',
+    notes,
+  );
+  await command(page, system.url, apiWeek(w) + '/reviews', {
+    ...notes,
+    requestId: crypto.randomUUID(),
+    expectedContext: preview.expectedContext,
+  });
+  await page.addInitScript(() => {
+    const Original = Intl.DateTimeFormat;
+    Intl.DateTimeFormat = new Proxy(Original, {
+      construct(target, args) {
+        if (args[1]?.timeZone === 'America/Coyhaique')
+          throw new RangeError('Simulated older browser timezone database');
+        return Reflect.construct(target, args);
+      },
+    });
+  });
+  await open(page, system.url, w);
+  await expect(
+    page.getByText('Veckan går att läsa', { exact: true }).first(),
+  ).toBeVisible();
+  await expect(
+    page.getByText('Riktning i ny tidszon', { exact: true }).first(),
+  ).toBeVisible();
+  const record = page.getByRole('article', {
+    name: 'Veckoreflektion 1',
+    exact: true,
+  });
+  await record.getByText('Visa sparat underlag', { exact: true }).click();
+  await expect(
+    record.getByText('Riktning i ny tidszon', { exact: true }),
+  ).toBeVisible();
+  await command(page, system.url, '/api/workspaces/' + w + '/plans/2026/edit', {
+    ...annual,
+    expectedVersion: 1,
+    timeZone: 'UTC',
+    theme: 'Senare årsplan',
+  });
+  await page.reload();
+  await expect(page.getByText('Senare årsplan', { exact: true })).toBeVisible();
+  await page
+    .getByRole('article', { name: 'Veckoreflektion 1', exact: true })
+    .getByText('Visa sparat underlag', { exact: true })
+    .click();
+  await expect(
+    page
+      .getByRole('article', { name: 'Veckoreflektion 1', exact: true })
+      .getByText('Riktning i ny tidszon', { exact: true }),
+  ).toBeVisible();
+});
 test('plans a private week, reorders priorities, records recovery and preserves an explicit review', async ({
   page,
   system,
@@ -204,7 +361,7 @@ test('normalizes date navigation across New Year and shows both annual direction
       less: '',
       quarters: [1, 2, 3, 4].map((quarter) => ({
         quarter,
-        theme: 'Kvartal ' + quarter,
+        theme: `Tema ${year} kvartal ${quarter}`,
         priorities: '',
       })),
     });
@@ -237,6 +394,18 @@ test('normalizes date navigation across New Year and shows both annual direction
   await expect(page).toHaveURL(system.url + route(w, '2026-12-28'));
   await expect(page.getByText('Riktning 2026', { exact: true })).toBeVisible();
   await expect(page.getByText('Riktning 2027', { exact: true })).toBeVisible();
+  await expect(
+    page.getByText('Tema 2026 kvartal 4', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText('Tema 2027 kvartal 1', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText('Tema 2026 kvartal 2', { exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByText('Tema 2027 kvartal 3', { exact: true }),
+  ).toHaveCount(0);
   await expect(
     page.getByRole('region', { name: 'Tider som överlappar', exact: true }),
   ).toContainText('Första samtalet');
@@ -429,101 +598,119 @@ test('requires a valid sign-in return path and hides private weeks from another 
     page.getByText('Privat veckoriktning', { exact: true }),
   ).toHaveCount(0);
 });
-test('supports group collaboration and author-owned reflections, then clears a revoked draft', async ({
-  page,
-  browser,
-  system,
-}) => {
-  const context = await browser.newContext(),
-    member = await context.newPage();
-  try {
-    const owner = await login(page, system.url, 'weekly-owner@example.test');
-    const b = await login(member, system.url, 'weekly-member@example.test');
-    const group = await command(page, system.url, '/api/groups', {
-      name: 'Vännernas vecka',
-    });
-    const invitation = await command(
-      page,
-      system.url,
-      '/api/groups/' + group.id + '/invitations',
-      { email: 'weekly-member@example.test' },
-    );
-    await command(
-      member,
-      system.url,
-      '/api/invitations/' +
-        new URL(invitation.url).pathname.split('/').pop() +
-        '/accept',
-      {},
-    );
-    const w = (
-      await (
-        await page.request.get(system.url + '/api/groups/' + group.id)
-      ).json()
-    ).workspaceId;
-    await command(page, system.url, apiWeek(owner.personalWorkspaceId), {
-      ...blank,
-      focus: 'Privat ägarriktning',
-    });
-    await open(page, system.url, w);
-    await newDraft(page, 'Gemensam riktning');
-    await page
-      .getByRole('button', { name: 'Spara veckoplan', exact: true })
-      .click();
-    await open(member, system.url, w);
-    await expect(
-      member.getByText('Gemensam riktning', { exact: true }),
-    ).toBeVisible();
-    await expect(
-      member.getByText('Privat ägarriktning', { exact: true }),
-    ).toHaveCount(0);
-    await member
-      .getByRole('button', { name: 'Skriv min reflektion', exact: true })
-      .click();
-    await member
-      .getByLabel('Min reflektion', { exact: true })
-      .fill('Medlemmens egna ord');
-    await member
-      .getByRole('button', { name: 'Spara min reflektion', exact: true })
-      .click();
-    await page.reload();
-    await expect(
-      page.getByText('Medlemmens egna ord', { exact: true }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole('button', {
-        name: 'Redigera min reflektion',
-        exact: true,
-      }),
-    ).toHaveCount(0);
-    await member
-      .getByRole('button', { name: 'Redigera veckoplan', exact: true })
-      .click();
-    await member
-      .getByLabel('Veckans riktning', { exact: true })
-      .fill('Medlemmens utkast');
-    await command(
-      page,
-      system.url,
-      '/api/groups/' + group.id + '/members/' + b.id,
-      {},
-      'DELETE',
-    );
-    await member.evaluate(() => {
-      dispatchEvent(new Event('offline'));
-      dispatchEvent(new Event('online'));
-    });
-    await expect(member.getByRole('alert')).toBeVisible();
-    await expect(
-      member.getByLabel('Veckans riktning', { exact: true }),
-    ).toHaveCount(0);
-    await expect(
-      member.getByText('Medlemmens egna ord', { exact: true }),
-    ).toHaveCount(0);
-  } finally {
-    await context.close();
-  }
-});
+for (const denial of ['reconnect', 'navigate', 'history'] as const)
+  test(`supports group collaboration and clears a revoked draft via ${denial}`, async ({
+    page,
+    browser,
+    system,
+  }) => {
+    const context = await browser.newContext(),
+      member = await context.newPage();
+    try {
+      const owner = await login(page, system.url, 'weekly-owner@example.test');
+      const b = await login(member, system.url, 'weekly-member@example.test');
+      const group = await command(page, system.url, '/api/groups', {
+        name: 'Vännernas vecka',
+      });
+      const invitation = await command(
+        page,
+        system.url,
+        '/api/groups/' + group.id + '/invitations',
+        { email: 'weekly-member@example.test' },
+      );
+      await command(
+        member,
+        system.url,
+        '/api/invitations/' +
+          new URL(invitation.url).pathname.split('/').pop() +
+          '/accept',
+        {},
+      );
+      const w = (
+        await (
+          await page.request.get(system.url + '/api/groups/' + group.id)
+        ).json()
+      ).workspaceId;
+      await command(page, system.url, apiWeek(owner.personalWorkspaceId), {
+        ...blank,
+        focus: 'Privat ägarriktning',
+      });
+      await open(page, system.url, w);
+      await newDraft(page, 'Gemensam riktning');
+      await page
+        .getByRole('button', { name: 'Spara veckoplan', exact: true })
+        .click();
+      await open(member, system.url, w);
+      await expect(
+        member.getByText('Gemensam riktning', { exact: true }),
+      ).toBeVisible();
+      await expect(
+        member.getByText('Privat ägarriktning', { exact: true }),
+      ).toHaveCount(0);
+      await member
+        .getByRole('button', { name: 'Skriv min reflektion', exact: true })
+        .click();
+      await member
+        .getByLabel('Min reflektion', { exact: true })
+        .fill('Medlemmens egna ord');
+      await member
+        .getByRole('button', { name: 'Spara min reflektion', exact: true })
+        .click();
+      await page.reload();
+      await expect(
+        page.getByText('Medlemmens egna ord', { exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole('button', {
+          name: 'Redigera min reflektion',
+          exact: true,
+        }),
+      ).toHaveCount(0);
+      await member
+        .getByRole('button', { name: 'Redigera veckoplan', exact: true })
+        .click();
+      await member
+        .getByLabel('Veckans riktning', { exact: true })
+        .fill('Medlemmens utkast');
+      await command(
+        page,
+        system.url,
+        '/api/groups/' + group.id + '/members/' + b.id,
+        {},
+        'DELETE',
+      );
+      if (denial === 'reconnect') {
+        await member.evaluate(() => {
+          dispatchEvent(new Event('offline'));
+          dispatchEvent(new Event('online'));
+        });
+      } else {
+        if (denial === 'history')
+          await member.route('**/weekly/2026-12-21', (route) =>
+            route.fulfill({
+              status: 503,
+              contentType: 'application/json',
+              body: JSON.stringify({ code: 'UNAVAILABLE' }),
+            }),
+          );
+        await member
+          .getByRole('link', { name: 'Nästa vecka', exact: true })
+          .click();
+      }
+      await expect(
+        member.getByText('Vännernas vecka', { exact: true }),
+      ).toHaveCount(0);
+      await expect(member.getByRole('alert')).toBeVisible();
+      await expect(
+        member.getByLabel('Veckans riktning', { exact: true }),
+      ).toHaveCount(0);
+      await expect(
+        member.getByText('Medlemmens egna ord', { exact: true }),
+      ).toHaveCount(0);
+    } finally {
+      await context.close();
+    }
+  });
 
 test('supports keyboard creation, priority reordering and cancel focus', async ({
   page,

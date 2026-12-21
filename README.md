@@ -2,7 +2,7 @@
 
 A personal and group life OS for family and friends connecting values, annual direction, everyday choices and reflection.
 
-**Status: local planning preview.** Independent accounts/groups, configurable Life Compasses, immutable Life Wheel history/comparison, selected read-sharing, annual plans/goals, milestones and recorded reviews are implemented. Epic 6.1 adds standalone goal history, projects, tasks, subtasks and reusable checklist templates; it is independently reviewed and verified locally. Use fictional `.test` accounts locally. The internal calendar and finite recurring task/event series are implemented, including explicit previews and future-only changes. Live Cognito and AWS hosting remain release work; weekly planning is the next roadmap slice. Source is public; application data is authorization-controlled.
+**Status: local planning preview.** Independent accounts/groups, configurable Life Compasses, immutable Life Wheel history/comparison, selected read-sharing, annual plans/goals, milestones and recorded reviews are implemented. Epic 6.1 adds standalone goal history, projects, tasks, subtasks and reusable checklist templates; it is independently reviewed and verified locally. Use fictional `.test` accounts locally. The internal calendar and finite recurring task/event series are implemented, including explicit previews and future-only changes. Live Cognito and AWS hosting remain release work; weekly planning and immutable weekly reflections are independently reviewed and verified locally. Opt-in in-app reminders are next. Source is public; application data is authorization-controlled.
 
 ## Start here
 
@@ -14,7 +14,7 @@ A personal and group life OS for family and friends connecting values, annual di
 - [Security](docs/security.md) · [Testing](docs/testing-strategy.md)
 - [Design system](docs/design-system.md)
 - [AWS and GitHub deployment](docs/deployment.md)
-- [Latest implementation slice](docs/superpowers/plans/2026-12-20-everyday-planning.md)
+- [Latest implementation slice](docs/superpowers/plans/2026-12-21-weekly-planning.md)
 - [Agent instructions](AGENTS.md)
 
 ## Development
@@ -34,6 +34,8 @@ Open http://localhost:5173. Vite proxies `/health`, `/api` and `/auth` to the AP
 Readiness checks database access and the base account-schema migration floor through the restricted runtime role. Run all committed migrations and functional checks to verify the complete application schema. Liveness remains healthy during a database outage. Dependency failures return only a generic status; no connection details reach the browser. The browser has a five-second request deadline, and the API bounds its readiness response to two seconds.
 
 Public technical endpoints: `/health/live`, `/health/ready`, `/openapi.json`. Account, group and planning routes are documented in OpenAPI. Open `/account` to use fictional `.test` accounts; `/groups` lists your groups; `/overview` lets you switch between Mitt liv, a group and Samlad översikt. Each overview card links to its compass, wheel, shared reflections, annual plans, standalone goals, tasks and projects. `/workspaces/:id/goals` includes financial/frequency metrics and immutable history. `/workspaces/:id/tasks` supports title-only inbox capture, dated/assigned tasks, one-level subtasks, checklists and templates; `/workspaces/:id/projects` groups related tasks. Templates create independent copies and task completion never silently completes a goal or another task. Annual plans have independent years, reusable goals, milestones with month navigation/timeline, and immutable period reviews with individual group contributions. Start by adding a life area, then record a reflection. Sharing previews only selected fields; recipients receive a read-only copy. Create an invitation for a second fictional address, then open its link in a separate browser profile/private window. The recipient signs in with that address and explicitly accepts. No email is sent.
+
+Weekly planning lives at `/workspaces/:id/week` and opens the current week in the workspace time zone. Choose a date to view its Monday-start week, add optional priorities/reasons/context links and recovery intentions, or follow the week's calendar link to schedule time. Each member writes their own contribution. An explicit review preview captures a stable historical snapshot; later edits do not rewrite it. Empty schedules and plans without an annual plan are supported. Group planning never includes a member's private workspace. Apply all committed migrations before trying the weekly flow.
 
 ```sh
 pnpm test
@@ -56,7 +58,7 @@ Stop local services with Ctrl+C and `docker compose down`; the named volume pres
 
 See [execution evidence](docs/implementation-log.md). GitHub Actions runs formatting, lint, typecheck, unit/component/contract tests, real PostgreSQL integration, build and Chromium E2E. Required check name: `quality`. Branch protection still needs repository configuration; a workflow alone does not enforce it.
 
-Account/session and group authorization with RLS are locally verified. Use fictional data only until the hosted-beta gates are complete. Hosted deployment, operational release gates and weekly planning remain future tasks. CDK definitions are locally verified as described below; this preview is not production-ready. See [account setup and deployment gates](docs/adr/0008-accounts-groups-and-invitations.md). Automated keyboard/focus checks and visual inspection do not constitute a complete screen-reader/WCAG audit.
+Account/session and group authorization with RLS are locally verified. Use fictional data only until the hosted-beta gates are complete. Hosted deployment, operational release gates and opt-in reminders remain future tasks. CDK definitions are locally verified as described below; this preview is not production-ready. See [account setup and deployment gates](docs/adr/0008-accounts-groups-and-invitations.md). Automated keyboard/focus checks and visual inspection do not constitute a complete screen-reader/WCAG audit.
 
 ## Hosting
 
@@ -90,4 +92,4 @@ pnpm test:storybook
 
 Storybook 11.0.7 uses the same Button, StatusMessage, Field, Select, Textarea and theme CSS as the application. Fourteen examples document native keyboard activation, disabled/pending actions, loading/ready/error status, empty content local retry composition, labeled fields with hints/errors, and native workspace selection. Docs pages include prop tables and usage/focus guidance. Swedish examples are fictional and require no API, database or AWS credentials. Use the operating system/browser color-scheme preference to inspect light and dark themes; the background tool is disabled so it cannot hide the actual theme.
 
-The static artifact is `storybook-static/`, separate from `apps/web/dist`. `pnpm test:storybook` requires that build and Chromium; it starts a temporary local server on port 6006 and runs 56 example checks (desktop/320px × light/dark) plus five Docs checks. CI runs both build and tests. The Accessibility panel supports interactive inspection; CI explicitly runs axe against the built examples. Screenshots are inspection artifacts, not visual-regression baselines. No Storybook hosting/publishing is configured.
+The static artifact is `storybook-static/`, separate from `apps/web/dist`. `pnpm test:storybook` requires that build and Chromium; it starts a temporary local server on port 6006 and runs 56 example checks (desktop/320px × light/dark), four accessibility-runner coordination checks and five Docs checks. CI runs both build and tests. The Accessibility panel supports interactive inspection; CI explicitly runs axe against the built examples. Screenshots are inspection artifacts, not visual-regression baselines. No Storybook hosting/publishing is configured.

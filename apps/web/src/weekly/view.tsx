@@ -8,6 +8,7 @@ import type {
 import { weekRange } from '@kompass/contracts/weekly';
 import type { CalendarEvent } from '@kompass/contracts/calendar';
 import { addDays, calendarPath } from '../calendar/dates';
+import { cm } from '../calendar/messages';
 import { em } from '../everyday/messages';
 import { styles } from '../planning/shared';
 import { wm } from './messages';
@@ -127,8 +128,12 @@ function eventTime(event: CalendarEvent) {
     return event.startDate + ' – ' + addDays(event.endDate, -1);
   return (
     event.display.localStart.replace('T', ' ') +
+    ' UTC' +
+    event.display.startOffset +
     ' – ' +
     event.display.localEnd.replace('T', ' ') +
+    ' UTC' +
+    event.display.endOffset +
     ' · ' +
     event.display.timeZone
   );
@@ -165,6 +170,13 @@ export function ScheduleFacts({
             <li key={event.id}>
               <strong>{event.title}</strong>
               <span>{eventTime(event)}</span>
+              {event.kind === 'timed' &&
+                event.timeZone !== event.display.timeZone && (
+                  <span>
+                    {cm.sourceZone}: {event.localStart.replace('T', ' ')} ·{' '}
+                    {event.timeZone}
+                  </span>
+                )}
             </li>
           ))}
         </ul>

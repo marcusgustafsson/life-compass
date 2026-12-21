@@ -30,9 +30,9 @@
 Files: contracts/weekly.ts+test, database/weekly-projection.ts+test, exports, ADR0014.
 Interfaces: weekDate Monday-only; weekRange(date)->{from,toExclusive,lastDate}; normalizeWeek(date)->Monday with explicit supported-boundary validation; weeklyPlanInput{expectedVersion:nonnegative,reflection,focus,recovery,priorities:[{id,title,why,areaId,roleId,valueId,goalId}]} max 7 uniqueIDs. Persisted DTO includes planId/workspaceId/weekStart/version and resolved link labels. Calendar overlap projection consumes stored timed intervals plus authoritative selected-week interval segments and returns total pair count plus first 50 deterministic pairs of event IDs with their clipped overlap segments. Touching endpoints do not overlap; all-day and archived entries are ignored. A pair overlapping only outside the selected civil week does not count, even across a midnight rollback.
 
-- [ ] RED literal2026-12-28..2027-01-03 and2028-02-28..Mar5, invalid weekday/range, duplicate8 priorities, invalid references, adjacent/overlapping/nested timed intervals and all-day nonblocking. Expected: missing modules.
-- [ ] GREEN Gregorian week boundaries and typed DTOs; reuse stored server-resolved event instants rather than browser timezone conversion.
-- [ ] Run unit/type/lint and commit.
+- [x] RED literal2026-12-28..2027-01-03 and2028-02-28..Mar5, invalid weekday/range, duplicate8 priorities, invalid references, adjacent/overlapping/nested timed intervals and all-day nonblocking. Expected: missing modules.
+- [x] GREEN Gregorian week boundaries and typed DTOs; reuse stored server-resolved event instants rather than browser timezone conversion.
+- [x] Run unit/type/lint and commit.
 
 ### Task 2: Authorized weekly plan and individual contributions
 
@@ -40,10 +40,10 @@ Files: additive0014_weekly_planning.sql+journal; database/weekly.ts and transact
 Tables: weekly_plans UUIDid/workspace/week_start Monday/notes/version, unique(workspace,week_start),unique(workspace,id); weekly_priorities(workspace,plan,id,position0..6,title,why,area/role/value/goal IDs) with composite plan/content FKs and DEFERRABLE INITIALLY DEFERRED unique plan position; weekly_contributions(workspace,plan,author,recorded_name,body,version) own author INSERT/UPDATE. Same-workspace direct-role guards validate typed compass kinds/current new references. No runtime moving ownership or changing IDs; priority edits use a transactional ID-based diff under plan version, preserving retained rows/historical links and deleting only removed priorities.
 APIs: GET /api/workspaces/:id/weekly/context ->asOf/timeZone/currentWeek; GET /weekly/:week ->plan|null,priorities,contributions,scheduledTasks/events/milestones,compassChoices,goals,directionPlans(for1or2calendar years),overlaps. POST /weekly/:week ->plan input (version0 creates, existing stale conflicts), POST /weekly/:week/contribution ->{body,expectedVersion}. Reads/edits need currentworkspace; contributions cannot edit anotherauthor. Bound schedule as existingcalendar1000 events/tasks; failclosed overcap.
 
-- [ ] RED realPG personal/group CRUD, no-plan empty week, previous/next isolation, yearboundary direction, current/historical links, contribution ownership, rawRLS/FK/type guards, held-lock stale write and member-removal races.
-- [ ] RED13→14upgrade preserves existing recurrence templates/requests/occurrences/tasks/events/goals, seeding old schema directly.
-- [ ] GREEN migration, validated reads/writes, coherent locked projection; DTO dates/times remain server-authoritative.
-- [ ] Run complete PG/unit/type/lint/build and commit; persistent migration remains unapplied pending review.
+- [x] RED realPG personal/group CRUD, no-plan empty week, previous/next isolation, yearboundary direction, current/historical links, contribution ownership, rawRLS/FK/type guards, held-lock stale write and member-removal races.
+- [x] RED13→14upgrade preserves existing recurrence templates/requests/occurrences/tasks/events/goals, seeding old schema directly.
+- [x] GREEN migration, validated reads/writes, coherent locked projection; DTO dates/times remain server-authoritative.
+- [x] Run complete PG/unit/type/lint/build and commit; persistent migration remains unapplied pending review.
 
 ### Task 3: Immutable weekly review preview/apply
 
@@ -51,21 +51,21 @@ Files: same migration(before persistent apply) weekly_reviews and weekly_review_
 Snapshot: weekly plan/priorities with recorded labels, same-workspace direction/goals, current contributions, scheduled task/event/milestone facts, asOf/timeZone, conclusion/nextSteps. SchemaVersion 1, monotonic revision perplan, author/name/recordedAt. Runtime SELECT+scopedINSERT only, noUPDATE/DELETE. Review requires an existing week whose start<=asOf, permits current/previous week and later explicit revisions.
 Interfaces: POST /weekly/:week/review-preview {conclusion,nextSteps} ->snapshot summary plus expectedContext. expectedContext includes asOf/zone/current author name, plan/priorities version, compass labels' versions, annualplan IDs/versions, relevant goal IDs/versions and computed progress, contributions IDs/versions, current schedule resource IDs/versions and resolved interval projection. Bound vector to read caps rather than requiring multi-megabyte client snapshot echo. POST /weekly/:week/reviews {requestId,conclusion,nextSteps,expectedContext}; recompute under lock, compare before anyINSERT, membership beforededupe. GET history returns stored snapshots, not fresh reconstruction. Request payload canonical JSON immutable; identicalreplayreturnsstoredreview, differentreuse409.
 
-- [ ] RED immutable historical state after live edits, child updates/add/remove/move and contribution changes conflict, versionvector mismatch under held lock, concurrent identical retries one revision, raw role cannot rewrite snapshots, removed/foreign member denials.
-- [ ] GREEN atomic snapshot/replay, explicit current-week/no-future-review validation.
-- [ ] Run complete PG/unit/type/lint/build and commit.
+- [x] RED immutable historical state after live edits, child updates/add/remove/move and contribution changes conflict, versionvector mismatch under held lock, concurrent identical retries one revision, raw role cannot rewrite snapshots, removed/foreign member denials.
+- [x] GREEN atomic snapshot/replay, explicit current-week/no-future-review validation.
+- [x] Run complete PG/unit/type/lint/build and commit.
 
 ### Task 4: Full weekly planning journey
 
 Files: web/weekly/{page,forms,review,messages,styles}; protectedroute /workspaces/:id/week/:week?; returnPath,workspace/overview links; e2e/weekly.spec.ts.
 UI: current/previous/next week, datechoice normalized toMonday, previousreflection, focus/recovery, up to 7 independently editable priorities/reasons with optionalcontext links, annual/quarterdirection, same-workspace schedule and objectiveconflictlist, realcalendar week/tasklinks, personalcontribution, reviewpreview/confirm/history. No full-calendar requirement, no pressure. Stable editorinstances, native pending disable/cancel focus, clear target/week in confirmation. Retain valid drafts during revalidation; unavailable new choices require correction. Scope-owned confirmed mutations reconcile same-scope outcome even ifeditorclosed, and never fetch an exitedscope. Stable requestID across unchanged retries/re-preview.
 
-- [ ] RED builtbrowser personal emptyplan→priorities/recovery→schedulelinks→contribution→review/history, groupcollaboration/authorownership, yearboundary, stalechildpreview/reload, delayed oldweek/newdraft, anonymousreturn, private/revoked access.
-- [ ] GREEN complete native journey and externalized error states.
-- [ ] Verify desktop/mobile/light/dark/axe/keyboard/visual screenshots in info.outputPath, fullapp/catalog/staticbuild; record results and commit.
+- [x] RED builtbrowser personal emptyplan→priorities/recovery→schedulelinks→contribution→review/history, groupcollaboration/authorownership, yearboundary, stalechildpreview/reload, delayed oldweek/newdraft, anonymousreturn, private/revoked access.
+- [x] GREEN complete native journey and externalized error states.
+- [x] Verify desktop/mobile/light/dark/axe/keyboard/visual screenshots in info.outputPath, fullapp/catalog/staticbuild; record results and commit.
 
 ### Task 5: Single review and delivery
 
-- [ ] One fresh whole-branch read-only independent review; gradecompletefeedback, oneCritical/ImportantRED→GREENfixpass and greenfullsuite; ledgerMinors andeverydeclinedruling.
-- [ ] Verify lockedinstall/types/lint/format/appcatalogbuild/unit/PG/appbrowser/catalog/infra/synth; applyreviewed0014locally and actualauthenticatedweekly flow throughfrontendproxy.
+- [x] One fresh whole-branch read-only independent review; gradecompletefeedback, oneCritical/ImportantRED→GREENfixpass and greenfullsuite; ledgerMinors andeverydeclinedruling.
+- [x] Verify lockedinstall/types/lint/format/appcatalogbuild/unit/PG/appbrowser/catalog/infra/synth; applyreviewed0014locally and actualauthenticatedweekly flow throughfrontendproxy.
 - [ ] Update existingdraftPR/push, both exactHEADCIgreen. Preserveallrulings/deferreditems and deleteonlycompletedplan scratch. Continue6.3 opt-in in-app reminders/retryablelocalworker; noexternal delivery orpaidAWS resources withoutconcreteauthorization.
