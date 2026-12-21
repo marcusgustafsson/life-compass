@@ -1,3 +1,6 @@
+import { SavingsInput, SavingsSource } from './savings-input';
+import type { SavingsPreview } from './savings-input-model';
+import { sim } from './savings-input-messages';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type {
   SavedScenario,
@@ -78,6 +81,8 @@ export function Calculator({
   capacity: boolean;
   confirmed: () => void;
 }) {
+  const [importing, setImporting] = useState(false),
+    [source, setSource] = useState<SavingsPreview>();
   const [record, setRecord] = useState(initialRecord),
     [saving, setSaving] = useState<{
       initial: SavedScenario | undefined;
@@ -97,7 +102,18 @@ export function Calculator({
     form = useRef<HTMLFormElement>(null),
     focusResult = useRef(true),
     saveButton = useRef<HTMLButtonElement>(null),
-    restoreSave = useRef(false);
+    restoreSave = useRef(false),
+    importButton = useRef<HTMLButtonElement>(null),
+    importFocus = useRef<'button' | 'monthly' | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (importing || !importFocus.current) return;
+    if (importFocus.current === 'button') importButton.current?.focus();
+    else
+      form.current
+        ?.querySelector<HTMLInputElement>('[name="monthly"]')
+        ?.focus();
+    importFocus.current = undefined;
+  }, [importing]);
   useLayoutEffect(() => {
     if (!saving && restoreSave.current) {
       restoreSave.current = false;
@@ -105,6 +121,7 @@ export function Calculator({
     }
   }, [saving]);
   const loaded = (row: SavedScenario, focus: boolean) => {
+    setSource(undefined);
     setRecord(row);
     setDraft(asDraft(row.assumptions));
     setErrors({});
@@ -116,7 +133,13 @@ export function Calculator({
   useLayoutEffect(() => {
     if (projection && focusResult.current) resultHeading.current?.focus();
   }, [projection]);
-  const replace = (value: ScenarioDraft, message = '') => {
+  const replace = (value: ScenarioDraft, message = '', clearSource = false) => {
+    if (
+      clearSource ||
+      value.monthly !== draft.monthly ||
+      value.currency !== draft.currency
+    )
+      setSource(undefined);
     setDraft(value);
     setErrors({});
     setProjection(undefined);
@@ -171,7 +194,10 @@ export function Calculator({
         )}
         {record?.archived && <p>{sm.archivedNotice}</p>}
         <h2>{sm.assumptions}</h2>
-        <fieldset className={css.calculatorFields} disabled={!!saving}>
+        <fieldset
+          className={css.calculatorFields}
+          disabled={!!saving || importing}
+        >
           <div className={css.fields}>
             <Select
               name="currency"
@@ -222,16 +248,19 @@ export function Calculator({
             ))}
           </div>
           <div className={css.actions}>
+            <Button ref={importButton} onClick={() => setImporting(true)}>
+              {sim.open}
+            </Button>
             <Button type="submit">{sm.calculate}</Button>
             <Button
               type="button"
-              onClick={() => replace(example, sm.exampleNotice)}
+              onClick={() => replace(example, sm.exampleNotice, true)}
             >
               {sm.example}
             </Button>
             <Button
               type="button"
-              onClick={() => replace(initial, sm.resetNotice)}
+              onClick={() => replace(initial, sm.resetNotice, true)}
             >
               {sm.reset}
             </Button>
@@ -241,7 +270,25 @@ export function Calculator({
         {notice && <p role="status">{notice}</p>}
         {!projection && <p>{sm.dirty}</p>}
       </form>
-      {projection && !saving && (
+      {importing && (
+        <SavingsInput
+          workspace={id}
+          currency={draft.currency}
+          currentMonthly={draft.monthly}
+          cancel={() => {
+            importFocus.current = 'button';
+            setImporting(false);
+          }}
+          onApply={(preview, focus) => {
+            replace({ ...draft, monthly: preview.amount }, sim.applied);
+            setSource(preview);
+            if (focus) importFocus.current = 'monthly';
+            setImporting(false);
+          }}
+        />
+      )}
+      {source && !importing && <SavingsSource preview={source} />}
+      {projection && !saving && !importing && (
         <div className={css.actions}>
           <Button
             ref={saveButton}
