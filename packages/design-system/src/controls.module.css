@@ -49,3 +49,18 @@
 .button[type='submit']:hover:enabled {
   background: var(--action-hover);
 }
+
+@supports (backdrop-filter: blur(12px)) {
+  .button:not([type='submit']) {
+    background: var(--surface-glass);
+    backdrop-filter: blur(12px);
+  }
+  .button:not([type='submit']):hover:enabled {
+    background: var(--surface-muted);
+  }
+}
+@media (forced-colors: active) {
+  .button {
+    backdrop-filter: none;
+  }
+}

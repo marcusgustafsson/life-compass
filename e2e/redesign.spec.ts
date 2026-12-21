@@ -18,7 +18,7 @@ async function login(page: Page, base: string, displayName = 'Alex') {
   await command(page, base, '/api/onboarding', {});
   return (await (await page.request.get(base + '/api/session')).json()).user;
 }
-test('shows a neutral overview with a decorative image, accessible themes and working destinations', async ({
+test('shows the nature-led overview with a decorative image, accessible themes and working destinations', async ({
   page,
   system,
 }, info) => {
@@ -140,7 +140,7 @@ test('keeps long labels and no-image forced-color content usable', async ({
 }) => {
   await page.setViewportSize({ width: 320, height: 740 });
   const user = await login(page, system.url, 'W'.repeat(80));
-  await page.route('**/*nordic-coast*', (route) => route.abort());
+  await page.route('**/*green-valley*', (route) => route.abort());
   await page.goto(system.url + '/overview/' + user.personalWorkspaceId);
   const action = page.getByRole('link', {
     name: 'Planera veckan',
@@ -160,4 +160,79 @@ test('keeps long labels and no-image forced-color content usable', async ({
   await expect(page).toHaveURL(
     new RegExp('/workspaces/' + user.personalWorkspaceId + '/week'),
   );
+});
+
+test('keeps long account and group names within320px on their management pages', async ({
+  page,
+  system,
+}) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await login(page, system.url, 'W'.repeat(80));
+  await command(page, system.url, '/api/groups', { name: 'G'.repeat(80) });
+  for (const route of ['/account', '/groups']) {
+    await page.goto(system.url + route);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(
+      page
+        .getByText(route === '/account' ? 'W'.repeat(80) : 'G'.repeat(80), {
+          exact: true,
+        })
+        .last(),
+    ).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+  }
+});
+
+test('keeps focused or active workspace links visible when the viewport narrows', async ({
+  page,
+  system,
+}) => {
+  await page.setViewportSize({ width: 740, height: 740 });
+  const user = await login(page, system.url);
+  await page.goto(
+    system.url + '/workspaces/' + user.personalWorkspaceId + '/finance',
+  );
+  await expect(
+    page.getByRole('heading', { name: 'Ekonomi', exact: true }),
+  ).toBeVisible();
+  const navigation = page
+    .getByRole('navigation')
+    .filter({ has: page.getByRole('link', { name: 'Ekonomi', exact: true }) });
+  const last = navigation.getByRole('link', {
+    name: 'Delade reflektioner',
+    exact: true,
+  });
+  await last.focus();
+  const scroll = await page.evaluate(() => scrollY);
+  await page.setViewportSize({ width: 320, height: 740 });
+  await expect(last).toBeFocused();
+  await expect
+    .poll(async () => {
+      const box = (await last.boundingBox())!;
+      return box.x >= 0 && box.x + box.width <= 320;
+    })
+    .toBe(true);
+  expect(await page.evaluate(() => scrollY)).toBe(scroll);
+  await page.locator('main').focus();
+  await page.setViewportSize({ width: 740, height: 740 });
+  // Paint the wider orientation before reversing it; ResizeObserver batches same-frame changes.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
+  await page.setViewportSize({ width: 320, height: 740 });
+  const active = navigation.getByRole('link', { name: 'Ekonomi', exact: true });
+  await expect
+    .poll(async () => {
+      const box = (await active.boundingBox())!;
+      return box.x >= 0 && box.x + box.width <= 320;
+    })
+    .toBe(true);
+  await expect(page.locator('main')).toBeFocused();
 });

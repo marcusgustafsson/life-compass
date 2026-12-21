@@ -21,7 +21,7 @@ import { api, ApiError } from '../account/api';
 import { Loading, ErrorNotice } from '../account/shared';
 import { m } from './messages';
 import styles from './overview.module.css';
-import coast from '../assets/nordic-coast.png';
+import coast from '../assets/green-valley.jpg';
 import { Icon, type IconName } from '../ui/icon';
 const title = (workspace: WorkspaceSummary) =>
   workspace.kind === 'personal' ? m.personal : workspace.name;
@@ -181,7 +181,6 @@ export function OverviewPage({ session }: { session: Session }) {
       <div className={styles.toolbar}>
         <Select
           label={m.selector}
-          hint={m.selectorHint}
           value={context}
           aria-busy={choicesLoading}
           onChange={(event) =>

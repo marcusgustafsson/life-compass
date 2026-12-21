@@ -38,12 +38,21 @@ export function WorkspaceFrame({
   });
   useEffect(() => {
     const rail = navigation.current;
-    const active = rail?.querySelector<HTMLElement>('[aria-current="page"]');
-    // Move only the rail, never the document or a restored keyboard focus.
-    if (rail && active && !rail.contains(document.activeElement)) {
-      rail.scrollLeft =
-        active.offsetLeft - (rail.clientWidth - active.offsetWidth) / 2;
-    }
+    if (!rail) return;
+    const reveal = () => {
+      const focused = document.activeElement;
+      const target =
+        focused instanceof HTMLElement && rail.contains(focused)
+          ? focused
+          : rail.querySelector<HTMLElement>('[aria-current="page"]');
+      if (target)
+        rail.scrollLeft =
+          target.offsetLeft - (rail.clientWidth - target.offsetWidth) / 2;
+    };
+    reveal();
+    const observer = new ResizeObserver(reveal);
+    observer.observe(rail);
+    return () => observer.disconnect();
   }, [location.pathname, query.isFetching]);
   if (query.error && !query.data)
     return <ReadError error={query.error} retry={() => void query.refetch()} />;

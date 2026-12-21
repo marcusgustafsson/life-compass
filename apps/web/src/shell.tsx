@@ -100,12 +100,13 @@ export function Shell({
         <p className={styles.sidebarNote}>{sv.footer}</p>
       </aside>
       <div className={styles.body}>
-        <header className={styles.context}>
-          <span>{sv.previewContext}</span>
-          <span>
-            {sectionLabel ?? (accountMode ? sv.account : sv.noWorkspace)}
-          </span>
-        </header>
+        {!accountMode && (
+          <header className={styles.context}>
+            <span>
+              {sectionLabel ?? (accountMode ? sv.account : sv.noWorkspace)}
+            </span>
+          </header>
+        )}
         <main id="main-content" tabIndex={-1} className={styles.content}>
           {children}
         </main>

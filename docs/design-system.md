@@ -4,13 +4,13 @@ Implemented phase 2.1 baseline, based on the brief. Prototype interaction/visual
 
 ## Tokens and layout
 
-The2026-12-21 redesign follows the user's explicit choice: minimal and neutral, with typography first and little imagery. It supersedes the earlier forest/sage palette and Georgia heading stack. Warm stone canvas, white surfaces and dark ink establish hierarchy; dark mode uses the same semantic roles. System sans-serif headings have stronger weight and restrained negative letter spacing. No external font is downloaded.
+The2026-12-21 redesign follows the user's concrete mobile reference: a dark nature canvas with soft green ambient gradients, large landscape photography, white sans-serif headings, rounded glass panels and pill actions. This supersedes both the original forest/Georgia baseline and the intermediate neutral/minimal-image proposal. The intentional dark palette remains under either operating-system color preference. No external font is downloaded.
 
-Shared CSS custom properties define spacing4/8/12/16/20/24/32/48/64px,48px controls,10px control corners and18px card corners. The shell uses a224px sidebar and content up to1120px. Narrow layouts use a native disclosure and a bounded horizontal workspace navigation rail. Navigation links expose their current destination; all labels remain visible and keyboard reachable.
+Shared tokens define spacing4/8/12/16/20/24/32/48/64px,48px controls,24px control corners and30px card corners. A floating desktop sidebar and native mobile disclosure retain keyboard order. The horizontal workspace rail reveals the active link and, after resizing, prioritizes a focused link without moving document focus or scroll.
 
-Semantic tokens include canvas, surface, surface-muted, surface-glass, text, text-muted, action, action-hover, action-text, border, control-border, focus, danger and success. Domain components never embed palette hex values. Cards default to opaque surfaces; supported blur is a subtle enhancement. The overview's small [local decorative landscape](design-asset-provenance.md) never sits behind text. No animation is introduced.
+Semantic tokens include canvas, ambient, surface, surface-muted, surface-glass, glass-navigation, text, text-muted, action, action-hover, action-text, border, control-border, focus, danger and success. Opaque surfaces are the fallback; blur is only a progressive enhancement. The large [locally bundled photograph](design-asset-provenance.md) has no text over it. Forced colors use system surfaces. No animation is introduced.
 
-Submission buttons retain a solid emphasis; ordinary actions use bordered neutral surfaces. Focus remains a3px outline with spacing. Decorative borders are not used alone to identify interactive fields; controls have a stronger border. Native semantics, refs, disabled and busy states remain unchanged.
+Submission buttons retain a light solid emphasis, while secondary actions use dark glass surfaces. Focus remains a3px outline. Fields retain a strong border and opaque background. Native semantics, refs and disabled/busy behavior remain unchanged.
 
 ## Build through real use
 
@@ -36,7 +36,7 @@ The web Shell uses a desktop sidebar, a mobile disclosure navigation below 760px
 
 Verification includes actual built-browser keyboard navigation, 320px layout, light/dark axe WCAG A/AA scans and screenshots. This is not a full manual screen-reader audit. No animation is introduced; reduced-motion mode remains usable.
 
-Measured current contrast ratios (light/dark): text on surface15.45/14.07; secondary text on canvas5.52/9.04 and muted surface5.14/7.11; primary button text11.67/11.21; focus on surface6.01/9.69 and muted surface5.22/8.50; control border on surface3.34/4.37. Actual light/dark app and catalog scans complement these token calculations. Status is always conveyed in text.
+The dark reference palette is checked on actual app and catalog surfaces under both operating-system preferences. All text is outside photography, so readable contrast does not depend on image pixels. Status is always conveyed in text.
 
 Review identified suppressed focus outlines on anchor destinations. A built-browser regression reproduced the missing outline before replacing it with token-based `:focus-visible` styles. Keyboard-only tests cover skip-to-content, the following Tab to retry, mobile disclosure, Escape focus return and section navigation. Axe also scans the expanded mobile navigation.
 

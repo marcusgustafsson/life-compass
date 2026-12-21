@@ -1,4 +1,4 @@
-/* Neutral foundations. Semantic names are shared by every product module. */
+/* Nature and glass foundations. Semantic names are shared by every product module. */
 :root {
   --font-body:
     Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI',
@@ -13,8 +13,8 @@
   --space-8: 32px;
   --space-12: 48px;
   --space-16: 64px;
-  --radius-control: 10px;
-  --radius-card: 18px;
+  --radius-control: 24px;
+  --radius-card: 30px;
   --text-small: 0.875rem;
   --text-body: 1rem;
   --text-lead: 1.125rem;
@@ -23,40 +23,29 @@
   --control-height: 48px;
   --sidebar-width: 224px;
   --content-width: 1120px;
-  color-scheme: light;
-  --canvas: #f7f7f5;
-  --surface: #ffffff;
-  --surface-muted: #efefed;
-  --surface-glass: rgba(255, 255, 255, 0.92);
-  --text: #232522;
-  --text-muted: #62655f;
-  --action: #303b33;
-  --action-hover: #1c261f;
-  --action-text: #ffffff;
-  --border: #dedfd9;
-  --control-border: #8a8e85;
-  --focus: #77602c;
-  --danger: #a13630;
-  --success: #356044;
-  --shadow-card: 0 2px 6px rgba(30, 35, 29, 0.025);
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --canvas: #181a18;
-    --surface: #212421;
-    --surface-muted: #2b2e2a;
-    --surface-glass: rgba(33, 36, 33, 0.94);
-    --text: #f2f3ef;
-    --text-muted: #b7bcb2;
-    --action: #d7dfd2;
-    --action-hover: #edf2e8;
-    --action-text: #20271f;
-    --border: #454b42;
-    --control-border: #818a7b;
-    --focus: #e5c88c;
-    --danger: #ffb3aa;
-    --success: #b4d2b7;
-    --shadow-card: none;
-  }
+  /* The supplied visual reference intentionally uses a dark nature canvas in either OS preference. */
+  color-scheme: dark;
+  --canvas: #0c1711;
+  --surface: #19291e;
+  --surface-muted: #2b3d2c;
+  --surface-glass: rgba(30, 48, 34, 0.88);
+  --text: #f7faf3;
+  --text-muted: #c1ccbc;
+  --action: #edf5e6;
+  --action-hover: #ffffff;
+  --action-text: #142319;
+  --border: #52634d;
+  --control-border: #8d9f82;
+  --focus: #daf6a5;
+  --danger: #ffb6aa;
+  --success: #c6e8ac;
+  --shadow-card: 0 16px 48px rgba(0, 0, 0, 0.14);
+  --ambient:
+    radial-gradient(
+      ellipse at 82% 10%,
+      rgba(77, 123, 53, 0.42),
+      transparent 55%
+    ),
+    radial-gradient(ellipse at 15% 65%, rgba(52, 86, 39, 0.16), transparent 55%);
+  --glass-navigation: rgba(21, 37, 26, 0.9);
 }

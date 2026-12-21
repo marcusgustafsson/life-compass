@@ -278,3 +278,16 @@
   min-height: var(--control-height);
   font-size: var(--text-small);
 }
+
+@supports (backdrop-filter: blur(18px)) {
+  .card {
+    background: var(--surface-glass);
+    backdrop-filter: blur(18px);
+  }
+}
+@media (forced-colors: active) {
+  .card {
+    background: Canvas;
+    backdrop-filter: none;
+  }
+}
