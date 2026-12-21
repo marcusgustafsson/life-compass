@@ -6,6 +6,7 @@ import { createServer } from 'node:net';
 import pg from 'pg';
 import { randomUUID } from 'node:crypto';
 import { migrateDatabase } from '../packages/database/src/migrate';
+import { runReminderBatch } from '../packages/database/src/reminder-worker';
 async function freePort() {
   const server = createServer();
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -18,7 +19,12 @@ async function freePort() {
   return port;
 }
 export const test = base.extend<{
-  system: { url: string; setAvailable: (available: boolean) => Promise<void> };
+  system: {
+    url: string;
+    setAvailable: (available: boolean) => Promise<void>;
+    deliverReminders: (workspace: string, fail?: boolean) => Promise<void>;
+    seedReminderHistory: (workspace: string, user: string) => Promise<void>;
+  };
 }>({
   // Playwright requires an object-destructured fixture dependency list.
   // eslint-disable-next-line no-empty-pattern
@@ -89,6 +95,50 @@ export const test = base.extend<{
       });
       await use({
         url: `http://127.0.0.1:${port}`,
+        deliverReminders: async (workspace, fail = false) => {
+          await control.query(
+            "UPDATE kompass.reminders SET due_at=date_trunc('minute',clock_timestamp()-interval '1 minute'),local_start=(date_trunc('minute',clock_timestamp()-interval '1 minute') AT TIME ZONE 'UTC')+source_offset::interval,next_attempt_at=clock_timestamp()-interval '1 second' WHERE workspace_id=$1 AND state IN('pending','retry')",
+            [workspace],
+          );
+          const workerUrl = new URL(owner);
+          workerUrl.username = 'kompass_worker';
+          workerUrl.password = 'local_worker_only';
+          const worker = new pg.Pool({
+            connectionString: workerUrl.toString(),
+            connectionTimeoutMillis: 3000,
+            statement_timeout: 5000,
+            lock_timeout: 2000,
+          });
+          try {
+            if (fail)
+              await control.query(
+                "CREATE FUNCTION kompass.fixture_fail() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.state='delivered' THEN RAISE EXCEPTION 'fixture failure'; END IF; RETURN NEW; END $$; CREATE TRIGGER fixture_fail BEFORE UPDATE ON kompass.reminders FOR EACH ROW EXECUTE FUNCTION kompass.fixture_fail()",
+              );
+            for (let attempt = 0; attempt < (fail ? 5 : 1); attempt++) {
+              await runReminderBatch(worker);
+              if (fail)
+                await control.query(
+                  "UPDATE kompass.reminders SET next_attempt_at=clock_timestamp()-interval '1 second' WHERE workspace_id=$1 AND state='retry'",
+                  [workspace],
+                );
+            }
+          } finally {
+            if (fail)
+              await control.query(
+                'DROP TRIGGER fixture_fail ON kompass.reminders;DROP FUNCTION kompass.fixture_fail()',
+              );
+            await worker.end();
+          }
+        },
+        seedReminderHistory: async (workspace, user) => {
+          await control.query(
+            `WITH r AS (INSERT INTO kompass.reminders(id,workspace_id,user_id,title,local_start,time_zone,disambiguation,due_at,source_offset,state,initial_payload)
+            SELECT gen_random_uuid(),$1,$2,'Sparad påminnelse '||n,'2026-01-01T10:00'::timestamp,'UTC','reject','2026-01-01T10:00Z'::timestamptz,'+00:00','delivered','{}'::jsonb FROM generate_series(1,51)n RETURNING *)
+            INSERT INTO kompass.reminder_deliveries(workspace_id,user_id,reminder_id,title,due_at,local_start,time_zone,source_offset,delivered_at)
+            SELECT workspace_id,user_id,id,title,due_at,local_start,time_zone,source_offset,'2026-01-01T10:00Z' FROM r`,
+            [workspace, user],
+          );
+        },
         setAvailable: async (available) => {
           await control.query(
             available

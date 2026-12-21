@@ -1,3 +1,4 @@
+import { RemindersPage } from '../reminders/page';
 import { WeeklyPage } from '../weekly/page';
 import { RecurrencePage } from '../recurrence/page';
 import { CalendarPage } from '../calendar/page';
@@ -154,6 +155,17 @@ function AccountRoutes() {
             <Onboarding session={session} refresh={() => query.refetch()} />
           ) : (
             <Routes>
+              <Route
+                path="/workspaces/:id/reminders"
+                element={
+                  session.user ? (
+                    <RemindersPage session={session} />
+                  ) : (
+                    <SignInRequired />
+                  )
+                }
+              />
+
               <Route
                 path="/workspaces/:id/week/:week?"
                 element={

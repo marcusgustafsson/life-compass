@@ -84,3 +84,14 @@ it('reads bounded stored zones without depending on the browser timezone databas
   ])
     expect(reminderSchema.safeParse({ ...row, ...patch }).success).toBe(false);
 });
+it('allows only the local reminders return path after sign-in', async () => {
+  const { returnPath } = await import('./accounts');
+  const path = '/workspaces/00000000-0000-4000-8000-000000000001/reminders';
+  expect(returnPath.safeParse(path).success).toBe(true);
+  for (const suffix of [
+    '?next=https://example.test',
+    '/../groups',
+    '//example.test',
+  ])
+    expect(returnPath.safeParse(path + suffix).success).toBe(false);
+});

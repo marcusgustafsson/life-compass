@@ -2,7 +2,7 @@
 
 A personal and group life OS for family and friends connecting values, annual direction, everyday choices and reflection.
 
-**Status: local planning preview.** Independent accounts/groups, configurable Life Compasses, immutable Life Wheel history/comparison, selected read-sharing, annual plans/goals, milestones and recorded reviews are implemented. Epic 6.1 adds standalone goal history, projects, tasks, subtasks and reusable checklist templates; it is independently reviewed and verified locally. Use fictional `.test` accounts locally. The internal calendar and finite recurring task/event series are implemented, including explicit previews and future-only changes. Live Cognito and AWS hosting remain release work; weekly planning and immutable weekly reflections are independently reviewed and verified locally. Opt-in in-app reminders are next. Source is public; application data is authorization-controlled.
+**Status: local planning preview.** Independent accounts/groups, configurable Life Compasses, immutable Life Wheel history/comparison, selected read-sharing, annual plans/goals, milestones and recorded reviews are implemented. Epic 6.1 adds standalone goal history, projects, tasks, subtasks and reusable checklist templates; it is independently reviewed and verified locally. Use fictional `.test` accounts locally. The internal calendar and finite recurring task/event series are implemented, including explicit previews and future-only changes. Live Cognito and AWS hosting remain release work; weekly planning and immutable weekly reflections are independently reviewed and verified locally. Private opt-in in-app reminders and a restricted local delivery worker are implemented; independent review and persistent local delivery verification are in progress. Source is public; application data is authorization-controlled.
 
 ## Start here
 
@@ -58,7 +58,7 @@ Stop local services with Ctrl+C and `docker compose down`; the named volume pres
 
 See [execution evidence](docs/implementation-log.md). GitHub Actions runs formatting, lint, typecheck, unit/component/contract tests, real PostgreSQL integration, build and Chromium E2E. Required check name: `quality`. Branch protection still needs repository configuration; a workflow alone does not enforce it.
 
-Account/session and group authorization with RLS are locally verified. Use fictional data only until the hosted-beta gates are complete. Hosted deployment, operational release gates and opt-in reminders remain future tasks. CDK definitions are locally verified as described below; this preview is not production-ready. See [account setup and deployment gates](docs/adr/0008-accounts-groups-and-invitations.md). Automated keyboard/focus checks and visual inspection do not constitute a complete screen-reader/WCAG audit.
+Account/session and group authorization with RLS are locally verified. Use fictional data only until the hosted-beta gates are complete. Hosted deployment and operational release gates remain future tasks. CDK definitions are locally verified as described below; this preview is not production-ready. See [account setup and deployment gates](docs/adr/0008-accounts-groups-and-invitations.md). Automated keyboard/focus checks and visual inspection do not constitute a complete screen-reader/WCAG audit.
 
 ## Hosting
 

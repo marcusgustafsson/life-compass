@@ -18,6 +18,20 @@ import { styles } from '../planning/shared';
 import { wm } from './messages';
 import { SnapshotFacts } from './view';
 import css from './styles.module.css';
+// Preserve a focus choice made after this render was requested.
+function focusAfterUpdate(action: () => void) {
+  const previous = document.activeElement;
+  requestAnimationFrame(() => {
+    const current = document.activeElement;
+    if (
+      current === previous ||
+      (current === document.body &&
+        (!previous?.isConnected ||
+          (previous instanceof HTMLButtonElement && previous.disabled)))
+    )
+      action();
+  });
+}
 function useFormAction() {
   const [pending, setPending] = useState(false),
     [error, setError] = useState<unknown>();
@@ -155,7 +169,7 @@ export function PlanForm({
       ];
       return { ...old, priorities };
     });
-    requestAnimationFrame(() => {
+    focusAfterUpdate(() => {
       if (!button.disabled) button.focus();
       else document.getElementById('weekly-priority-' + id)?.focus();
     });
@@ -292,7 +306,7 @@ export function PlanForm({
                           (item) => item.id !== priority.id,
                         ),
                       });
-                      requestAnimationFrame(() => addButton.current?.focus());
+                      focusAfterUpdate(() => addButton.current?.focus());
                     }}
                   >
                     {wm.remove}
@@ -321,7 +335,7 @@ export function PlanForm({
                   },
                 ],
               });
-              requestAnimationFrame(() =>
+              focusAfterUpdate(() =>
                 document.getElementById('weekly-priority-' + id)?.focus(),
               );
             }}

@@ -216,7 +216,7 @@ Status: completed and independently reviewed/verified locally with **364 passing
 
 ### Epic 6.3: Weekly planning and reminders
 
-Status: in progress. Weekly planning, individual contributions and immutable reviews are independently reviewed and pass419 local tests. Reviewed migration0014 is applied locally and authenticated plan/contribution/review/history works through the frontend proxy. Both exact-HEAD GitHub runs50746883453/50746878191 passed for965a37b on the existing draft PR. Opt-in reminders follow as a separate slice. See the [weekly plan](superpowers/plans/2026-12-21-weekly-planning.md).
+Status: in progress. Weekly planning, individual contributions and immutable reviews are independently reviewed and pass419 local tests. Reviewed migration0014 is applied locally and authenticated plan/contribution/review/history works through the frontend proxy. Both exact-HEAD GitHub runs50746883453/50746878191 passed for965a37b on the existing draft PR. The separate opt-in reminder slice now has private scheduling/inbox UI, restricted atomic delivery and14 focused desktop/mobile journeys passing. Full regression, independent review, persistent migration/CLI verification and CI remain its completion gates. See the [weekly plan](superpowers/plans/2026-12-21-weekly-planning.md).
 
 - [ ] Define acceptance and write/run failing behavior tests.
 - [ ] Implement: Values-based priorities, timeboxing/recovery, weekly reviews, opt-in reminders and retryable background work.

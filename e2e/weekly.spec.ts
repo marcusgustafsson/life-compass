@@ -852,3 +852,114 @@ test('retains a draft through a read error and requires correction of a newly un
     page.getByRole('article', { name: 'Eget val', exact: true }),
   ).toBeVisible();
 });
+
+test('does not steal focus from a later field when an added priority focus callback arrives late', async ({
+  page,
+  system,
+}) => {
+  const user = await login(
+    page,
+    system.url,
+    'weekly-priority-focus@example.test',
+  );
+  await open(page, system.url, user.personalWorkspaceId);
+  await newDraft(page, 'Fokus i rätt fält');
+  await page.evaluate(() => {
+    const original = requestAnimationFrame.bind(window),
+      held: FrameRequestCallback[] = [];
+    window.requestAnimationFrame = (callback) => {
+      held.push(callback);
+      return held.length;
+    };
+    Object.defineProperty(window, 'releasePriorityFocus', {
+      configurable: true,
+      value: () =>
+        new Promise<void>((resolve) => {
+          window.requestAnimationFrame = original;
+          for (const callback of held) original(callback);
+          original(() => resolve());
+        }),
+    });
+  });
+  await page
+    .getByRole('button', { name: 'Lägg till prioritering', exact: true })
+    .click();
+  const priority = page.getByRole('group', {
+    name: 'Prioritering 1',
+    exact: true,
+  });
+  await priority.getByLabel('Rubrik', { exact: true }).fill('Rubriken');
+  const why = priority.getByLabel('Varför det är viktigt', { exact: true });
+  await why.fill('Motivering');
+  await page.evaluate(() =>
+    (
+      window as unknown as { releasePriorityFocus: () => Promise<void> }
+    ).releasePriorityFocus(),
+  );
+  await expect(why).toBeFocused();
+  await page.keyboard.type(' fortsätter');
+  await expect(why).toHaveValue('Motivering fortsätter');
+  await expect(priority.getByLabel('Rubrik', { exact: true })).toHaveValue(
+    'Rubriken',
+  );
+});
+for (const action of ['move', 'remove'] as const)
+  test(`keeps a later field focused after a delayed priority ${action}`, async ({
+    page,
+    system,
+  }) => {
+    const user = await login(
+      page,
+      system.url,
+      'weekly-focus-' + action + '@example.test',
+    );
+    await open(page, system.url, user.personalWorkspaceId);
+    await newDraft(page, 'Låt fokus stanna');
+    for (const n of [1, 2]) {
+      await page
+        .getByRole('button', { name: 'Lägg till prioritering', exact: true })
+        .click();
+      const title = page
+        .getByRole('group', { name: 'Prioritering ' + n, exact: true })
+        .getByLabel('Rubrik', { exact: true });
+      await expect(title).toBeFocused();
+      await title.fill('Prioritet ' + n);
+    }
+    await page.evaluate(() => {
+      const original = requestAnimationFrame.bind(window),
+        held: FrameRequestCallback[] = [];
+      window.requestAnimationFrame = (callback) => {
+        held.push(callback);
+        return held.length;
+      };
+      Object.defineProperty(window, 'releasePriorityFocus', {
+        configurable: true,
+        value: () =>
+          new Promise<void>((resolve) => {
+            window.requestAnimationFrame = original;
+            for (const callback of held) original(callback);
+            original(() => resolve());
+          }),
+      });
+    });
+    if (action === 'move')
+      await page
+        .getByRole('group', { name: 'Prioritering 2', exact: true })
+        .getByRole('button', { name: 'Flytta upp', exact: true })
+        .click();
+    else
+      await page
+        .getByRole('group', { name: 'Prioritering 1', exact: true })
+        .getByRole('button', { name: 'Ta bort prioritering', exact: true })
+        .click();
+    const why = page
+      .getByRole('group', { name: 'Prioritering 1', exact: true })
+      .getByLabel('Varför det är viktigt', { exact: true });
+    await why.fill('Mitt nästa fält');
+    await page.evaluate(() =>
+      (
+        window as unknown as { releasePriorityFocus: () => Promise<void> }
+      ).releasePriorityFocus(),
+    );
+    await expect(why).toBeFocused();
+  });

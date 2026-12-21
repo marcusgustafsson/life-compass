@@ -1,3 +1,4 @@
+import { nm } from '../reminders/messages';
 import { wm } from '../weekly/messages';
 import { rm } from '../recurrence/messages';
 import { cm } from '../calendar/messages';
@@ -62,6 +63,7 @@ export function WorkspaceFrame({
           <Link to={'/workspaces/' + id + '/projects'}>{em.projects}</Link>
           <Link to={'/workspaces/' + id + '/calendar'}>{cm.title}</Link>
           <Link to={'/workspaces/' + id + '/week'}>{wm.title}</Link>
+          <Link to={'/workspaces/' + id + '/reminders'}>{nm.title}</Link>
           <Link to={'/workspaces/' + id + '/recurrence'}>{rm.title}</Link>
           <Link to={'/workspaces/' + id + '/shared'}>{m.shared}</Link>
         </nav>
