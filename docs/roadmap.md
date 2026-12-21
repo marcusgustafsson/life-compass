@@ -214,6 +214,10 @@ Status: completed and independently reviewed/verified locally with **364 passing
 - [x] Verify: DST gap/overlap, date-line creation, future cadence/deadline/span preservation, immutable exceptions, concurrent edits, retries and private/group boundaries.
 - [x] Update documentation and record actual results.
 
+#### Week view and planning panel
+
+Status: completed and verified locally with 140 unit/API/component/contract tests and 82 calendar, recurrence and weekly browser tests. The [approved week design](superpowers/specs/2026-12-21-calendar-week-design.md) adds an hourly grid, mobile date strip and a collapsible panel for the active workspace. Dense or irregular days expose a chronological agenda. See the [implementation plan](superpowers/plans/2026-12-21-calendar-week.md) and [verification record](implementation-log.md#2026-12-21--calendar-week-and-planning-panel). External synchronization remains in phase 9.
+
 ### Epic 6.3: Weekly planning and reminders
 
 Status: completed and independently reviewed/verified locally with **488 passing tests**. Weekly planning, individual contributions and immutable reviews are joined by private opt-in reminders, a paged inbox and bounded retryable local delivery. Reviewed migrations0014–0015 are applied locally. Actual authenticated frontend-proxy creation, real due-time CLI delivery, no duplicate on rerun, dismissal and opt-out cancellation pass. Both exact-HEAD GitHub checks50761809172/50761800222 passed fore1455eb; see the [reminder plan](superpowers/plans/2026-12-21-reminders.md) and [PR checks](https://github.com/marcusgustafsson/life-compass/pull/1/checks). Hosted scheduling and external channels are separate release work.

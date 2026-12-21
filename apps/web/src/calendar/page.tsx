@@ -22,6 +22,9 @@ import {
   styles,
   useEditor,
 } from '../planning/shared';
+import { workspaceDateFormat } from './week';
+import { Week } from './week-view';
+import css from './week.module.css';
 import { EventForm } from './forms';
 import { CalendarViews, EventEntry } from './views';
 import {
@@ -55,6 +58,24 @@ function CalendarStart({ id, session }: { id: string; session: Session }) {
     networkMode: 'always',
     refetchOnReconnect: 'always',
   });
+  const { data: clock, refetch: refreshClock } = context;
+  useEffect(() => {
+    if (!clock) return;
+    const format = workspaceDateFormat(clock.timeZone);
+    const check = () => {
+      if (
+        document.visibilityState === 'visible' &&
+        (!format || format.format(new Date()) !== clock.asOf)
+      )
+        void refreshClock();
+    };
+    const timer = window.setInterval(check, format ? 30000 : 300000);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, [clock, refreshClock]);
   if (context.error && !context.data)
     return (
       <ReadError error={context.error} retry={() => void context.refetch()} />
@@ -116,6 +137,8 @@ function Calendar({
     [showArchived, setShowArchived] = useState(false);
   const operation = useRef(new AbortController());
   const trigger = useRef<HTMLElement | null>(null);
+  const create = useRef<HTMLButtonElement>(null);
+  const restore = useRef(false);
   useEffect(() => {
     operation.current = new AbortController();
     return () => operation.current.abort();
@@ -125,11 +148,8 @@ function Calendar({
     operation.current = new AbortController();
     if (value !== undefined)
       trigger.current = document.activeElement as HTMLElement | null;
+    restore.current = value === undefined;
     editor.open(value);
-    if (value === undefined)
-      requestAnimationFrame(() => {
-        if (trigger.current?.isConnected) trigger.current.focus();
-      });
   };
   const query = useQuery({
     queryKey: ['calendar', session.user!.id, id, range.from, range.to],
@@ -145,6 +165,25 @@ function Calendar({
     refetchOnReconnect: 'always',
     placeholderData: (previous) => previous,
   });
+  useEffect(() => {
+    if (
+      !restore.current ||
+      query.isFetching ||
+      query.error ||
+      editor.value !== undefined
+    )
+      return;
+    const frame = requestAnimationFrame(() => {
+      if (!restore.current) return;
+      restore.current = false;
+      if (document.activeElement !== document.body) return;
+      const previous = trigger.current;
+      if (previous?.isConnected && previous.getClientRects().length)
+        previous.focus();
+      else create.current?.focus();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [editor.value, query.isFetching, query.error, date, mode]);
   const [retained, setRetained] = useState<CalendarView>();
   useEffect(() => {
     if (query.data) setRetained(query.data);
@@ -176,48 +215,81 @@ function Calendar({
     ) : undefined;
   return (
     <>
-      <h1>{cm.title}</h1>
-      <p className={styles.lead}>{cm.intro}</p>
-      <nav className={styles.actions} aria-label={cm.title}>
-        <Link to={calendarPath(id, shiftDate(date, mode, -1), mode)}>
-          {cm.previous[mode]}
-        </Link>
-        <Link to={calendarPath(id, today, mode)}>{cm.today}</Link>
-        <Link to={calendarPath(id, shiftDate(date, mode, 1), mode)}>
-          {cm.next[mode]}
-        </Link>
-      </nav>
-      <div className={styles.actions}>
-        <Field
-          label={cm.date}
-          type="date"
-          min={firstDate}
-          max={lastDate}
-          value={date}
-          onChange={(e) => {
-            const parsed = calendarLocation.safeParse({
-              date: e.target.value,
-              view: mode,
-            });
-            if (parsed.success)
-              void navigate(calendarPath(id, parsed.data.date, mode));
-          }}
-        />
-        <Select
-          label={cm.view}
-          value={mode}
-          onChange={(e) =>
-            void navigate(
-              calendarPath(id, date, e.target.value as CalendarMode),
-            )
-          }
-        >
-          {Object.entries(cm.views).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </Select>
+      <div className={css.top}>
+        <h1>{cm.title}</h1>
+        {data &&
+          !query.error &&
+          !query.isFetching &&
+          editor.value === undefined && (
+            <Button ref={create} onClick={() => openEditor(null)}>
+              {cm.newEvent}
+            </Button>
+          )}
+      </div>
+      {mode !== 'week' && <p className={styles.lead}>{cm.intro}</p>}
+      <div className={css.toolbar}>
+        <nav className={css.arrows} aria-label={cm.title}>
+          <Link
+            to={calendarPath(id, shiftDate(date, mode, -1), mode)}
+            aria-label={cm.previous[mode]}
+            title={cm.previous[mode]}
+          >
+            <span aria-hidden="true">‹</span>
+          </Link>
+          <Link to={calendarPath(id, today, mode)}>{cm.today}</Link>
+          <Link
+            to={calendarPath(id, shiftDate(date, mode, 1), mode)}
+            aria-label={cm.next[mode]}
+            title={cm.next[mode]}
+          >
+            <span aria-hidden="true">›</span>
+          </Link>
+        </nav>
+        <div className={css.controls}>
+          <Field
+            label={cm.date}
+            type="date"
+            min={firstDate}
+            max={lastDate}
+            value={date}
+            onChange={(e) => {
+              const parsed = calendarLocation.safeParse({
+                date: e.target.value,
+                view: mode,
+              });
+              if (parsed.success)
+                void navigate(calendarPath(id, parsed.data.date, mode));
+            }}
+          />
+          <div className={css.native}>
+            <Select
+              label={cm.view}
+              value={mode}
+              onChange={(e) =>
+                void navigate(
+                  calendarPath(id, date, e.target.value as CalendarMode),
+                )
+              }
+            >
+              {Object.entries(cm.views).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div className={css.modes}>
+            {(['day', 'week', 'month'] as const).map((view) => (
+              <Link
+                key={view}
+                aria-current={mode === view ? 'page' : undefined}
+                to={calendarPath(id, date, view)}
+              >
+                {cm.views[view]}
+              </Link>
+            ))}
+          </div>
+        </div>
       </div>
       {!data ? (
         (failure ?? <Loading />)
@@ -227,10 +299,12 @@ function Calendar({
           error={query.error}
           fallback={failure}
         >
-          <p className={styles.meta}>
-            {cm.displayZone}: {data.timeZone} · {range.from} –{' '}
-            {data.days.at(-1)?.date}
-          </p>
+          {mode !== 'week' && (
+            <p className={styles.meta}>
+              {cm.displayZone}: {data.timeZone} · {range.from} –{' '}
+              {data.days.at(-1)?.date}
+            </p>
+          )}
           {editor.value !== undefined ? (
             <EventForm
               key={(editor.value?.id ?? 'new') + '-' + editor.value?.version}
@@ -273,6 +347,7 @@ function Calendar({
                   request.signal,
                 );
                 if (request.signal.aborted) return;
+                restore.current = true;
                 editor.finish();
                 await refresh(request.signal);
                 if (request.signal.aborted) return;
@@ -287,10 +362,19 @@ function Calendar({
                   void navigate(calendarPath(id, savedDate, mode));
               }}
             />
+          ) : null}
+          {mode === 'week' ? (
+            <Week
+              data={data}
+              id={id}
+              actor={session.user!.id}
+              date={date}
+              today={today}
+              edit={openEditor}
+            />
           ) : (
-            <Button onClick={() => openEditor(null)}>{cm.newEvent}</Button>
+            <CalendarViews data={data} id={id} mode={mode} edit={openEditor} />
           )}
-          <CalendarViews data={data} id={id} mode={mode} edit={openEditor} />
           <label className={styles.check}>
             <input
               type="checkbox"

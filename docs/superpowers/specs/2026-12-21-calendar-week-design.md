@@ -1,6 +1,6 @@
 # Calendar week with a planning panel
 
-Proposed 2026-12-21. The user chose option B. Detailed interaction choices below are proposed for approval.
+Approved 2026-12-21. The user chose option B and approved the week layout and planning panel.
 
 ## Intent and approaches
 
