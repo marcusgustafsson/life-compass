@@ -172,6 +172,29 @@ test('creates a connected demonstration, preserves edits and shows private/share
       await expect(
         page.getByRole('heading', { name: title, level: 1, exact: true }),
       ).toBeVisible();
+      if (path.includes('/overview/')) {
+        await expect(
+          page.getByRole('region', { name: 'Mål i fokus', exact: true }),
+        ).toBeVisible();
+        await expect(
+          page.getByRole('region', {
+            name: 'Milstolpar i blickfånget',
+            exact: true,
+          }),
+        ).toBeVisible();
+      }
+      if (path.endsWith('/wheel'))
+        await expect(
+          page.getByRole('img', { name: 'Livshjul – nöjdhet per område' }),
+        ).toBeVisible();
+      if (path.endsWith('/finance')) {
+        await expect(
+          page.getByRole('img', { name: 'Sparat netto i SEK' }),
+        ).toBeVisible();
+        await expect(
+          page.getByRole('img', { name: 'Sparat netto i EUR' }),
+        ).toBeVisible();
+      }
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,

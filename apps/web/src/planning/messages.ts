@@ -64,6 +64,9 @@ export const wheelMessages = {
   compare: 'Jämför med',
   none: 'Ingen jämförelse',
   chart: 'Din upplevelse per livsområde',
+  radial: 'Livshjul – nöjdhet per område',
+  radialHint:
+    'Skala 1–10. Siffrorna följer områdena i listan. Saknade jämförelsevärden ritas inte.',
   table: 'Värden och förändring',
   area: 'Område',
   current: 'Nu',

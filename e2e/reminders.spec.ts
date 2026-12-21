@@ -169,9 +169,15 @@ test('recovers a failed delivery and paginates dismissed history without duplica
     .getByRole('button', { name: 'Uppdatera påminnelser', exact: true })
     .click();
   await expect(pending(page)).toContainText('Leveransen kunde inte genomföras');
+  // Keep the worker from accidentally relying on a fast mutation response.
+  await page.route('**/reminders/*/retry', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await route.continue();
+  });
   await pending(page)
     .getByRole('button', { name: 'Försök leverera igen', exact: true })
     .click();
+  await expect(pending(page)).toContainText('Väntar på leverans');
   await system.deliverReminders(w);
   await page
     .getByRole('button', { name: 'Uppdatera påminnelser', exact: true })

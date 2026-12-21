@@ -25,6 +25,7 @@ export default defineConfig({
           '**/select.spec.ts',
           '**/textarea.spec.ts',
           '**/runner.spec.ts',
+          '**/progress.spec.ts',
         ],
         use: {
           viewport,

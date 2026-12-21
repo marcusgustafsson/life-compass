@@ -1,10 +1,12 @@
+import { ProgressRing } from '../visuals/progress';
+import visual from '../visuals/visuals.module.css';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { annualSummary } from '@kompass/contracts/annual';
 import { api } from '../account/api';
 import { Revalidation } from '../account/revalidation';
 import { Loading } from '../account/shared';
-import { ReadError, styles } from './shared';
+import { ReadError } from './shared';
 import { mi, summaryMessages as m } from './annual-messages';
 export function AnnualSummary({
   workspace,
@@ -42,26 +44,34 @@ export function AnnualSummary({
       {query.data.plans.length > 0 && (
         <section aria-label={m.title}>
           <h3>{m.title}</h3>
-          <ul className={styles.list}>
+          <ul className={visual.grid} style={{ listStyle: 'none', padding: 0 }}>
             {query.data.plans.map((p) => (
-              <li key={p.year} className={styles.row}>
-                <Link to={'/workspaces/' + workspace + '/year/' + p.year}>
-                  {m.open(p.year, p.theme)}
-                </Link>
-                <p>
-                  {mi.progress(
-                    p.progress.completed,
-                    p.progress.eligible,
-                    p.progress.paused,
-                    p.progress.percent,
-                  )}
-                </p>
-                {p.lastReview && (
-                  <p>
-                    {m.latest}: {p.lastReview.periodStart} –{' '}
-                    {p.lastReview.periodEnd}
-                  </p>
-                )}
+              <li key={p.year} className={visual.card}>
+                <div className={visual.pair}>
+                  <ProgressRing
+                    percent={p.progress.percent}
+                    label={m.open(p.year, p.theme)}
+                  />
+                  <div>
+                    <Link to={'/workspaces/' + workspace + '/year/' + p.year}>
+                      {m.open(p.year, p.theme)}
+                    </Link>
+                    <p>
+                      {mi.progress(
+                        p.progress.completed,
+                        p.progress.eligible,
+                        p.progress.paused,
+                        p.progress.percent,
+                      )}
+                    </p>
+                    {p.lastReview && (
+                      <p>
+                        {m.latest}: {p.lastReview.periodStart} –{' '}
+                        {p.lastReview.periodEnd}
+                      </p>
+                    )}
+                  </div>
+                </div>
               </li>
             ))}
           </ul>

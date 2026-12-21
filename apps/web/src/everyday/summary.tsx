@@ -1,3 +1,4 @@
+import visual from '../visuals/visuals.module.css';
 import { useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
@@ -66,9 +67,9 @@ export function EverydaySummary({
         </p>
         <Link to={'/workspaces/' + workspace + '/tasks'}>{em.tasks}</Link>
         {query.data.projects.length > 0 && (
-          <ul className={styles.list}>
+          <ul className={visual.grid} style={{ listStyle: 'none', padding: 0 }}>
             {query.data.projects.map((p) => (
-              <li key={p.id} className={styles.row}>
+              <li key={p.id} className={visual.card}>
                 <Link to={'/workspaces/' + workspace + '/projects/' + p.id}>
                   {p.title}
                 </Link>

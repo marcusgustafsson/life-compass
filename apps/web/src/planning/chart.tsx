@@ -1,3 +1,5 @@
+import { AssessmentRadar } from './radar';
+import visual from '../visuals/visuals.module.css';
 import { useState } from 'react';
 import type { Assessment } from '@kompass/contracts/planning';
 import { wheelMessages as m } from './messages';
@@ -21,25 +23,39 @@ export function AssessmentChart({
     <>
       <section aria-label={m.chart} className={styles.card}>
         <h2>{m.chart}</h2>
-        <ul className={styles.bars}>
-          {current.entries.map((e) => (
-            <li key={e.areaId}>
-              <button
-                className={styles.barButton}
-                type="button"
-                aria-label={m.rating(e.areaTitle, e.satisfaction)}
-                aria-pressed={entry?.areaId === e.areaId}
-                onClick={() => setSelected(e.areaId)}
-              >
-                <span>{e.areaTitle}</span>
-                <span>{e.satisfaction}/10</span>
-                <span className={styles.barTrack} aria-hidden="true">
-                  <span style={{ width: e.satisfaction * 10 + '%' }} />
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <div
+          className={
+            current.entries.length >= 3 && current.entries.length <= 12
+              ? visual.radar
+              : undefined
+          }
+        >
+          <AssessmentRadar current={current} previous={previous} />
+          <ul className={styles.bars}>
+            {current.entries.map((e, index) => (
+              <li key={e.areaId}>
+                <button
+                  className={styles.barButton}
+                  type="button"
+                  aria-label={m.rating(e.areaTitle, e.satisfaction)}
+                  aria-pressed={entry?.areaId === e.areaId}
+                  onClick={() => setSelected(e.areaId)}
+                >
+                  <span>
+                    <span className={visual.number} aria-hidden="true">
+                      {index + 1}
+                    </span>
+                    {e.areaTitle}
+                  </span>
+                  <span>{e.satisfaction}/10</span>
+                  <span className={styles.barTrack} aria-hidden="true">
+                    <span style={{ width: e.satisfaction * 10 + '%' }} />
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
       </section>
       <table className={styles.table}>
         <caption>{m.table}</caption>

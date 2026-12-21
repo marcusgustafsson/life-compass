@@ -1,3 +1,4 @@
+import { WorkspaceHighlights } from './highlights';
 import { fm } from '../finance/messages';
 import { nm } from '../reminders/messages';
 import { wm } from '../weekly/messages';
@@ -68,6 +69,13 @@ function Card({
         <span>{m.people(workspace.memberCount)}</span>
       </div>
       <p>{workspace.kind === 'personal' ? m.privateNote : m.groupNote}</p>
+      {!combined && (
+        <WorkspaceHighlights
+          key={workspace.id}
+          workspace={workspace.id}
+          actor={actor}
+        />
+      )}
       <AnnualSummary workspace={workspace.id} actor={actor} />
       <EverydaySummary workspace={workspace.id} actor={actor} />
       <div className={styles.tools}>

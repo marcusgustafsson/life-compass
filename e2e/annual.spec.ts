@@ -43,6 +43,11 @@ test('plans independent years with qualitative, numeric and milestone goals and 
   await expect(
     page.getByRole('heading', { name: 'Ett lugnare år', exact: true }),
   ).toBeVisible();
+  // A click is not a committed goal link; expose the original setup race.
+  await page.route('**/plans/2027/goals', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await route.continue();
+  });
   for (const [type, title] of [
     ['qualitative', 'Mer närvaro'],
     ['numeric', 'Mindre restid'],
@@ -65,6 +70,11 @@ test('plans independent years with qualitative, numeric and milestone goals and 
       .getByRole('article', { name: title!, exact: true })
       .getByRole('button', { name: 'Koppla till året' })
       .click();
+    await expect(
+      page
+        .getByRole('article', { name: title!, exact: true })
+        .getByRole('button', { name: 'Ta bort från året', exact: true }),
+    ).toBeVisible();
   }
   await expect(
     page.getByRole('article', { name: 'Mindre restid', exact: true }),

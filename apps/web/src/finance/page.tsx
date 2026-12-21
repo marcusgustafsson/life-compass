@@ -1,3 +1,4 @@
+import { FinancialHistory } from './history-chart';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
@@ -374,6 +375,11 @@ function FinanceWorkspace({ id, session }: { id: string; session: Session }) {
           />
         )}
         <Totals values={data.totals} labelled />
+        <Revalidation pending={history.isFetching} error={history.error}>
+          {history.data && !history.error && (
+            <FinancialHistory rows={history.data.items} />
+          )}
+        </Revalidation>
         <section aria-label={fm.accounts} className={styles.card}>
           <h2>{fm.accounts}</h2>
           {data.accounts.length === 0 && <p>{fm.empty}</p>}
