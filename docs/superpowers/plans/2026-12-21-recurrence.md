@@ -79,5 +79,5 @@ Interfaces: /workspaces/:id/recurrence?series=UUID optionalvalidatedfilter. Acto
 ### Task 5: Independent review and delivery
 
 - [x] One wholebranch fresh review, focusnewrecurrence plus inheritedprivacy; gradeall thenoneCritical/ImportantRED→GREENfixpass, ledger minors/declinedrulings.
-- [ ] Full localtests/static/build/lockedinstall/synth; applyreviewed0013local and verifyactualseriesendpoints. UpdateexistingdraftPR/push and both exactHEADCIgreen.
-- [ ] Preserve decisions/deferredissues, cleanonlycompletedplanworkspace; continue6.3 weeklyplanning under userauthorization.
+- [x] Full localtests/static/build/lockedinstall/synth; applyreviewed0013local and verifyactualseriesendpoints. UpdateexistingdraftPR/push and both exactHEADCIgreen.
+- [x] Preserve decisions/deferredissues, cleanonlycompletedplanworkspace; continue6.3 weeklyplanning under userauthorization.
