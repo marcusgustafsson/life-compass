@@ -870,3 +870,71 @@ test('restores keyboard focus to an enabled action at account capacity', async (
   await expect(active(page).getByRole('article')).toHaveCount(100);
   await expect(fallback).toBeFocused();
 });
+
+test('returns focus after saving even when an animation frame precedes the render commit', async ({
+  page,
+  system,
+}) => {
+  const user = await login(
+    page,
+    system.url,
+    'finance-early-frame@example.test',
+  );
+  await system.seedFinanceCapacity(user.personalWorkspaceId);
+  await open(page, system.url, user.personalWorkspaceId);
+  await draft(page, 'Post med tidig bildruta');
+  // Reproduce the ordering observed under CPU throttling: the frame callback
+  // runs before React commits the newly available action buttons.
+  await page.evaluate(() => {
+    window.requestAnimationFrame = (callback) => {
+      queueMicrotask(() => callback(performance.now()));
+      return 1;
+    };
+  });
+  await save(page);
+  await expect(
+    page.getByRole('button', { name: 'Ny post', exact: true }),
+  ).toBeDisabled();
+  await expect(
+    page.getByRole('button', { name: 'Spara historik', exact: true }),
+  ).toBeFocused();
+});
+
+test('preserves a later focus choice while saving an account', async ({
+  page,
+  system,
+}) => {
+  const user = await login(
+    page,
+    system.url,
+    'finance-later-focus@example.test',
+  );
+  await open(page, system.url, user.personalWorkspaceId);
+  await draft(page, 'Post med senare fokus');
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(
+    '**' + root(user.personalWorkspaceId) + '/accounts',
+    async (route) => {
+      if (route.request().method() === 'POST') await held;
+      await route.continue();
+    },
+  );
+  await page.getByRole('button', { name: 'Spara post', exact: true }).click();
+  const later = page.getByRole('link', {
+    name: 'Hoppa till innehåll',
+    exact: true,
+  });
+  try {
+    await later.focus();
+  } finally {
+    release();
+  }
+  await expect(page.getByLabel('Namn', { exact: true })).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Ny post', exact: true }),
+  ).toBeVisible();
+  await expect(later).toBeFocused();
+});

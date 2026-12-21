@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import type { z } from 'zod';
@@ -126,7 +126,23 @@ function FinanceWorkspace({ id, session }: { id: string; session: Session }) {
     currentEditor = useRef(editor),
     trigger = useRef<HTMLElement | null>(null),
     createButton = useRef<HTMLButtonElement>(null),
-    snapshotButton = useRef<HTMLButtonElement>(null);
+    snapshotButton = useRef<HTMLButtonElement>(null),
+    restoreFocus = useRef<(() => void) | undefined>(undefined);
+  // Ref targets and enabled/visible states are only reliable after a commit.
+  // A browser animation frame can run before React commits an async update.
+  useLayoutEffect(() => {
+    if (
+      pending ||
+      context.isFetching ||
+      query.isFetching ||
+      context.error ||
+      query.error
+    )
+      return;
+    const restore = restoreFocus.current;
+    restoreFocus.current = undefined;
+    restore?.();
+  });
   currentEditor.current = editor;
   const focusGuard = () => {
     const revision = focusRevision.current;
@@ -160,15 +176,14 @@ function FinanceWorkspace({ id, session }: { id: string; session: Session }) {
     const target = trigger.current,
       kind = currentEditor.current?.kind;
     setEditor(undefined);
-    requestAnimationFrame(() =>
+    restoreFocus.current = () =>
       focus(
         target?.isConnected
           ? target
           : kind === 'snapshot'
             ? snapshotButton.current
             : accountFocusTarget(),
-      ),
-    );
+      );
   };
   const refresh = async () => {
     const results = await Promise.all([
@@ -245,9 +260,8 @@ function FinanceWorkspace({ id, session }: { id: string; session: Session }) {
     setNotice(kind === 'account' ? fm.saved : fm.captured);
     if (kind === 'snapshot') setHistoryCursors([undefined]);
     const focus = saveFocus.current;
-    requestAnimationFrame(() =>
-      focus(kind === 'account' ? accountFocusTarget() : snapshotButton.current),
-    );
+    restoreFocus.current = () =>
+      focus(kind === 'account' ? accountFocusTarget() : snapshotButton.current);
   };
   const toggleArchive = (row: FinanceAccount) =>
     void act(
@@ -265,7 +279,7 @@ function FinanceWorkspace({ id, session }: { id: string; session: Session }) {
       (focus) => {
         if (editor?.kind === 'account' && editor.initial?.id === row.id)
           close(editor.key, focus);
-        else requestAnimationFrame(() => focus(accountFocusTarget()));
+        else restoreFocus.current = () => focus(accountFocusTarget());
       },
     );
   const readError = context.error ?? query.error;
