@@ -136,6 +136,10 @@ function FinanceWorkspace({ id, session }: { id: string; session: Session }) {
     };
   };
   const saveFocus = useRef<(target: HTMLElement | null) => void>(() => {});
+  const accountFocusTarget = () =>
+    createButton.current?.disabled
+      ? snapshotButton.current
+      : createButton.current;
   const open = (kind: 'account' | 'snapshot', initial?: FinanceAccount) => {
     trigger.current = document.activeElement as HTMLElement;
     setNotice('');
@@ -162,7 +166,7 @@ function FinanceWorkspace({ id, session }: { id: string; session: Session }) {
           ? target
           : kind === 'snapshot'
             ? snapshotButton.current
-            : createButton.current,
+            : accountFocusTarget(),
       ),
     );
   };
@@ -190,7 +194,9 @@ function FinanceWorkspace({ id, session }: { id: string; session: Session }) {
         signal,
       );
     } finally {
-      if (!signal.aborted) await refresh();
+      // Query fallbacks own read errors; reconciliation must not replace the
+      // confirmed write result or its original conflict/transport error.
+      if (!signal.aborted) await refresh().catch(() => {});
     }
   }
   async function act(
@@ -240,7 +246,7 @@ function FinanceWorkspace({ id, session }: { id: string; session: Session }) {
     if (kind === 'snapshot') setHistoryCursors([undefined]);
     const focus = saveFocus.current;
     requestAnimationFrame(() =>
-      focus(kind === 'account' ? createButton.current : snapshotButton.current),
+      focus(kind === 'account' ? accountFocusTarget() : snapshotButton.current),
     );
   };
   const toggleArchive = (row: FinanceAccount) =>
@@ -259,7 +265,7 @@ function FinanceWorkspace({ id, session }: { id: string; session: Session }) {
       (focus) => {
         if (editor?.kind === 'account' && editor.initial?.id === row.id)
           close(editor.key, focus);
-        else focus(createButton.current);
+        else requestAnimationFrame(() => focus(accountFocusTarget()));
       },
     );
   const readError = context.error ?? query.error;

@@ -579,3 +579,294 @@ test('preserves the local finance return path after anonymous sign-in', async ({
     route(user.personalWorkspaceId),
   );
 });
+
+test('keeps an uncertain capture frozen until its original request is resolved', async ({
+  page,
+  system,
+}) => {
+  const user = await login(page, system.url, 'finance-uncertain@example.test'),
+    w = user.personalWorkspaceId;
+  const row = await command(
+    page,
+    system.url,
+    root(w) + '/accounts',
+    input('Ursprunglig', '0.10'),
+  );
+  await open(page, system.url, w);
+  await review(page, 'Behåll den ursprungliga bilden');
+  await page.route('**' + root(w) + '/snapshots', async (r) => {
+    if (r.request().method() === 'POST') {
+      await r.fetch();
+      await r.fulfill({ status: 503, json: { code: 'UNAVAILABLE' } });
+    } else await r.continue();
+  });
+  await page
+    .getByRole('button', { name: 'Spara denna historik', exact: true })
+    .click();
+  await expect(page.getByRole('alert')).toContainText(
+    'Det gick inte att spara',
+  );
+  await command(
+    page,
+    system.url,
+    root(w) + '/accounts/' + row.id + '/edit',
+    editInput(row, { amount: '99' }),
+  );
+  await expect(
+    page.getByRole('button', { name: 'Förhandsgranska historik', exact: true }),
+  ).toBeDisabled();
+  await expect(
+    page.getByLabel('Anteckning till historiken', { exact: true }),
+  ).toBeDisabled();
+  await expect(page.getByLabel('Avser datum', { exact: true })).toBeDisabled();
+  await page.unroute('**' + root(w) + '/snapshots');
+  await capture(page);
+  await expect(history(page).getByRole('article')).toHaveCount(1);
+  await history(page).getByText('Visa detaljer', { exact: true }).click();
+  await expect(history(page)).toContainText('0,10');
+  await expect(history(page)).toContainText('Behåll den ursprungliga bilden');
+});
+for (const operation of ['edit', 'capture', 'archive'] as const)
+  test(
+    'preserves confirmed ' + operation + ' when follow-up history reads fail',
+    async ({ page, system }) => {
+      const user = await login(
+          page,
+          system.url,
+          'finance-read-' + operation + '@example.test',
+        ),
+        w = user.personalWorkspaceId;
+      await command(
+        page,
+        system.url,
+        root(w) + '/accounts',
+        input('Bekräftad post'),
+      );
+      await open(page, system.url, w);
+      if (operation === 'capture') await review(page);
+      else {
+        await active(page)
+          .getByRole('button', { name: 'Redigera', exact: true })
+          .click();
+        await page.getByLabel('Namn', { exact: true }).fill('Bekräftat namn');
+      }
+      await page.route('**' + root(w) + '/snapshots', async (r) => {
+        if (r.request().method() === 'GET')
+          await r.fulfill({ status: 503, json: { code: 'UNAVAILABLE' } });
+        else await r.continue();
+      });
+      if (operation === 'capture') {
+        await capture(page);
+        await expect(page.getByRole('status')).toContainText(
+          'Historiken är sparad.',
+        );
+      } else if (operation === 'edit') {
+        await save(page);
+        await expect(page.getByRole('status')).toContainText(
+          'Posten är sparad.',
+        );
+        await expect(active(page)).toContainText('Bekräftat namn');
+      } else {
+        await active(page)
+          .getByRole('button', { name: 'Arkivera', exact: true })
+          .click();
+        await expect(page.getByLabel('Namn', { exact: true })).toHaveCount(0);
+        await expect(active(page).getByRole('article')).toHaveCount(0);
+      }
+      await expect(history(page).getByRole('alert')).toBeVisible();
+      await expect(
+        page.getByText('Det gick inte att spara. Försök igen.', {
+          exact: true,
+        }),
+      ).toHaveCount(0);
+      await page.unroute('**' + root(w) + '/snapshots');
+      await page
+        .getByRole('button', { name: 'Uppdatera historik', exact: true })
+        .click();
+      await expect(history(page).getByRole('alert')).toHaveCount(0);
+      const records = await (
+        await page.request.get(system.url + root(w) + '/snapshots')
+      ).json();
+      expect(records.items).toHaveLength(operation === 'capture' ? 1 : 0);
+    },
+  );
+test('preserves a preview conflict when follow-up history reads fail', async ({
+  page,
+  system,
+}) => {
+  const user = await login(
+      page,
+      system.url,
+      'finance-read-conflict@example.test',
+    ),
+    w = user.personalWorkspaceId;
+  await open(page, system.url, w);
+  await review(page, 'Utkastet är kvar');
+  await command(
+    page,
+    system.url,
+    root(w) + '/accounts',
+    input('Nytt underlag'),
+  );
+  await page.route('**' + root(w) + '/snapshots', async (r) => {
+    if (r.request().method() === 'GET')
+      await r.fulfill({ status: 503, json: { code: 'UNAVAILABLE' } });
+    else await r.continue();
+  });
+  await page
+    .getByRole('button', { name: 'Spara denna historik', exact: true })
+    .click();
+  await expect(
+    page.getByText(
+      'Underlaget har ändrats. Förhandsgranska historiken igen innan du sparar.',
+      { exact: true },
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByLabel('Anteckning till historiken', { exact: true }),
+  ).toHaveValue('Utkastet är kvar');
+  await page.unroute('**' + root(w) + '/snapshots');
+  await page
+    .getByRole('button', { name: 'Förhandsgranska historik', exact: true })
+    .click();
+  await capture(page);
+  await expect(history(page).getByRole('article')).toHaveCount(1);
+});
+test('keeps long account titles inside an open mobile snapshot preview', async ({
+  page,
+  system,
+}, testInfo) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  const user = await login(
+      page,
+      system.url,
+      'finance-long-preview@example.test',
+    ),
+    w = user.personalWorkspaceId;
+  await command(
+    page,
+    system.url,
+    root(w) + '/accounts',
+    input('W'.repeat(80), '9999999999999.99'),
+  );
+  await open(page, system.url, w);
+  await review(page, 'Manuell bild');
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    const width = await page.evaluate(() => ({
+      content: document.documentElement.scrollWidth,
+      viewport: innerWidth,
+    }));
+    expect(width.content).toBeLessThanOrEqual(width.viewport);
+    expect(
+      (
+        await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+          .analyze()
+      ).violations,
+    ).toEqual([]);
+    await page.screenshot({
+      path: testInfo.outputPath('finance-long-preview-' + colorScheme + '.png'),
+      fullPage: true,
+    });
+  }
+  await capture(page);
+  await expect(history(page).getByRole('article')).toHaveCount(1);
+});
+test('releases an uncommitted uncertain capture after a definitive preview conflict', async ({
+  page,
+  system,
+}) => {
+  const user = await login(
+      page,
+      system.url,
+      'finance-uncommitted@example.test',
+    ),
+    w = user.personalWorkspaceId;
+  await open(page, system.url, w);
+  await review(page, 'Behåll utkastet');
+  await page.route('**' + root(w) + '/snapshots', async (r) => {
+    if (r.request().method() === 'POST')
+      await r.fulfill({ status: 503, json: { code: 'UNAVAILABLE' } });
+    else await r.continue();
+  });
+  await page
+    .getByRole('button', { name: 'Spara denna historik', exact: true })
+    .click();
+  await expect(page.getByRole('alert')).toContainText(
+    'Det gick inte att spara',
+  );
+  await expect(
+    page.getByLabel('Anteckning till historiken', { exact: true }),
+  ).toBeDisabled();
+  await command(
+    page,
+    system.url,
+    root(w) + '/accounts',
+    input('Tillkom efter försöket'),
+  );
+  await page.unroute('**' + root(w) + '/snapshots');
+  await page
+    .getByRole('button', { name: 'Spara denna historik', exact: true })
+    .click();
+  await expect(page.getByRole('alert')).toContainText('Underlaget har ändrats');
+  await expect(
+    page.getByLabel('Anteckning till historiken', { exact: true }),
+  ).toBeEnabled();
+  await expect(
+    page.getByLabel('Anteckning till historiken', { exact: true }),
+  ).toHaveValue('Behåll utkastet');
+  await page
+    .getByRole('button', { name: 'Förhandsgranska historik', exact: true })
+    .click();
+  await capture(page);
+  await expect(history(page).getByRole('article')).toHaveCount(1);
+  await history(page).getByText('Visa detaljer', { exact: true }).click();
+  await expect(history(page)).toContainText('Tillkom efter försöket');
+});
+test('restores keyboard focus to an enabled action at account capacity', async ({
+  page,
+  system,
+}) => {
+  const user = await login(
+      page,
+      system.url,
+      'finance-capacity-focus@example.test',
+    ),
+    w = user.personalWorkspaceId;
+  await system.seedFinanceCapacity(w);
+  await open(page, system.url, w);
+  await draft(page, 'Hundrade posten');
+  await save(page);
+  const fallback = page.getByRole('button', {
+    name: 'Spara historik',
+    exact: true,
+  });
+  await expect(
+    page.getByRole('button', { name: 'Ny post', exact: true }),
+  ).toBeDisabled();
+  await expect(fallback).toBeFocused();
+  const row = active(page).getByRole('article', {
+    name: 'Hundrade posten',
+    exact: true,
+  });
+  await row.getByRole('button', { name: 'Redigera', exact: true }).click();
+  await page.getByLabel('Belopp', { exact: true }).fill('2');
+  await save(page);
+  await expect(fallback).toBeFocused();
+  await row.getByRole('button', { name: 'Arkivera', exact: true }).click();
+  await expect(active(page).getByRole('article')).toHaveCount(99);
+  await page
+    .getByRole('button', { name: 'Visa arkiverade', exact: true })
+    .click();
+  const archive = page.getByRole('region', {
+    name: 'Arkiverade poster',
+    exact: true,
+  });
+  await archive
+    .getByRole('article', { name: 'Hundrade posten', exact: true })
+    .getByRole('button', { name: 'Återställ', exact: true })
+    .click();
+  await expect(active(page).getByRole('article')).toHaveCount(100);
+  await expect(fallback).toBeFocused();
+});

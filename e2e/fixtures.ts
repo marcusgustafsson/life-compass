@@ -25,6 +25,7 @@ export const test = base.extend<{
     deliverReminders: (workspace: string, fail?: boolean) => Promise<void>;
     seedReminderHistory: (workspace: string, user: string) => Promise<void>;
     seedFinanceHistory: (workspace: string, user: string) => Promise<void>;
+    seedFinanceCapacity: (workspace: string) => Promise<void>;
   };
 }>({
   // Playwright requires an object-destructured fixture dependency list.
@@ -138,6 +139,12 @@ export const test = base.extend<{
             INSERT INTO kompass.reminder_deliveries(workspace_id,user_id,reminder_id,title,due_at,local_start,time_zone,source_offset,delivered_at)
             SELECT workspace_id,user_id,id,title,due_at,local_start,time_zone,source_offset,'2026-01-01T10:00Z' FROM r`,
             [workspace, user],
+          );
+        },
+        seedFinanceCapacity: async (workspace) => {
+          await control.query(
+            `INSERT INTO kompass.finance_accounts(id,workspace_id,kind,title,note,currency,amount,archived,initial_payload) SELECT gen_random_uuid(),$1,'asset','Kapacitet '||n,'','SEK',n,n=100,'{}'::jsonb FROM generate_series(1,100)n`,
+            [workspace],
           );
         },
         seedFinanceHistory: async (workspace, user) => {

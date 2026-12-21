@@ -64,6 +64,8 @@ export const fm = {
   captured: 'Historiken är sparad.',
   saving: 'Sparar…',
   failed: 'Det gick inte att spara. Försök igen.',
+  uncertainCapture:
+    'Historiken kan redan vara sparad. Försök spara samma bild igen för att få besked. Datum, anteckning och förhandsgranskning behålls tills försöket är avgjort eller du stänger formuläret.',
   conflict:
     'Uppgifterna har ändrats. Läs in senaste versionen innan du försöker igen.',
   previewChanged:

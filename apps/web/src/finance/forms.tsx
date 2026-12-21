@@ -209,7 +209,8 @@ export function SnapshotForm({
     focusRevision = useRef(0);
   const [date, setDate] = useState(asOf),
     [note, setNote] = useState(''),
-    [prepared, setPrepared] = useState<z.infer<typeof snapshotPreview>>();
+    [prepared, setPrepared] = useState<z.infer<typeof snapshotPreview>>(),
+    [uncertain, setUncertain] = useState<SnapshotCreate>();
   useEffect(() => {
     const changed = () => {
       focusRevision.current++;
@@ -233,6 +234,7 @@ export function SnapshotForm({
         }}
         onSubmit={(event) => {
           event.preventDefault();
+          if (uncertain) return;
           void action.act(async (signal) => {
             const parsed = snapshotInput.safeParse({ asOf: date, note });
             if (!parsed.success) throw new ApiError(400, 'INVALID_INPUT');
@@ -248,7 +250,10 @@ export function SnapshotForm({
           });
         }}
       >
-        <fieldset disabled={action.pending} className={styles.formFields}>
+        <fieldset
+          disabled={action.pending || !!uncertain}
+          className={styles.formFields}
+        >
           <Field
             type="date"
             label={fm.asOf}
@@ -269,7 +274,7 @@ export function SnapshotForm({
         <div className={styles.actions}>
           <Button
             type="submit"
-            disabled={action.pending}
+            disabled={action.pending || !!uncertain}
             aria-busy={action.pending}
           >
             {fm.preview}
@@ -278,6 +283,7 @@ export function SnapshotForm({
         </div>
         {action.pending && <p role="status">{fm.saving}</p>}
         <FinanceError error={action.error} />
+        {uncertain && !action.pending && <p>{fm.uncertainCapture}</p>}
         {prepared && (
           <section className={css.preview}>
             <h3 ref={heading} tabIndex={-1}>
@@ -290,13 +296,25 @@ export function SnapshotForm({
               aria-busy={action.pending}
               onClick={() =>
                 void action.act(async (signal) => {
-                  await submit({
+                  const request = uncertain ?? {
                     asOf: date,
                     note,
                     requestId: requestId.current,
                     expectedContext: prepared.expectedContext,
-                  });
-                  if (!signal.aborted) saved();
+                  };
+                  setUncertain(request);
+                  try {
+                    await submit(request);
+                    if (!signal.aborted) saved();
+                  } catch (error) {
+                    if (
+                      !signal.aborted &&
+                      error instanceof ApiError &&
+                      [400, 409].includes(error.status)
+                    )
+                      setUncertain(undefined);
+                    throw error;
+                  }
                 })
               }
             >
