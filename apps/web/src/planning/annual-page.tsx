@@ -1,31 +1,23 @@
 import { Reviews } from './reviews';
 import { Milestones } from './milestones';
-import { useState } from 'react';
+import { GoalPanel } from './goal-panel';
 import { useParams, useNavigate } from 'react-router';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Field } from '@kompass/design-system';
 import {
   annualView,
   annualPlan,
-  goalSchema,
   year as yearSchema,
   type AnnualPlan,
-  type Goal,
 } from '@kompass/contracts/annual';
 import type { Session } from '@kompass/contracts/accounts';
 import { api } from '../account/api';
 import { Loading } from '../account/shared';
 import { Revalidation, accessDenied } from '../account/revalidation';
 import { accessChanged } from '../account/privacy';
-import {
-  WorkspaceFrame,
-  ReadError,
-  SaveForm,
-  styles,
-  useEditor,
-} from './shared';
-import { PlanForm, GoalForm } from './annual-forms';
-import { a, mi } from './annual-messages';
+import { WorkspaceFrame, ReadError, styles, useEditor } from './shared';
+import { PlanForm } from './annual-forms';
+import { a } from './annual-messages';
 export function AnnualPage({ session }: { session: Session }) {
   const { year = '' } = useParams();
   return (
@@ -54,6 +46,7 @@ function Annual({
   year: number;
   session: Session;
 }) {
+  const client = useQueryClient();
   const navigate = useNavigate(),
     root = '/api/workspaces/' + id,
     endpoint = root + '/plans/' + year;
@@ -70,12 +63,6 @@ function Annual({
     open: setPlanEditor,
     finish: finishPlan,
   } = useEditor<AnnualPlan | null>();
-  const {
-    value: goalEditor,
-    open: setGoalEditor,
-    finish: finishGoal,
-  } = useEditor<Goal | null>();
-  const [showArchived, setShowArchived] = useState(false);
   const refresh = async () => {
     const result = await query.refetch();
     if (result.error) {
@@ -83,6 +70,9 @@ function Annual({
         window.dispatchEvent(new Event(accessChanged));
       throw result.error;
     }
+    await client.invalidateQueries({
+      queryKey: ['goal-history', session.user!.id, id],
+    });
     return result.data!;
   };
   const post = (body: object) => ({
@@ -183,141 +173,16 @@ function Annual({
           ))}
         </div>
       )}
-      <section className={styles.page}>
-        <h2>{a.goals}</h2>
-        <p>{a.goalHint}</p>
-        {goalEditor !== undefined ? (
-          <GoalForm
-            key={(goalEditor?.id ?? 'new') + '-' + goalEditor?.version}
-            goal={goalEditor}
-            areas={areas}
-            cancel={() => setGoalEditor(undefined)}
-            reload={async () => {
-              const fresh = await refresh();
-              setGoalEditor(
-                fresh.allGoals.find((g) => g.id === goalEditor?.id) ?? null,
-              );
-            }}
-            save={async (input) => {
-              await api(
-                root +
-                  '/goals' +
-                  (goalEditor ? '/' + goalEditor.id + '/edit' : ''),
-                goalSchema,
-                post(
-                  goalEditor
-                    ? {
-                        ...input,
-                        archived: goalEditor.archived,
-                        expectedVersion: goalEditor.version,
-                      }
-                    : input,
-                ),
-              );
-              finishGoal();
-              await refresh();
-            }}
-          />
-        ) : (
-          <Button onClick={() => setGoalEditor(null)}>{a.newGoal}</Button>
-        )}
-        <label className={styles.check}>
-          <input
-            type="checkbox"
-            checked={showArchived}
-            onChange={(e) => setShowArchived(e.target.checked)}
-          />
-          {a.showArchived}
-        </label>
-        {!allGoals.length && <p>{a.noGoals}</p>}
-        <div className={styles.cards}>
-          {allGoals
-            .filter((g) => showArchived || !g.archived)
-            .map((g) => {
-              const linked = goals.some((x) => x.id === g.id);
-              return (
-                <article
-                  aria-label={g.title}
-                  key={g.id}
-                  className={styles.card}
-                >
-                  <h3>{g.title}</h3>
-                  <p className={styles.meta}>
-                    {a.types[g.type]} · {a.statuses[g.status]}
-                    {g.archived ? ' · ' + a.archived : ''}
-                  </p>
-                  <p>{linked ? a.linked : a.unlinked}</p>
-                  <p className={styles.text}>{g.description}</p>
-                  <p className={styles.text}>{g.motivation}</p>
-                  <p className={styles.text}>{g.progressNote}</p>
-                  {g.type === 'numeric' ? (
-                    <p>
-                      {g.current} / {g.target} {g.unit} · {g.progress.percent} %
-                    </p>
-                  ) : (
-                    <p>
-                      {g.type === 'qualitative'
-                        ? a.noMetric
-                        : a.milestoneMetric +
-                          ' ' +
-                          mi.progress(
-                            g.progress.completed ?? 0,
-                            g.progress.eligible ?? 0,
-                            g.progress.paused ?? 0,
-                            g.progress.percent,
-                          )}
-                    </p>
-                  )}
-                  <div className={styles.page}>
-                    <Button onClick={() => setGoalEditor(g)}>
-                      {a.editGoal}
-                    </Button>
-                    {plan && (!g.archived || linked) && (
-                      <SaveForm
-                        key={'link' + plan.version}
-                        label={linked ? a.detach : a.attach}
-                        reload={async () => {
-                          await refresh();
-                        }}
-                        action={async () => {
-                          await api(
-                            endpoint + '/goals',
-                            annualPlan,
-                            post({
-                              goalId: g.id,
-                              attached: !linked,
-                              expectedVersion: plan.version,
-                            }),
-                          );
-                          await refresh();
-                        }}
-                      />
-                    )}
-                    <SaveForm
-                      key={'archive' + g.version}
-                      label={g.archived ? a.restore : a.archive}
-                      reload={async () => {
-                        await refresh();
-                      }}
-                      action={async () => {
-                        await api(
-                          root + '/goals/' + g.id + '/edit',
-                          goalSchema,
-                          post({
-                            ...g,
-                            archived: !g.archived,
-                            expectedVersion: g.version,
-                          }),
-                        );
-                        await refresh();
-                      }}
-                    />
-                  </div>
-                </article>
-              );
-            })}
-        </div>
-      </section>
+      <GoalPanel
+        id={id}
+        session={session}
+        plan={plan}
+        goals={goals}
+        allGoals={allGoals}
+        areas={areas}
+        assignees={query.data.assignees}
+        refresh={refresh}
+      />
       {plan && (
         <Milestones
           plan={plan}

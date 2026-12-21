@@ -64,6 +64,13 @@
       "when": 1797760008000,
       "tag": "0008_annual_reviews",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797760009000,
+      "tag": "0009_goal_history",
+      "breakpoints": true
     }
   ]
 }

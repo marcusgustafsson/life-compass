@@ -1,3 +1,4 @@
+import { gm } from '../planning/goal-messages';
 import { AnnualSummary } from '../planning/annual-summary';
 import { a } from '../planning/annual-messages';
 import { useEffect, useId } from 'react';
@@ -67,6 +68,7 @@ function Card({
         >
           {a.annual}
         </Link>
+        <Link to={'/workspaces/' + workspace.id + '/goals'}>{gm.title}</Link>
         <Link to={'/workspaces/' + workspace.id + '/shared'}>{m.shared}</Link>
         {combined ? (
           <Link to={'/overview/' + workspace.id}>{m.open}</Link>

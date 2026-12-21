@@ -1,3 +1,4 @@
+import { GoalMetrics } from './goal-history';
 import { useState } from 'react';
 import { Button, Select, Textarea } from '@kompass/design-system';
 import {
@@ -294,23 +295,7 @@ function Snapshot({ review: r, name }: { review: AnnualReview; name: string }) {
           <p className={styles.text}>{g.description}</p>
           <p className={styles.text}>{g.motivation}</p>
           <p className={styles.text}>{g.progressNote}</p>
-          {g.type === 'numeric' ? (
-            <p>
-              {g.current} / {g.target} {g.unit} · {g.progress.percent} %
-            </p>
-          ) : g.type === 'milestone' ? (
-            <p>
-              {a.milestoneMetric}{' '}
-              {mi.progress(
-                g.progress.completed ?? 0,
-                g.progress.eligible ?? 0,
-                g.progress.paused ?? 0,
-                g.progress.percent,
-              )}
-            </p>
-          ) : (
-            <p>{a.noMetric}</p>
-          )}
+          <GoalMetrics goal={g} />
         </div>
       ))}
       <h4>{mi.title}</h4>

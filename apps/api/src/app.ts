@@ -12,6 +12,7 @@ export function buildApp({
 }) {
   const app = Fastify({
     logger: false,
+    ajv: { customOptions: { coerceTypes: false } },
     trustProxy: accounts?.config.origin.startsWith('https:')
       ? 'loopback'
       : false,

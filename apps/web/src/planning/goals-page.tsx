@@ -1,0 +1,67 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import type { Session } from '@kompass/contracts/accounts';
+import { goalView } from '@kompass/contracts/goal-history';
+import { api } from '../account/api';
+import { Loading } from '../account/shared';
+import { Revalidation, accessDenied } from '../account/revalidation';
+import { accessChanged } from '../account/privacy';
+import { WorkspaceFrame, ReadError, styles } from './shared';
+import { GoalPanel } from './goal-panel';
+import { gm } from './goal-messages';
+export function GoalsPage({ session }: { session: Session }) {
+  return (
+    <WorkspaceFrame session={session}>
+      {(id) => <Goals key={id} id={id} session={session} />}
+    </WorkspaceFrame>
+  );
+}
+function Goals({ id, session }: { id: string; session: Session }) {
+  const client = useQueryClient();
+  const query = useQuery({
+    queryKey: ['goals', session.user!.id, id],
+    queryFn: ({ signal }) =>
+      api('/api/workspaces/' + id + '/goals/view', goalView, undefined, signal),
+    retry: false,
+    networkMode: 'always',
+    refetchOnReconnect: 'always',
+  });
+  const refresh = async () => {
+    const result = await query.refetch();
+    if (result.error) {
+      if (accessDenied(result.error))
+        window.dispatchEvent(new Event(accessChanged));
+      throw result.error;
+    }
+    await client.invalidateQueries({
+      queryKey: ['goal-history', session.user!.id, id],
+    });
+    return { allGoals: result.data!.goals };
+  };
+  if (query.error && !query.data)
+    return <ReadError error={query.error} retry={() => void query.refetch()} />;
+  if (!query.data) return <Loading />;
+  return (
+    <Revalidation
+      pending={query.isFetching}
+      error={query.error}
+      fallback={
+        query.error ? (
+          <ReadError error={query.error} retry={() => void query.refetch()} />
+        ) : undefined
+      }
+    >
+      <h1>{gm.title}</h1>
+      <p className={styles.lead}>{gm.intro}</p>
+      <GoalPanel
+        id={id}
+        session={session}
+        plan={null}
+        goals={[]}
+        allGoals={query.data.goals}
+        areas={query.data.areas}
+        assignees={query.data.assignees}
+        refresh={refresh}
+      />
+    </Revalidation>
+  );
+}

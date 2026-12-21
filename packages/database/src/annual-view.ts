@@ -1,11 +1,21 @@
 import type pg from 'pg';
 import { withActor } from './groups';
 import { readPlan, readGoals } from './annual';
-import { readCompassItems } from './planning';
+import { readCompassItems, workspaceAssignees } from './planning';
 import { milestoneProjection } from './milestones';
 import { contributions, reviews } from './annual-reviews';
 export function createAnnualViewStore(pool: pg.Pool) {
   return {
+    goals(actor: string, w: string) {
+      return withActor(pool, actor, async (c) => {
+        await c.query('SELECT kompass.lock_content_workspace($1)', [w]);
+        return {
+          goals: await readGoals(c, w),
+          areas: await readCompassItems(c, w),
+          assignees: await workspaceAssignees(c, w),
+        };
+      });
+    },
     read(actor: string, w: string, year: number) {
       return withActor(pool, actor, async (c) => {
         // The same lock as content writes pairs the accepted plan version with every
@@ -17,6 +27,7 @@ export function createAnnualViewStore(pool: pg.Pool) {
           plan,
           goals: plan ? await readGoals(c, w, plan.id) : [],
           allGoals: await readGoals(c, w),
+          assignees: await workspaceAssignees(c, w),
           areas: await readCompassItems(c, w),
           milestoneData: plan
             ? await milestoneProjection(c, w, plan, instant)

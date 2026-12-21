@@ -92,12 +92,12 @@ beforeAll(async () => {
     );
   });
   await migrateThrough(7);
-  const oldMilestone = await post(
-    'alex',
-    root('alex') + '/plans/2036/milestones',
-    milestone('2036-02-29'),
-  );
-  expect(oldMilestone.statusCode).toBe(200);
+  await withActor(runtime, a.id, async (c) => {
+    await c.query(
+      "INSERT INTO kompass.milestones(workspace_id,plan_id,plan_year,title,description,success_definition,target_date,status) VALUES($1,$2,2036,'En viktig etapp','Tillsammans','Vi har tid för varandra','2036-02-29','planned')",
+      [a.personalWorkspaceId, oldPlan.json().id],
+    );
+  });
   await migrateDatabase(migrationUrl);
 });
 afterAll(async () => {

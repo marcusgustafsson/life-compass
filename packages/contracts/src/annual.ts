@@ -47,7 +47,13 @@ export const annualPlan = planInput.extend({
   year,
   version: z.number().int().positive(),
 });
-export const goalType = z.enum(['qualitative', 'numeric', 'milestone']);
+export const goalType = z.enum([
+  'qualitative',
+  'numeric',
+  'milestone',
+  'financial',
+  'frequency',
+]);
 export const status = z.enum([
   'planned',
   'in_progress',
@@ -75,27 +81,80 @@ const goalFields = z.object({
   target: decimal.nullable(),
   unit: z.string().max(80),
 });
-const validGoal = (v: z.infer<typeof goalFields>) =>
-  v.type === 'numeric'
-    ? v.baseline !== null &&
-      v.current !== null &&
-      v.target !== null &&
-      scaled(v.baseline) !== scaled(v.target)
-    : v.baseline === null &&
-      v.current === null &&
-      v.target === null &&
-      v.unit === '';
-export const goalInput = goalFields.refine(
+const goalExtras = {
+  startDate: z.iso.date().nullable().optional(),
+  targetDate: z.iso.date().nullable().optional(),
+  assigneeId: z.uuid().nullable().optional(),
+  currency: z
+    .string()
+    .regex(/^[A-Z]{3}$/)
+    .nullable()
+    .optional(),
+  periodStart: z.iso.date().nullable().optional(),
+  periodEnd: z.iso.date().nullable().optional(),
+  currentCount: z.number().int().min(0).max(1000000000).nullable().optional(),
+  targetCount: z.number().int().min(1).max(1000000000).nullable().optional(),
+};
+const liveGoalFields = goalFields.extend({
+  ...goalExtras,
+  updateReason: z.string().max(2000).optional(),
+});
+const validGoal = (v: z.infer<typeof liveGoalFields>) => {
+  if (v.startDate && v.targetDate && v.targetDate < v.startDate) return false;
+  const numeric = v.type === 'numeric' || v.type === 'financial';
+  if (numeric) {
+    if (
+      v.baseline === null ||
+      v.current === null ||
+      v.target === null ||
+      scaled(v.baseline) === scaled(v.target)
+    )
+      return false;
+  } else if (
+    v.baseline !== null ||
+    v.current !== null ||
+    v.target !== null ||
+    v.unit !== ''
+  )
+    return false;
+  if (v.type === 'financial') {
+    if (
+      !v.currency ||
+      v.unit !== '' ||
+      [v.baseline, v.current, v.target].some(
+        (n) => !/^-?(?:0|[1-9][0-9]{0,12})(?:\.[0-9]{1,2})?$/.test(n!),
+      )
+    )
+      return false;
+  } else if (v.currency != null) return false;
+  if (v.type === 'frequency')
+    return (
+      !!v.periodStart &&
+      !!v.periodEnd &&
+      v.periodEnd >= v.periodStart &&
+      v.currentCount != null &&
+      v.targetCount != null
+    );
+  return (
+    v.periodStart == null &&
+    v.periodEnd == null &&
+    v.currentCount == null &&
+    v.targetCount == null
+  );
+};
+export const goalInput = liveGoalFields.refine(
   validGoal,
   'Fields must match goal type',
 );
-export const goalUpdate = goalFields
+export const goalUpdate = liveGoalFields
   .extend({
     archived: z.boolean(),
     expectedVersion: z.number().int().positive(),
   })
   .refine(validGoal, 'Fields must match goal type');
 export const goalSchema = goalFields.extend({
+  ...goalExtras,
+  assigneeName: z.string().nullable().optional(),
   id: z.uuid(),
   workspaceId: z.uuid(),
   archived: z.boolean(),
@@ -237,6 +296,7 @@ export const annualSummary = z.object({
 });
 
 export const annualView = annualRead.extend({
+  assignees: z.array(z.object({ id: z.uuid(), name: z.string() })),
   allGoals: z.array(goalSchema),
   areas: z.array(compassItem),
   milestoneData: milestonesRead.nullable(),

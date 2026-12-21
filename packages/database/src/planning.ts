@@ -86,3 +86,26 @@ export function createPlanningStore(pool: pg.Pool) {
     },
   };
 }
+
+export async function workspaceAssignees(c: pg.PoolClient, w: string) {
+  const workspace = (
+    await c.query(
+      'SELECT group_id,owner_id FROM kompass.workspaces WHERE id=$1',
+      [w],
+    )
+  ).rows[0];
+  if (!workspace) throw new Error('NOT_FOUND');
+  return workspace.group_id
+    ? (
+        await c.query(
+          'SELECT user_id AS id,display_name AS name FROM kompass.group_member_names($1)',
+          [workspace.group_id],
+        )
+      ).rows
+    : (
+        await c.query(
+          'SELECT id,display_name AS name FROM kompass.users WHERE id=$1',
+          [workspace.owner_id],
+        )
+      ).rows;
+}

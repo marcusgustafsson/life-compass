@@ -1,3 +1,4 @@
+import { gm } from './goal-messages';
 import { a } from '../planning/annual-messages';
 import { Revalidation } from '../account/revalidation';
 import { useState, type ReactNode } from 'react';
@@ -52,6 +53,7 @@ export function WorkspaceFrame({
           <Link to={'/workspaces/' + id + '/year/' + new Date().getFullYear()}>
             {a.annual}
           </Link>
+          <Link to={'/workspaces/' + id + '/goals'}>{gm.title}</Link>
           <Link to={'/workspaces/' + id + '/shared'}>{m.shared}</Link>
         </nav>
         {children(id!)}

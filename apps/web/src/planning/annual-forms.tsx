@@ -1,3 +1,4 @@
+import { gm } from './goal-messages';
 import { useState } from 'react';
 import { Button, Field, Select, Textarea } from '@kompass/design-system';
 import {
@@ -96,17 +97,22 @@ export function PlanForm({
 export function GoalForm({
   goal,
   areas,
+  assignees,
   save,
   reload,
   cancel,
 }: {
   goal: Goal | null;
   areas: CompassItem[];
+  assignees: { id: string; name: string }[];
   save: (input: GoalInput) => Promise<void>;
   reload: () => Promise<void>;
   cancel: () => void;
 }) {
   const [type, setType] = useState(goal?.type ?? 'qualitative');
+  const [startDate, setStartDate] = useState(goal?.startDate ?? ''),
+    [periodStart, setPeriodStart] = useState(goal?.periodStart ?? '');
+  const amount = type === 'numeric' || type === 'financial';
   return (
     <section className={styles.card}>
       <SaveForm
@@ -121,15 +127,21 @@ export function GoalForm({
             progressNote: value(d, 'progressNote'),
             areaId: value(d, 'areaId') || null,
             status: value(d, 'status') as GoalInput['status'],
-            baseline:
-              type === 'numeric'
-                ? value(d, 'baseline').replace(',', '.')
-                : null,
-            current:
-              type === 'numeric' ? value(d, 'current').replace(',', '.') : null,
-            target:
-              type === 'numeric' ? value(d, 'target').replace(',', '.') : null,
+            baseline: amount ? value(d, 'baseline').replace(',', '.') : null,
+            current: amount ? value(d, 'current').replace(',', '.') : null,
+            target: amount ? value(d, 'target').replace(',', '.') : null,
             unit: type === 'numeric' ? value(d, 'unit') : '',
+            startDate: value(d, 'startDate') || null,
+            targetDate: value(d, 'targetDate') || null,
+            assigneeId: value(d, 'assigneeId') || null,
+            currency: type === 'financial' ? value(d, 'currency') : null,
+            periodStart: type === 'frequency' ? value(d, 'periodStart') : null,
+            periodEnd: type === 'frequency' ? value(d, 'periodEnd') : null,
+            currentCount:
+              type === 'frequency' ? Number(value(d, 'currentCount')) : null,
+            targetCount:
+              type === 'frequency' ? Number(value(d, 'targetCount')) : null,
+            updateReason: value(d, 'updateReason'),
           })
         }
         secondary={
@@ -189,10 +201,42 @@ export function GoalForm({
             </option>
           ))}
         </Select>
-        {type === 'numeric' && (
+        <Field
+          label={gm.startDate}
+          name="startDate"
+          type="date"
+          value={startDate}
+          onChange={(e) => setStartDate(e.target.value)}
+        />
+        <Field
+          label={gm.targetDate}
+          name="targetDate"
+          type="date"
+          min={startDate || undefined}
+          defaultValue={goal?.targetDate ?? ''}
+        />
+        <Select
+          label={gm.assignee}
+          name="assigneeId"
+          defaultValue={goal?.assigneeId ?? ''}
+        >
+          <option value="">{gm.noAssignee}</option>
+          {goal?.assigneeId &&
+            !assignees.some((x) => x.id === goal.assigneeId) && (
+              <option value={goal.assigneeId}>
+                {goal.assigneeName} · {gm.former}
+              </option>
+            )}
+          {assignees.map((x) => (
+            <option key={x.id} value={x.id}>
+              {x.name}
+            </option>
+          ))}
+        </Select>
+        {amount && (
           <fieldset className={styles.fieldset}>
-            <legend>{a.types.numeric}</legend>
-            <p>{a.numericHint}</p>
+            <legend>{a.types[type]}</legend>
+            <p>{type === 'financial' ? gm.financialHint : a.numericHint}</p>
             {(['baseline', 'current', 'target'] as const).map((k) => (
               <Field
                 key={k}
@@ -200,18 +244,77 @@ export function GoalForm({
                 name={k}
                 inputMode="decimal"
                 required
-                pattern="-?(0|[1-9][0-9]{0,12})([.,][0-9]{1,3})?"
+                pattern={
+                  type === 'financial'
+                    ? '-?(0|[1-9][0-9]{0,12})([.,][0-9]{1,2})?'
+                    : '-?(0|[1-9][0-9]{0,12})([.,][0-9]{1,3})?'
+                }
                 defaultValue={goal?.[k] ?? ''}
               />
             ))}
+            {type === 'financial' ? (
+              <Field
+                label={gm.currency}
+                name="currency"
+                required
+                pattern="[A-Z]{3}"
+                minLength={3}
+                maxLength={3}
+                defaultValue={goal?.currency ?? 'SEK'}
+              />
+            ) : (
+              <Field
+                label={a.unit}
+                name="unit"
+                maxLength={80}
+                defaultValue={goal?.unit ?? ''}
+              />
+            )}
+          </fieldset>
+        )}
+        {type === 'frequency' && (
+          <fieldset className={styles.fieldset}>
+            <legend>{a.types.frequency}</legend>
+            <p>{gm.frequencyHint}</p>
             <Field
-              label={a.unit}
-              name="unit"
-              maxLength={80}
-              defaultValue={goal?.unit ?? ''}
+              label={gm.periodStart}
+              name="periodStart"
+              type="date"
+              required
+              value={periodStart}
+              onChange={(e) => setPeriodStart(e.target.value)}
+            />
+            <Field
+              label={gm.periodEnd}
+              name="periodEnd"
+              type="date"
+              required
+              min={periodStart || undefined}
+              defaultValue={goal?.periodEnd ?? ''}
+            />
+            <Field
+              label={gm.currentCount}
+              name="currentCount"
+              type="number"
+              required
+              min={0}
+              max={1000000000}
+              step={1}
+              defaultValue={goal?.currentCount ?? 0}
+            />
+            <Field
+              label={gm.targetCount}
+              name="targetCount"
+              type="number"
+              required
+              min={1}
+              max={1000000000}
+              step={1}
+              defaultValue={goal?.targetCount ?? ''}
             />
           </fieldset>
         )}
+        <Textarea label={gm.reason} name="updateReason" maxLength={2000} />
       </SaveForm>
     </section>
   );

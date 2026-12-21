@@ -33,6 +33,8 @@ export const a = {
     qualitative: 'Kvalitativt',
     numeric: 'Numeriskt',
     milestone: 'Milstolpar',
+    financial: 'Ekonomiskt',
+    frequency: 'Frekvens',
   },
   statuses: {
     planned: 'Planerat',

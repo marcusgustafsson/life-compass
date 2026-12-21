@@ -1,3 +1,4 @@
+import { GoalsPage } from '../planning/goals-page';
 import { AnnualPage } from '../planning/annual-page';
 import { Revalidation } from './revalidation';
 import { SharingPage } from '../planning/sharing';
@@ -135,6 +136,16 @@ function AccountRoutes() {
             <Onboarding session={session} refresh={() => query.refetch()} />
           ) : (
             <Routes>
+              <Route
+                path="/workspaces/:id/goals"
+                element={
+                  session.user ? (
+                    <GoalsPage session={session} />
+                  ) : (
+                    <SignInRequired />
+                  )
+                }
+              />
               <Route
                 path="/workspaces/:id/shared"
                 element={

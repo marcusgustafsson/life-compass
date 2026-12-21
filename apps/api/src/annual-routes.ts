@@ -1,3 +1,9 @@
+import {
+  goalView,
+  goalHistory,
+  historyQuery,
+} from '@kompass/contracts/goal-history';
+import { createGoalHistoryStore } from '@kompass/database/goal-history';
 import { annualView } from '@kompass/contracts/annual';
 import { createAnnualViewStore } from '@kompass/database/annual-view';
 import { annualSummary } from '@kompass/contracts/annual';
@@ -55,7 +61,37 @@ export function registerAnnualRoutes(
     async (req) =>
       store.summary(actor(req), workspaceParams.parse(req.params).id),
   );
+  const history = createGoalHistoryStore(pool);
+  app.get(
+    '/api/workspaces/:id/goals/:goalId/history',
+    {
+      schema: {
+        params: json(goalParams),
+        querystring: json(historyQuery),
+        response: { 200: json(goalHistory) },
+      },
+    },
+    async (req) => {
+      const p = goalParams.parse(req.params);
+      return history.read(
+        actor(req),
+        p.id,
+        p.goalId,
+        historyQuery.parse(req.query).before,
+      );
+    },
+  );
   const view = createAnnualViewStore(pool);
+  app.get(
+    '/api/workspaces/:id/goals/view',
+    {
+      schema: {
+        params: json(workspaceParams),
+        response: { 200: json(goalView) },
+      },
+    },
+    async (req) => view.goals(actor(req), workspaceParams.parse(req.params).id),
+  );
   app.get(
     path + '/view',
     {
