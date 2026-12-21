@@ -1,4 +1,10 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+import type {
+  SavedScenario,
+  CapitalAssumptions,
+} from '@kompass/contracts/capital-scenarios';
+import { ScenarioWorkspace } from './library';
+import { SaveScenarioForm } from './save-form';
 import { Link } from 'react-router';
 import type { Session } from '@kompass/contracts/accounts';
 import { Button, Field, Select } from '@kompass/design-system';
@@ -42,19 +48,73 @@ const fields = [
 export function FinanceScenariosPage({ session }: { session: Session }) {
   return (
     <WorkspaceFrame session={session}>
-      {(id) => <Calculator key={session.user!.id + id} id={id} />}
+      {(id) => (
+        <ScenarioWorkspace
+          key={session.user!.id + id}
+          id={id}
+          session={session}
+        />
+      )}
     </WorkspaceFrame>
   );
 }
-function Calculator({ id }: { id: string }) {
-  const [draft, setDraft] = useState(initial),
+const asDraft = (a: CapitalAssumptions): ScenarioDraft => ({
+  ...a,
+  years: String(a.years),
+  rateA: String(a.rateA / 100),
+  rateB: String(a.rateB / 100),
+  inflation: String(a.inflation / 100),
+});
+export function Calculator({
+  id,
+  session,
+  initialRecord,
+  capacity,
+  confirmed,
+}: {
+  id: string;
+  session: Session;
+  initialRecord: SavedScenario | undefined;
+  capacity: boolean;
+  confirmed: () => void;
+}) {
+  const [record, setRecord] = useState(initialRecord),
+    [saving, setSaving] = useState<{
+      initial: SavedScenario | undefined;
+      assumptions: CapitalAssumptions;
+    }>();
+  const [draft, setDraft] = useState(
+      initialRecord ? asDraft(initialRecord.assumptions) : initial,
+    ),
     [errors, setErrors] = useState<Partial<Record<Key, string>>>({}),
-    [projection, setProjection] = useState<Projection>(),
-    [notice, setNotice] = useState('');
+    [projection, setProjection] = useState<Projection | undefined>(() =>
+      initialRecord
+        ? projectScenarios(asDraft(initialRecord.assumptions))
+        : undefined,
+    ),
+    [notice, setNotice] = useState(initialRecord ? sm.opened : '');
   const resultHeading = useRef<HTMLHeadingElement>(null),
-    form = useRef<HTMLFormElement>(null);
+    form = useRef<HTMLFormElement>(null),
+    focusResult = useRef(true),
+    saveButton = useRef<HTMLButtonElement>(null),
+    restoreSave = useRef(false);
   useLayoutEffect(() => {
-    if (projection) resultHeading.current?.focus();
+    if (!saving && restoreSave.current) {
+      restoreSave.current = false;
+      saveButton.current?.focus();
+    }
+  }, [saving]);
+  const loaded = (row: SavedScenario, focus: boolean) => {
+    setRecord(row);
+    setDraft(asDraft(row.assumptions));
+    setErrors({});
+    focusResult.current = focus;
+    setProjection(projectScenarios(asDraft(row.assumptions)));
+    setSaving(undefined);
+    setNotice(row.archived ? sm.archivedNotice : sm.opened);
+  };
+  useLayoutEffect(() => {
+    if (projection && focusResult.current) resultHeading.current?.focus();
   }, [projection]);
   const replace = (value: ScenarioDraft, message = '') => {
     setDraft(value);
@@ -100,78 +160,134 @@ function Calculator({ id }: { id: string }) {
           }
           setErrors({});
           setNotice('');
+          focusResult.current = true;
           setProjection(projectScenarios(draft));
         }}
       >
+        {record && (
+          <p className={css.recordName}>
+            {record.title} · {sm.version(record.version)}
+          </p>
+        )}
+        {record?.archived && <p>{sm.archivedNotice}</p>}
         <h2>{sm.assumptions}</h2>
-        <div className={css.fields}>
-          <Select
-            name="currency"
-            label={sm.labels.currency}
-            hint={sm.currencyHint}
-            value={draft.currency}
-            onChange={(event) =>
-              replace({
-                ...draft,
-                currency: event.target.value as ScenarioDraft['currency'],
-              })
-            }
-          >
-            {['SEK', 'EUR', 'USD'].map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </Select>
-          {fields.map((key) => (
-            <Field
-              key={key}
-              name={key}
-              label={sm.labels[key]}
-              hint={
-                key === 'years'
-                  ? sm.yearsHint
-                  : key === 'inflation'
-                    ? sm.inflationHint
-                    : key === 'start' || key === 'monthly'
-                      ? sm.moneyHint
-                      : sm.rateHint
-              }
-              {...(errors[key] ? { error: errors[key] } : {})}
-              value={draft[key]}
-              inputMode={
-                key === 'years'
-                  ? 'numeric'
-                  : key === 'rateA' || key === 'rateB'
-                    ? 'text'
-                    : 'decimal'
-              }
-              maxLength={32}
+        <fieldset className={css.calculatorFields} disabled={!!saving}>
+          <div className={css.fields}>
+            <Select
+              name="currency"
+              label={sm.labels.currency}
+              hint={sm.currencyHint}
+              value={draft.currency}
               onChange={(event) =>
-                replace({ ...draft, [key]: event.target.value })
+                replace({
+                  ...draft,
+                  currency: event.target.value as ScenarioDraft['currency'],
+                })
               }
-            />
-          ))}
-        </div>
-        <div className={css.actions}>
-          <Button type="submit">{sm.calculate}</Button>
-          <Button
-            type="button"
-            onClick={() => replace(example, sm.exampleNotice)}
-          >
-            {sm.example}
-          </Button>
-          <Button
-            type="button"
-            onClick={() => replace(initial, sm.resetNotice)}
-          >
-            {sm.reset}
-          </Button>
-        </div>
+            >
+              {['SEK', 'EUR', 'USD'].map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </Select>
+            {fields.map((key) => (
+              <Field
+                key={key}
+                name={key}
+                label={sm.labels[key]}
+                hint={
+                  key === 'years'
+                    ? sm.yearsHint
+                    : key === 'inflation'
+                      ? sm.inflationHint
+                      : key === 'start' || key === 'monthly'
+                        ? sm.moneyHint
+                        : sm.rateHint
+                }
+                {...(errors[key] ? { error: errors[key] } : {})}
+                value={draft[key]}
+                inputMode={
+                  key === 'years'
+                    ? 'numeric'
+                    : key === 'rateA' || key === 'rateB'
+                      ? 'text'
+                      : 'decimal'
+                }
+                maxLength={32}
+                onChange={(event) =>
+                  replace({ ...draft, [key]: event.target.value })
+                }
+              />
+            ))}
+          </div>
+          <div className={css.actions}>
+            <Button type="submit">{sm.calculate}</Button>
+            <Button
+              type="button"
+              onClick={() => replace(example, sm.exampleNotice)}
+            >
+              {sm.example}
+            </Button>
+            <Button
+              type="button"
+              onClick={() => replace(initial, sm.resetNotice)}
+            >
+              {sm.reset}
+            </Button>
+          </div>
+        </fieldset>
         <p className={css.note}>{sm.exampleHint}</p>
         {notice && <p role="status">{notice}</p>}
         {!projection && <p>{sm.dirty}</p>}
       </form>
+      {projection && !saving && (
+        <div className={css.actions}>
+          <Button
+            ref={saveButton}
+            disabled={record ? record.archived : capacity}
+            onClick={() =>
+              setSaving({
+                initial: record,
+                assumptions: projection.assumptions,
+              })
+            }
+          >
+            {record ? sm.update : sm.saveTitle}
+          </Button>
+          {record && (
+            <Button
+              disabled={capacity}
+              onClick={() =>
+                setSaving({
+                  initial: undefined,
+                  assumptions: projection.assumptions,
+                })
+              }
+            >
+              {sm.copy}
+            </Button>
+          )}
+        </div>
+      )}
+      {saving && (
+        <SaveScenarioForm
+          workspace={id}
+          csrf={session.csrfToken}
+          assumptions={saving.assumptions}
+          initial={saving.initial}
+          copyTitle={record?.title ?? ''}
+          cancel={() => {
+            restoreSave.current = true;
+            setSaving(undefined);
+          }}
+          done={(row, focus) => {
+            loaded(row, focus);
+            confirmed();
+          }}
+          reload={loaded}
+        />
+      )}
       <p className={css.note}>{sm.warning}</p>
       <p className={css.note}>{sm.method}</p>
       {projection && (

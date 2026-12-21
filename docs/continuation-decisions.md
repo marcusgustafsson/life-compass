@@ -242,3 +242,9 @@ Capital final review: no Critical finding and no declined behavior. Navigation s
 Final delivery uses the isolated reviewed commit and records post-push local/remote results in the PR and execution ledger, avoiding a self-referential documentation-only commit cycle. Cost: remote completion is evidenced by checks/PR rather than inferred from a pre-push checkbox.
 
 CI port-race ruling: correct the inherited test fixture after a real `EADDRINUSE` startup failure rather than relying on a lucky rerun. Hold the API port while the preview binds, use the actual preview origin, and verify an occupied-port case with real servers. Cost: one shared test-harness change and two characterization/regression cases; no product/API behavior or test deadlines/retries/assertions change.
+
+## Saved scenarios continuation — 2026-12-21
+
+The user's repeated request to continue authorizes inline implementation and delivery to the existing draft PR2 without another plan handoff. Continue on the isolated capital worktree; preserve the separate foundation/calendar branch. This does not authorize merge, paid AWS provisioning or deployment. The cost if this scope assumption were wrong is an unwanted draft feature, reversible before merge.
+
+Use a named comparison of both A/B paths as the saved object, with the existing model1 and explicit save only. Personal/group ownership follows the selected workspace. Keep canonical integer basis points and decimal-string money. No balance import, automatic sharing or new demo seed is implied. See ADR0022 and the saved-scenarios plan for acceptance and final verification.

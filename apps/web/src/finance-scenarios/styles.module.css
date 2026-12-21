@@ -178,3 +178,31 @@
     stroke: GrayText;
   }
 }
+
+.calculatorFields,
+.saveFields {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.saveFields {
+  display: grid;
+  gap: var(--space-4);
+}
+.libraryItem {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: var(--space-4);
+  background: var(--surface-glass);
+  overflow-wrap: anywhere;
+}
+.noteText {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.recordName {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}

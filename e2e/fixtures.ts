@@ -17,6 +17,7 @@ export const test = base.extend<{
       workspace: string,
       kind: 'savings' | 'expenses',
     ) => Promise<void>;
+    seedScenarioCapacity: (workspace: string) => Promise<void>;
     seedFinanceCapacity: (workspace: string) => Promise<void>;
   };
 }>({
@@ -132,6 +133,13 @@ export const test = base.extend<{
             kind === 'savings' ? 'savings_plans' : 'planned_expenses';
           await control.query(
             `INSERT INTO kompass.${table}(id,workspace_id,title,note,currency,amount,archived,initial_payload,${kind === 'savings' ? 'start_month,paused' : 'due_date,completed'}) SELECT gen_random_uuid(),$1,'Fixture '||n,'','SEK',n,n>99,'{}'::jsonb,${kind === 'savings' ? "'2027-01',true" : "'2027-01-01',true"} FROM generate_series(1,150)n`,
+            [workspace],
+          );
+        },
+        seedScenarioCapacity: async (workspace) => {
+          await control.query(
+            `INSERT INTO kompass.capital_scenarios(id,workspace_id,title,note,currency,start_amount,monthly_amount,years,rate_a,rate_b,inflation,initial_payload,archived,created_at)
+            SELECT gen_random_uuid(),$1,'Fixture '||n,'','SEK',100,10,10,200,500,200,'{}'::jsonb,n>99,'2026-01-01' FROM generate_series(1,154)n`,
             [workspace],
           );
         },

@@ -3,7 +3,46 @@ export const sm = {
   intro:
     'Utforska hur tid, sparande och olika antaganden kan påverka ditt kapital.',
   local:
-    'Kalkylen finns bara i den här öppna vyn. Den sparas inte och delas inte med gruppen. När du lämnar sidan eller laddar om nollställs den.',
+    'Kalkylen sparas bara när du väljer att spara en jämförelse. Osparade ändringar försvinner när du lämnar sidan. Personliga jämförelser är privata; i en grupp kan medlemmarna läsa och redigera dem.',
+  library: 'Sparade jämförelser',
+  empty: 'Spara en jämförelse för att återkomma till dina antaganden.',
+  saveTitle: 'Spara jämförelse',
+  saveHint:
+    'Sparar de beräknade antagandena i den här arbetsytan. Ingen automatisk sparning sker.',
+  save: 'Spara scenario',
+  update: 'Uppdatera jämförelse',
+  copy: 'Spara som kopia',
+  new: 'Ny kalkyl',
+  name: 'Namn',
+  noteLabel: 'Anteckning',
+  cancelSave: 'Avbryt sparande',
+  saving: 'Sparar…',
+  saved: 'Sparad. Jämförelsen finns i arbetsytan.',
+  opened:
+    'Sparad jämförelse öppnad. Ändringar sparas först när du väljer att uppdatera.',
+  archivedNotice:
+    'Den här jämförelsen är arkiverad. Återställ den i arkivet eller spara en ny kopia.',
+  uncertain:
+    'Svaret saknas. Försök spara igen med samma uppgifter, eller avbryt och uppdatera listan för att kontrollera om jämförelsen sparades.',
+  conflict:
+    'Jämförelsen har ändrats. Dina uppgifter finns kvar. Hämta senaste version för att ersätta utkastet med det som är sparat.',
+  reload: 'Hämta senaste version',
+  failed: 'Det gick inte att slutföra åtgärden. Försök igen.',
+  invalid: 'Kontrollera namn och anteckning.',
+  limit:
+    'Arbetsytan har plats för 100 aktiva jämförelser. Arkivera en för att skapa eller återställa fler.',
+  open: 'Öppna',
+  archive: 'Arkivera',
+  restore: 'Återställ',
+  archived: 'Arkiverade jämförelser',
+  emptyArchive: 'Inga arkiverade jämförelser på den här sidan.',
+  showArchive: 'Visa arkiv',
+  hideArchive: 'Dölj arkiv',
+  refresh: 'Uppdatera lista',
+  older: 'Äldre jämförelser',
+  newer: 'Nyare jämförelser',
+  version: (version: number) => 'Version ' + version,
+  summary: (years: number, currency: string) => years + ' år · ' + currency,
   unchanged: 'Kalkylen ändrar inga saldon, sparplaner eller mål.',
   back: 'Till ekonomin',
   planning: 'Sparande och utgifter',
