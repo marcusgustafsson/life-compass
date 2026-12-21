@@ -1,3 +1,4 @@
+import { registerFinanceRoutes } from '../finance-routes';
 import { registerReminderRoutes } from '../reminder-routes';
 import { registerWeeklyRoutes } from '../weekly-routes';
 import { registerRecurrenceRoutes } from '../recurrence-routes';
@@ -249,6 +250,7 @@ export async function accountRoutes(
   registerRecurrenceRoutes(app, pool, actor);
   registerWeeklyRoutes(app, pool, actor);
   registerReminderRoutes(app, pool, actor);
+  registerFinanceRoutes(app, pool, actor);
   app.get(
     '/api/groups',
     { schema: { response: { 200: json(z.array(groupSchema)) } } },

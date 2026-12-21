@@ -226,14 +226,18 @@ afterAll(async () => {
   await admin.end();
 });
 
-it('upgrades14→15 without rewriting weekly history or recurrence', async () => {
+it('upgrades from14 through the current journal without rewriting weekly history or recurrence', async () => {
   expect(await snapshotLegacy()).toEqual(beforeUpgrade);
   expect(
     Number(
       (await owner.query('SELECT count(*) FROM drizzle.__drizzle_migrations'))
         .rows[0].count,
     ),
-  ).toBe(16);
+  ).toBe(
+    JSON.parse(
+      await readFile('packages/database/migrations/meta/_journal.json', 'utf8'),
+    ).entries.length,
+  );
   expect((await owner.query('SELECT * FROM kompass.reminders')).rowCount).toBe(
     0,
   );

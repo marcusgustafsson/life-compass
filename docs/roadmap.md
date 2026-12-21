@@ -229,7 +229,7 @@ Dependencies: 6. Exit criteria: Specialized planning is useful without external 
 
 ### Epic 7.1: Manual financial planning
 
-Status: planned.
+Status: in progress. Exact manual asset/debt contracts, authorized balance records, immutable currency and archive/restore APIs pass108 unit and135 PostgreSQL tests with static/build checks. Migration0016 remains unapplied persistently. Snapshot history, UI, independent review and delivery remain in the [financial balances plan](superpowers/plans/2026-12-21-financial-balances.md); savings/expenses/scenarios follow separately.
 
 - [ ] Define acceptance and write/run failing behavior tests.
 - [ ] Implement: Savings/assets/liabilities/history, financial milestones and scenario projections.

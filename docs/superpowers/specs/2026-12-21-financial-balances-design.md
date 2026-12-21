@@ -12,7 +12,7 @@ The brief asks for financial planning rather than accounting. A current balance 
 
 Support SEK, EUR and USD in this first balance module, each with two decimal places. This explicit bounded set is a product default that can be expanded deliberately. Never infer precision from browser locale or mix totals across currencies. The UI accepts a decimal comma or point and explains that amounts are entered manually; the API accepts decimal strings and normalizes to exactly two digits. Reject signs, exponent notation, thousands separators, more than two fraction digits and values above 9999999999999.99. Zero is valid. Assets and debts are both positive amounts; net balance is assets minus liabilities.
 
-Use integer minor units with BigInt for arithmetic and PostgreSQL numeric(15,2) for individual amounts. Serialize all monetary values as strings. Totals across at most 100 active accounts can have up to 15 integer digits and may be negative for net balance. No floating-point money or implicit conversion. Tests pin 0.10+0.20=0.30, exact largest sums and negative net balances.
+Use integer minor units with BigInt for arithmetic and PostgreSQL numeric with explicit range and scale checks for individual amounts (typmod rounding must not accept excessive input precision). Serialize all monetary values as strings. Totals across at most 100 active accounts can have up to 15 integer digits and may be negative for net balance. No floating-point money or implicit conversion. Tests pin 0.10+0.20=0.30, exact largest sums and negative net balances.
 
 ## Current balance book
 

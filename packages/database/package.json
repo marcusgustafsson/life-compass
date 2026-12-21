@@ -20,7 +20,8 @@
     "./recurrence": "./src/recurrence.ts",
     "./weekly": "./src/weekly.ts",
     "./weekly-reviews": "./src/weekly-reviews.ts",
-    "./reminders": "./src/reminders.ts"
+    "./reminders": "./src/reminders.ts",
+    "./finance": "./src/finance.ts"
   },
   "scripts": {
     "test": "vitest run --root ../.. packages/database/src",
