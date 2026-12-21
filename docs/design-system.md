@@ -4,13 +4,13 @@ Implemented phase 2.1 baseline, based on the brief. Prototype interaction/visual
 
 ## Tokens and layout
 
-The2026-12-21 redesign follows the user's concrete mobile reference: a dark nature canvas with soft green ambient gradients, large landscape photography, white sans-serif headings, rounded glass panels and pill actions. This supersedes both the original forest/Georgia baseline and the intermediate neutral/minimal-image proposal. The intentional dark palette remains under either operating-system color preference. No external font is downloaded.
+The latest reference uses warm cream, sand, peach and espresso brown. This supersedes the dark nature/glass iteration. See [ADR 0017](adr/0017-warm-editorial-interface.md). Both OS preferences receive the same intentional light presentation. System sans-serif headings have lighter weight; a local italic serif appears only in the overview's editorial subtitle. No font service or new dependency is introduced.
 
-Shared tokens define spacing4/8/12/16/20/24/32/48/64px,48px controls,24px control corners and30px card corners. A floating desktop sidebar and native mobile disclosure retain keyboard order. The horizontal workspace rail reveals the active link and, after resizing, prioritizes a focused link without moving document focus or scroll.
+Semantic tokens define warm surfaces, stronger control borders, dark brown primary actions and readable muted text. Cards use 22px corners, fields 14px corners, and primary buttons retain a pill shape. White/cream panels sit on a subtle peach canvas; shadows and glass effects are restrained. Focus remains a 3px outline. Forced colors retain system surfaces and usable outlines.
 
-Semantic tokens include canvas, ambient, surface, surface-muted, surface-glass, glass-navigation, text, text-muted, action, action-hover, action-text, border, control-border, focus, danger and success. Opaque surfaces are the fallback; blur is only a progressive enhancement. The large [locally bundled photograph](design-asset-provenance.md) has no text over it. Forced colors use system surfaces. No animation is introduced.
+The overview uses a two-column text/photo composition on desktop and stacks on mobile. Existing authorized annual/task summaries precede the tool directory; three labelled groups organize the same destinations. Native selection, privacy/revalidation boundaries and keyboard focus behavior remain unchanged. The horizontal rail reveals active or focused links after navigation and resizing.
 
-Submission buttons retain a light solid emphasis, while secondary actions use dark glass surfaces. Focus remains a3px outline. Fields retain a strong border and opaque background. Native semantics, refs and disabled/busy behavior remain unchanged.
+The [new local photograph](design-asset-provenance.md) is decorative and JPEG-encoded at 377,667 bytes. All text is outside its pixels, so image failure does not hide content or affect contrast.
 
 ## Build through real use
 
@@ -36,7 +36,7 @@ The web Shell uses a desktop sidebar, a mobile disclosure navigation below 760px
 
 Verification includes actual built-browser keyboard navigation, 320px layout, light/dark axe WCAG A/AA scans and screenshots. This is not a full manual screen-reader audit. No animation is introduced; reduced-motion mode remains usable.
 
-The dark reference palette is checked on actual app and catalog surfaces under both operating-system preferences. All text is outside photography, so readable contrast does not depend on image pixels. Status is always conveyed in text.
+The warm reference palette is checked on actual app and catalog surfaces under both operating-system preferences. All text is outside photography, so readable contrast does not depend on image pixels. Status is always conveyed in text.
 
 Review identified suppressed focus outlines on anchor destinations. A built-browser regression reproduced the missing outline before replacing it with token-based `:focus-visible` styles. Keyboard-only tests cover skip-to-content, the following Tab to retry, mobile disclosure, Escape focus return and section navigation. Axe also scans the expanded mobile navigation.
 

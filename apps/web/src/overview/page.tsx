@@ -21,7 +21,7 @@ import { api, ApiError } from '../account/api';
 import { Loading, ErrorNotice } from '../account/shared';
 import { m } from './messages';
 import styles from './overview.module.css';
-import coast from '../assets/green-valley.jpg';
+import scene from '../assets/warm-journal.jpg';
 import { Icon, type IconName } from '../ui/icon';
 const title = (workspace: WorkspaceSummary) =>
   workspace.kind === 'personal' ? m.personal : workspace.name;
@@ -68,27 +68,54 @@ function Card({
         <span>{m.people(workspace.memberCount)}</span>
       </div>
       <p>{workspace.kind === 'personal' ? m.privateNote : m.groupNote}</p>
+      <AnnualSummary workspace={workspace.id} actor={actor} />
+      <EverydaySummary workspace={workspace.id} actor={actor} />
       <div className={styles.tools}>
         {(
           [
-            ['compass', m.compass, 'compass'],
-            ['wheel', m.wheel, 'wheel'],
-            ['year/' + new Date().getFullYear(), a.annual, 'calendar'],
-            ['goals', gm.title, 'goal'],
-            ['tasks', em.tasks, 'tasks'],
-            ['projects', em.projects, 'project'],
-            ['calendar', cm.title, 'calendar'],
-            ['week', wm.title, 'calendar'],
-            ['reminders', nm.title, 'bell'],
-            ['finance', fm.title, 'finance'],
-            ['recurrence', rm.title, 'repeat'],
-            ['shared', m.shared, 'shared'],
-          ] satisfies [string, string, IconName][]
-        ).map(([path, label, icon]) => (
-          <Link key={path} to={'/workspaces/' + workspace.id + '/' + path}>
-            <Icon name={icon} />
-            <span>{label}</span>
-          </Link>
+            {
+              title: m.direction,
+              links: [
+                ['compass', m.compass, 'compass'],
+                ['wheel', m.wheel, 'wheel'],
+                ['year/' + new Date().getFullYear(), a.annual, 'calendar'],
+                ['goals', gm.title, 'goal'],
+              ],
+            },
+            {
+              title: m.everyday,
+              links: [
+                ['tasks', em.tasks, 'tasks'],
+                ['projects', em.projects, 'project'],
+                ['calendar', cm.title, 'calendar'],
+                ['week', wm.title, 'calendar'],
+              ],
+            },
+            {
+              title: m.balance,
+              links: [
+                ['reminders', nm.title, 'bell'],
+                ['finance', fm.title, 'finance'],
+                ['recurrence', rm.title, 'repeat'],
+                ['shared', m.shared, 'shared'],
+              ],
+            },
+          ] satisfies { title: string; links: [string, string, IconName][] }[]
+        ).map((group) => (
+          <div className={styles.toolGroup} key={group.title}>
+            <h3>{group.title}</h3>
+            <div className={styles.toolLinks}>
+              {group.links.map(([path, label, icon]) => (
+                <Link
+                  key={path}
+                  to={'/workspaces/' + workspace.id + '/' + path}
+                >
+                  <Icon name={icon} />
+                  <span>{label}</span>
+                </Link>
+              ))}
+            </div>
+          </div>
         ))}
       </div>
       <div className={styles.actions}>
@@ -100,8 +127,6 @@ function Card({
           <Link to={'/groups/' + workspace.groupId}>{m.members}</Link>
         )}
       </div>
-      <AnnualSummary workspace={workspace.id} actor={actor} />
-      <EverydaySummary workspace={workspace.id} actor={actor} />
     </article>
   );
 }
@@ -178,32 +203,35 @@ export function OverviewPage({ session }: { session: Session }) {
     context === 'all' ? m.combined : current ? title(current) : m.overview;
   return (
     <div className={styles.page}>
-      <div className={styles.toolbar}>
-        <Select
-          label={m.selector}
-          value={context}
-          aria-busy={choicesLoading}
-          onChange={(event) =>
-            void navigate(
-              event.target.value === 'all'
-                ? '/overview'
-                : '/overview/' + event.target.value,
-            )
-          }
-        >
-          {choicesLoading ? (
-            <option value={context}>{m.loadingChoices}</option>
-          ) : (
-            <>
-              <option value="all">{m.combined}</option>
-              {available.map((w) => (
-                <option key={w.id} value={w.id}>
-                  {selectorLabel(w, available)}
-                </option>
-              ))}
-            </>
-          )}
-        </Select>
+      <div className={styles.topbar}>
+        <span className={styles.kicker}>{m.kicker}</span>
+        <div className={styles.toolbar}>
+          <Select
+            label={m.selector}
+            value={context}
+            aria-busy={choicesLoading}
+            onChange={(event) =>
+              void navigate(
+                event.target.value === 'all'
+                  ? '/overview'
+                  : '/overview/' + event.target.value,
+              )
+            }
+          >
+            {choicesLoading ? (
+              <option value={context}>{m.loadingChoices}</option>
+            ) : (
+              <>
+                <option value="all">{m.combined}</option>
+                {available.map((w) => (
+                  <option key={w.id} value={w.id}>
+                    {selectorLabel(w, available)}
+                  </option>
+                ))}
+              </>
+            )}
+          </Select>
+        </div>
       </div>
       {loading ? (
         <Loading />
@@ -211,8 +239,8 @@ export function OverviewPage({ session }: { session: Session }) {
         <>
           <header className={styles.hero}>
             <div className={styles.heroContent}>
-              <span className={styles.kicker}>{m.kicker}</span>
               <h1>{heading}</h1>
+              <p className={styles.heroAccent}>{m.heroAccent}</p>
               <p className={styles.lead}>
                 {context === 'all'
                   ? m.combinedLead
@@ -241,10 +269,10 @@ export function OverviewPage({ session }: { session: Session }) {
             <img
               className={styles.scene}
               data-scene="overview"
-              src={coast}
+              src={scene}
               alt=""
-              width="1680"
-              height="940"
+              width="1536"
+              height="1024"
             />
           </header>
           <section aria-label={m.workspaces} className={styles.cards}>

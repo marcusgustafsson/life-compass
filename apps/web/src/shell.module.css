@@ -21,10 +21,9 @@ a {
 }
 .sidebar {
   background: var(--glass-navigation);
-  border-right: 1px solid var(--border);
   padding: var(--space-8) var(--space-4);
   margin: var(--space-4) 0 var(--space-4) var(--space-4);
-  border: 1px solid var(--border);
+  border: 1px solid var(--surface);
   border-radius: var(--radius-card);
   align-self: start;
   position: sticky;
@@ -78,7 +77,7 @@ a {
 .navigation a[aria-current] {
   background: var(--action);
   color: var(--action-text);
-  font-weight: 650;
+  font-weight: 550;
 }
 .navigation a:focus-visible,
 .menu:focus-visible {

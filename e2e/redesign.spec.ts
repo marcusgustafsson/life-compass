@@ -140,7 +140,7 @@ test('keeps long labels and no-image forced-color content usable', async ({
 }) => {
   await page.setViewportSize({ width: 320, height: 740 });
   const user = await login(page, system.url, 'W'.repeat(80));
-  await page.route('**/*green-valley*', (route) => route.abort());
+  await page.route('**/*warm-journal*', (route) => route.abort());
   await page.goto(system.url + '/overview/' + user.personalWorkspaceId);
   const action = page.getByRole('link', {
     name: 'Planera veckan',
@@ -235,4 +235,28 @@ test('keeps focused or active workspace links visible when the viewport narrows'
     })
     .toBe(true);
   await expect(page.locator('main')).toBeFocused();
+});
+
+test('groups workspace tools by purpose and keeps their real destinations', async ({
+  page,
+  system,
+}) => {
+  const user = await login(page, system.url);
+  await page.goto(system.url + '/overview/' + user.personalWorkspaceId);
+  const workspace = page.getByRole('article', {
+    name: 'Mitt liv',
+    exact: true,
+  });
+  for (const name of ['Riktning', 'Vardag', 'Balans och eftertanke']) {
+    await expect(
+      workspace.getByRole('heading', { name, exact: true }),
+    ).toBeVisible();
+  }
+  await workspace.getByRole('link', { name: 'Mål', exact: true }).click();
+  await expect(page).toHaveURL(
+    system.url + '/workspaces/' + user.personalWorkspaceId + '/goals',
+  );
+  await expect(
+    page.getByRole('heading', { name: 'Mål', exact: true }),
+  ).toBeVisible();
 });

@@ -50,9 +50,16 @@ export function EverydaySummary({
     >
       <section aria-label={em.summary} className={styles.summary}>
         <h3>{em.summary}</h3>
-        <p>
-          {em.inbox}: {query.data.inbox} · {em.open}: {query.data.open} ·{' '}
-          {em.attention}: {query.data.attention}
+        <p className={styles.summaryCounts}>
+          <span>
+            {em.inbox}: <strong>{query.data.inbox}</strong>
+          </span>
+          <span>
+            {em.open}: <strong>{query.data.open}</strong>
+          </span>
+          <span>
+            {em.attention}: <strong>{query.data.attention}</strong>
+          </span>
         </p>
         <p className={styles.meta}>
           {em.asOf}: {query.data.asOf} · {query.data.timeZone}

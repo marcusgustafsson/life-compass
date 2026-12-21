@@ -4,8 +4,8 @@
 }
 .page h1 {
   font-family: var(--font-heading);
-  font-weight: 650;
-  letter-spacing: -0.045em;
+  font-weight: 500;
+  letter-spacing: -0.04em;
   font-size: clamp(2rem, 4vw, 2.75rem);
   line-height: 1.2;
   margin: 0;
@@ -290,4 +290,28 @@
     background: Canvas;
     backdrop-filter: none;
   }
+}
+
+.summaryCounts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+}
+.summaryCounts span {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.summaryCounts strong {
+  order: -1;
+  color: var(--text);
+  font-size: 2rem;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.04em;
 }

@@ -7,7 +7,7 @@
 }
 .intro h1 {
   font-family: var(--font-heading);
-  font-weight: 650;
+  font-weight: 500;
   font-size: clamp(2.4rem, 5vw, 4rem);
   line-height: 1.12;
   letter-spacing: -0.04em;

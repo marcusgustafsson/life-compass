@@ -350,7 +350,7 @@ Minor deferred: retry demo uses Storybook Reload story for reset; its check-agai
 
 2026-12-20: phases 4.1–4.3 passed local review and 164 tests (26 unit/API/component/contract, 39 PostgreSQL, 4 infrastructure, 34 app browser, 61 catalog). See the [execution record](implementation-log.md) for scope and deferred minor follow-ups.
 
-Current priority: user-directed nature/glass interface redesign, [plan](superpowers/plans/2026-12-21-modern-ui.md). Monthly savings/expense contracts are verified; persistence and UI remain paused in the [savings plan](superpowers/plans/2026-12-21-savings-expenses.md).
+Current priority: the latest warm editorial interface revision, [decision](adr/0017-warm-editorial-interface.md). Monthly savings/expense contracts are verified; persistence and UI remain paused in the [savings plan](superpowers/plans/2026-12-21-savings-expenses.md).
 
 2026-12-20: phase 5 local verification passes 209 tests (33 unit/API/component/contract, 49 PostgreSQL, 4 infrastructure, 62 app browser, 61 catalog), including independent-review regressions. Locked installation, typecheck, lint, formatting, application/catalog builds and credential-free synth passed. Additive migrations 0006–0008 are applied locally; hosted release gates remain open. See [PR checks](https://github.com/marcusgustafsson/life-compass/pull/1/checks) for GitHub delivery status.
 
@@ -359,3 +359,5 @@ Current priority: user-directed nature/glass interface redesign, [plan](superpow
 2026-12-21: the internal calendar slice passes independent review after five Important regression fixes and **304 local tests** (55 unit/API/component/contract, 76 PostgreSQL, 4 infrastructure, 108 app browser, 61 catalog). Static/build/locked-install/synth checks pass. Reviewed migration0012 is applied locally and authenticated calendar reads work through the frontend proxy. Recurrence remains next; see [execution record](implementation-log.md) and [PR checks](https://github.com/marcusgustafsson/life-compass/pull/1/checks).
 
 2026-12-21: the user-directed nature/glass redesign is completed and verified locally with575 tests, including the single review's two Important mobile corrections. The current [PR checks](https://github.com/marcusgustafsson/life-compass/pull/1/checks) track GitHub delivery. The large local landscape, dark ambient palette, rounded glass surfaces and compact navigation follow the user's concrete image reference. Savings/expense persistence/UI remain paused. No cloud deployment is claimed.
+
+2026-12-21: the latest warm editorial revision is implemented and locally verified with118 unit,28 focused app and65 catalog checks. Cream/peach surfaces, brown accents, lighter typography, warm imagery and grouped tools supersede the earlier dark design. See [ADR0017](adr/0017-warm-editorial-interface.md) and [PR checks](https://github.com/marcusgustafsson/life-compass/pull/1/checks) for complete CI regression. Savings/expenses remain paused.
