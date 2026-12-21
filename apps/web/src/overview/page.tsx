@@ -1,3 +1,4 @@
+import { fm } from '../finance/messages';
 import { nm } from '../reminders/messages';
 import { wm } from '../weekly/messages';
 import { rm } from '../recurrence/messages';
@@ -84,6 +85,7 @@ function Card({
         <Link to={'/workspaces/' + workspace.id + '/reminders'}>
           {nm.title}
         </Link>
+        <Link to={'/workspaces/' + workspace.id + '/finance'}>{fm.title}</Link>
         <Link to={'/workspaces/' + workspace.id + '/recurrence'}>
           {rm.title}
         </Link>

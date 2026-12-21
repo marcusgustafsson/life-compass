@@ -1,0 +1,66 @@
+.totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-4);
+  min-width: 0;
+}
+.total {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  padding: var(--space-4);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.total h3 {
+  margin-top: 0;
+  font-size: 1.1rem;
+}
+.total dl {
+  margin: 0;
+}
+.total dl div {
+  margin-block: var(--space-3);
+}
+.total dt {
+  color: var(--text-muted);
+}
+.total dd {
+  margin: var(--space-1) 0 0;
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+}
+.item {
+  border-top: 1px solid var(--border);
+  padding-block: var(--space-4);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.item h3,
+.item h4 {
+  margin-top: 0;
+}
+.note {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.facts {
+  padding-inline-start: var(--space-5);
+}
+.facts li {
+  padding-block: var(--space-3);
+}
+.preview {
+  border-top: 1px solid var(--border);
+  margin-top: var(--space-5);
+  padding-top: var(--space-5);
+}
+.details summary {
+  cursor: pointer;
+  min-height: var(--control-height);
+  padding-block: var(--space-3);
+  color: var(--text);
+}
+.details summary:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: var(--space-1);
+}

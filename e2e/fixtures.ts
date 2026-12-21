@@ -24,6 +24,7 @@ export const test = base.extend<{
     setAvailable: (available: boolean) => Promise<void>;
     deliverReminders: (workspace: string, fail?: boolean) => Promise<void>;
     seedReminderHistory: (workspace: string, user: string) => Promise<void>;
+    seedFinanceHistory: (workspace: string, user: string) => Promise<void>;
   };
 }>({
   // Playwright requires an object-destructured fixture dependency list.
@@ -136,6 +137,16 @@ export const test = base.extend<{
             SELECT gen_random_uuid(),$1,$2,'Sparad påminnelse '||n,'2026-01-01T10:00'::timestamp,'UTC','reject','2026-01-01T10:00Z'::timestamptz,'+00:00','delivered','{}'::jsonb FROM generate_series(1,51)n RETURNING *)
             INSERT INTO kompass.reminder_deliveries(workspace_id,user_id,reminder_id,title,due_at,local_start,time_zone,source_offset,delivered_at)
             SELECT workspace_id,user_id,id,title,due_at,local_start,time_zone,source_offset,'2026-01-01T10:00Z' FROM r`,
+            [workspace, user],
+          );
+        },
+        seedFinanceHistory: async (workspace, user) => {
+          await control.query(
+            `INSERT INTO kompass.finance_accounts(id,workspace_id,kind,title,note,currency,amount,archived,initial_payload) SELECT gen_random_uuid(),$1,'asset','Arkiverad post '||n,'','SEK',n,true,'{}'::jsonb FROM generate_series(1,51)n`,
+            [workspace],
+          );
+          await control.query(
+            `INSERT INTO kompass.finance_snapshots(workspace_id,as_of,revision,schema_version,author_id,recorded_name,snapshot,recorded_at) SELECT $1,'2026-01-01',n,1,$2,'Fiktiv person','{"asOf":"2026-01-01","note":"Fiktiv historik","timeZone":"UTC","accounts":[],"totals":[]}'::jsonb,'2026-01-01T10:00Z' FROM generate_series(1,51)n`,
             [workspace, user],
           );
         },

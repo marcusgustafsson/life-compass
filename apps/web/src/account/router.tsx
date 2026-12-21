@@ -1,3 +1,4 @@
+import { FinancePage } from '../finance/page';
 import { RemindersPage } from '../reminders/page';
 import { WeeklyPage } from '../weekly/page';
 import { RecurrencePage } from '../recurrence/page';
@@ -155,6 +156,17 @@ function AccountRoutes() {
             <Onboarding session={session} refresh={() => query.refetch()} />
           ) : (
             <Routes>
+              <Route
+                path="/workspaces/:id/finance"
+                element={
+                  session.user ? (
+                    <FinancePage session={session} />
+                  ) : (
+                    <SignInRequired />
+                  )
+                }
+              />
+
               <Route
                 path="/workspaces/:id/reminders"
                 element={

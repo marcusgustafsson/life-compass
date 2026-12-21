@@ -53,3 +53,15 @@ it('requires an explicit optimistic version and archive state for edits', () => 
       .success,
   ).toBe(false);
 });
+
+it('accepts only the local finance return path', async () => {
+  const { returnPath } = await import('./accounts');
+  const path = '/workspaces/00000000-0000-4000-8000-000000000001/finance';
+  expect(returnPath.safeParse(path).success).toBe(true);
+  for (const suffix of [
+    '/../groups',
+    '?next=https://elsewhere.test',
+    '#private',
+  ])
+    expect(returnPath.safeParse(path + suffix).success).toBe(false);
+});
