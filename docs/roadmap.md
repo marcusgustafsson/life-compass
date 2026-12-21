@@ -207,7 +207,7 @@ Status: completed and independently reviewed/verified locally with 260 passing t
 
 ### Epic 6.2: Recurrence and calendar
 
-Status: in progress. The one-off internal calendar is independently reviewed and verified locally with304 passing tests. Recurring tasks/events follow in a separate slice. See the [calendar plan](superpowers/plans/2026-12-21-internal-calendar.md).
+Status: in progress. The one-off internal calendar is independently reviewed and verified locally with304 passing tests. Recurring tasks/events are now in progress under the [recurrence plan](superpowers/plans/2026-12-21-recurrence.md). See the [calendar plan](superpowers/plans/2026-12-21-internal-calendar.md).
 
 - [ ] Define acceptance and write/run failing behavior tests.
 - [ ] Implement: Recurring tasks/events, participants, time zones, daily/weekly/monthly views, scheduled tasks and milestones.
