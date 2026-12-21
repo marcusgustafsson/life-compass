@@ -145,7 +145,7 @@ Preserved execution rulings for the authorized local roadmap continuation. Runti
 
 ## 2026-12-21-financial-balances
 
-556 verified local tests; reviewed0016 and actual authenticated proxy flow pass. Exact-HEAD CI remains the GitHub delivery gate.
+556 verified local tests; reviewed0016 and actual authenticated proxy flow pass. Delivery commit efa8686 passed both exact-HEAD CI runs50771955078 and50771946422.
 
 - Ruling: continue inline without another design questionnaire — continuous roadmap work is authorized and all new effects remain local/draft-PR scoped — cost:SEK/EUR/USD and100-account defaults may need later product adjustment.
 - Ruling: implement a manual current balance book plus immutable snapshots first; savings/expenses/projections remain another7.1slice — this is a coherent usable flow without bookkeeping or external data — cost:epic7.1 remains in progress after this plan.

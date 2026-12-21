@@ -60,4 +60,4 @@
 
 - [x] Run one fresh-context read-only whole-branch review with skill template, plan/spec and Review Focus verbatim; regrade every finding/declined behavior, one Important/Critical RED→GREEN fix pass and green complete suite, preserve Minors.
 - [x] Apply reviewed0016 locally without dropping data. Through the actual authenticated frontend proxy, create exact asset/debt records, preview/capture, change current data and verify original history/replay. Update ADR/README/roadmap/evidence/continuation decisions with actual results and limits.
-- [ ] Push/update existing draft PR, verify both exact-HEAD CI runs, preserve all rulings/minors before removing only this plan's scratch. No merge/cloud deployment. Epic7.1 remains in progress until savings/expenses/scenarios are implemented separately.
+- [x] Push/update existing draft PR, verify both exact-HEAD CI runs, preserve all rulings/minors before removing only this plan's scratch. No merge/cloud deployment. Epic7.1 remains in progress until savings/expenses/scenarios are implemented separately.
