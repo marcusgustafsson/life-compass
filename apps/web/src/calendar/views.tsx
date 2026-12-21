@@ -8,7 +8,7 @@ import type {
 import { em } from '../everyday/messages';
 import { a } from '../planning/annual-messages';
 import { cm } from './messages';
-import { eventOnDay, dateLabel, calendarPath, timeLabel } from './dates';
+import { eventOnDay, dateLabel, calendarPath } from './dates';
 import styles from './styles.module.css';
 export function EventEntry({
   event,
@@ -34,9 +34,14 @@ export function EventEntry({
         ) : (
           <>
             <time dateTime={event.startAt}>
-              {timeLabel(event.startAt, zone)}
+              {event.display.localStart.replace('T', ' ')} UTC
+              {event.display.startOffset}
             </time>{' '}
-            – <time dateTime={event.endAt}>{timeLabel(event.endAt, zone)}</time>
+            –{' '}
+            <time dateTime={event.endAt}>
+              {event.display.localEnd.replace('T', ' ')} UTC
+              {event.display.endOffset}
+            </time>
           </>
         )}
       </p>

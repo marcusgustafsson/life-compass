@@ -30,7 +30,6 @@ import {
   firstDate,
   lastDate,
   shiftDate,
-  instantDate,
 } from './dates';
 import { cm } from './messages';
 import calendarStyles from './styles.module.css';
@@ -115,6 +114,23 @@ function Calendar({
     root = '/api/workspaces/' + id + '/calendar';
   const editor = useEditor<CalendarEvent | null>(),
     [showArchived, setShowArchived] = useState(false);
+  const operation = useRef(new AbortController());
+  const trigger = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    operation.current = new AbortController();
+    return () => operation.current.abort();
+  }, []);
+  const openEditor = (value: CalendarEvent | null | undefined) => {
+    operation.current.abort();
+    operation.current = new AbortController();
+    if (value !== undefined)
+      trigger.current = document.activeElement as HTMLElement | null;
+    editor.open(value);
+    if (value === undefined)
+      requestAnimationFrame(() => {
+        if (trigger.current?.isConnected) trigger.current.focus();
+      });
+  };
   const query = useQuery({
     queryKey: ['calendar', session.user!.id, id, range.from, range.to],
     queryFn: ({ signal }) =>
@@ -141,8 +157,9 @@ function Calendar({
     } else if (!query.error) denied.current = false;
   }, [query.error]);
   const data = query.data ?? retained;
-  const refresh = async () => {
+  const refresh = async (signal: AbortSignal) => {
     const result = await query.refetch();
+    if (signal.aborted) return;
     if (result.error) {
       if (accessDenied(result.error))
         window.dispatchEvent(new Event(accessChanged));
@@ -220,24 +237,29 @@ function Calendar({
               event={editor.value}
               data={data}
               date={date}
-              cancel={() => editor.open(undefined)}
+              cancel={() => openEditor(undefined)}
               reload={async () => {
                 if (!editor.value) return;
+                const request = operation.current;
                 try {
                   const fresh = await api(
                     root + '/events/' + editor.value.id,
                     eventSchema,
+                    undefined,
+                    request.signal,
                   );
+                  if (request.signal.aborted) return;
                   editor.replace(fresh);
-                  await refresh();
+                  await refresh(request.signal);
                 } catch (error) {
-                  if (accessDenied(error))
+                  if (!request.signal.aborted && accessDenied(error))
                     window.dispatchEvent(new Event(accessChanged));
                   throw error;
                 }
               }}
               save={async (input, archived) => {
-                const old = editor.value;
+                const old = editor.value,
+                  request = operation.current;
                 const saved = await api(
                   root + '/events' + (old ? '/' + old.id + '/edit' : ''),
                   eventSchema,
@@ -248,13 +270,16 @@ function Calendar({
                       ? { ...input, archived, expectedVersion: old.version }
                       : input,
                   },
+                  request.signal,
                 );
+                if (request.signal.aborted) return;
                 editor.finish();
-                await refresh();
+                await refresh(request.signal);
+                if (request.signal.aborted) return;
                 const savedDate =
                   saved.kind === 'all_day'
                     ? saved.startDate
-                    : instantDate(saved.startAt, data.timeZone);
+                    : saved.display.localStart.slice(0, 10);
                 if (
                   !saved.archived &&
                   (savedDate < range.from || savedDate >= range.to)
@@ -263,9 +288,9 @@ function Calendar({
               }}
             />
           ) : (
-            <Button onClick={() => editor.open(null)}>{cm.newEvent}</Button>
+            <Button onClick={() => openEditor(null)}>{cm.newEvent}</Button>
           )}
-          <CalendarViews data={data} id={id} mode={mode} edit={editor.open} />
+          <CalendarViews data={data} id={id} mode={mode} edit={openEditor} />
           <label className={styles.check}>
             <input
               type="checkbox"
@@ -285,7 +310,7 @@ function Calendar({
                       key={event.id}
                       event={event}
                       zone={data.timeZone}
-                      edit={editor.open}
+                      edit={openEditor}
                     />
                   ))}
               </ul>

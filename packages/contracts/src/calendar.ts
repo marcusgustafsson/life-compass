@@ -49,7 +49,12 @@ export const eventTimingInput = z.discriminatedUnion('kind', [
   timedInput,
 ]);
 const timedResolved = timedInput
-  .extend({ startAt: z.iso.datetime(), endAt: z.iso.datetime() })
+  .extend({
+    // Response validation must not depend on the receiving browser's TZDB.
+    timeZone: z.string().min(1).max(80),
+    startAt: z.iso.datetime(),
+    endAt: z.iso.datetime(),
+  })
   .refine(
     (v) =>
       Date.parse(v.endAt) - Date.parse(v.startAt) === v.durationMinutes * 60000,
@@ -95,7 +100,16 @@ const metadata = {
 };
 export const eventSchema = z.discriminatedUnion('kind', [
   allDayInput.safeExtend(metadata),
-  timedResolved.safeExtend(metadata),
+  timedResolved.safeExtend({
+    ...metadata,
+    display: z.object({
+      timeZone: z.string().min(1).max(80),
+      localStart: z.iso.datetime({ local: true, precision: -1 }),
+      localEnd: z.iso.datetime({ local: true, precision: -1 }),
+      startOffset: z.string().regex(/^[+-]\d{2}:\d{2}(:\d{2})?$/),
+      endOffset: z.string().regex(/^[+-]\d{2}:\d{2}(:\d{2})?$/),
+    }),
+  }),
 ]);
 export const calendarContext = z.object({
   timeZone: z.string(),
@@ -106,6 +120,9 @@ export const calendarLocation = z.strictObject({
   view: z.enum(['day', 'week', 'month']),
 });
 export const calendarDay = z.object({
+  intervals: z.array(
+    z.object({ startAt: z.iso.datetime(), endAt: z.iso.datetime() }),
+  ),
   date: calendarDate,
   startAt: z.iso.datetime(),
   endAt: z.iso.datetime(),

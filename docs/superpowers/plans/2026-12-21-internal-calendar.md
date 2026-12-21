@@ -55,6 +55,6 @@ Interfaces: /workspaces/:id/calendar?date=YYYY-MM-DD&view=day|week|month with va
 
 ### Task 4: Review, deliver and continue recurrence
 
-- [ ] One independent whole-branch review focused on this slice and inherited identity/privacy boundaries. Grade all findings first; fix Important/Critical in one RED→GREEN pass; ledger minors and every declined-to-judge decision.
+- [x] One independent whole-branch review focused on this slice and inherited identity/privacy boundaries. Grade all findings first; fix Important/Critical in one RED→GREEN pass; ledger minors and every declined-to-judge decision.
 - [ ] Complete local suites, locked installation/build/synth; apply reviewed migration locally, check readiness, update existing draft PR, verify both GitHub runs on exact HEAD.
 - [ ] Preserve every ruling/deferred issue and delete only this completed plan scratch. Continue the separate recurrence slice of 6.2 under the existing authorization.

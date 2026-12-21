@@ -12,11 +12,12 @@ import { readTasks } from './everyday';
 import { readMilestones } from './milestones';
 import { localDate } from './annual-metrics';
 import {
-  calendarBounds,
+  calendarIntervals,
+  calendarDisplay,
   calendarDays,
   resolveEventTime,
 } from './calendar-time';
-const columns = `e.id,e.workspace_id AS "workspaceId",e.title,e.description,e.location,e.category,e.kind,e.start_date::text AS "startDate",e.end_date::text AS "endDate",to_char(e.local_start,'YYYY-MM-DD"T"HH24:MI') AS "localStart",e.time_zone AS "timeZone",e.duration_minutes AS "durationMinutes",e.disambiguation,e.start_at AS "startAt",e.end_at AS "endAt",e.archived,e.version,
+const columns = `e.id,e.workspace_id AS "workspaceId",e.title,e.description,e.location,e.category,e.kind,e.start_date::text AS "startDate",e.end_date::text AS "endDate",to_char(e.local_start,'YYYY-MM-DD"T"HH24:MI') AS "localStart",e.time_zone AS "timeZone",e.duration_minutes AS "durationMinutes",e.disambiguation,e.start_at AS "startAt",e.end_at AS "endAt",e.archived,e.version,(SELECT time_zone FROM kompass.workspaces WHERE id=e.workspace_id) AS "displayZone",
  coalesce((SELECT jsonb_agg(jsonb_build_object('id',p.user_id,'name',p.recorded_name) ORDER BY p.user_id) FROM kompass.calendar_event_participants p WHERE p.workspace_id=e.workspace_id AND p.event_id=e.id),'[]'::jsonb) AS participants`;
 async function readEvents(
   c: pg.PoolClient,
@@ -30,10 +31,10 @@ async function readEvents(
     filter = 'AND e.id=$2';
   } else {
     const { range, timeZone } = selection,
-      bounds = calendarBounds(range.from, range.to, timeZone);
-    values.push(range.from, range.to, bounds.startAt, bounds.endAt);
+      intervals = calendarIntervals(range.from, range.to, timeZone);
+    values.push(range.from, range.to, JSON.stringify(intervals));
     filter = `AND ((e.kind='all_day' AND e.start_date<$3::date AND e.end_date>$2::date) OR
-      (e.kind='timed' AND $4::timestamptz<$5::timestamptz AND e.start_at<$5::timestamptz AND e.end_at>$4::timestamptz))`;
+      (e.kind='timed' AND EXISTS (SELECT 1 FROM jsonb_to_recordset($4::jsonb) AS bounds("startAt" timestamptz,"endAt" timestamptz) WHERE e.start_at<bounds."endAt" AND e.end_at>bounds."startAt")))`;
   }
   const result = await c.query(
     `SELECT ${columns} FROM kompass.calendar_events e WHERE e.workspace_id=$1 ${filter} ORDER BY e.id LIMIT 1001`,
@@ -42,6 +43,15 @@ async function readEvents(
   return result.rows.map((row) =>
     eventSchema.parse({
       ...row,
+      ...(row.kind === 'timed'
+        ? {
+            display: calendarDisplay(
+              row.startAt.toISOString(),
+              row.endAt.toISOString(),
+              row.displayZone,
+            ),
+          }
+        : {}),
       startAt: row.startAt?.toISOString(),
       endAt: row.endAt?.toISOString(),
     }),

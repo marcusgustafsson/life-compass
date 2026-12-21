@@ -425,3 +425,164 @@ test('preserves calendar return links and discards private editors and late resp
   await expect(page.getByLabel('Händelsens namn')).toHaveCount(0);
   await expect(page.getByText('Bara min', { exact: true })).toHaveCount(0);
 });
+test('keeps the new workspace and draft after an old out-of-range save returns', async ({
+  page,
+  system,
+}) => {
+  const user = await login(page, system.url, 'latecalendar@example.test');
+  const group = await command(page, system.url, '/api/groups', {
+    name: 'Ny arbetsyta',
+  });
+  const w = (
+    await (
+      await page.request.get(system.url + '/api/groups/' + group.id)
+    ).json()
+  ).workspaceId;
+  const p = '/api/workspaces/' + user.personalWorkspaceId;
+  await page.goto(system.url + path(user.personalWorkspaceId));
+  await page.getByRole('button', { name: 'Ny händelse', exact: true }).click();
+  await page.getByLabel('Händelsens namn').fill('Sen privat sparning');
+  await page.getByLabel('Första dagen').fill('2027-02-01');
+  await page.getByLabel('Sista dagen').fill('2027-02-01');
+  let release!: () => void, started!: () => void, delivered!: () => void;
+  const gate = new Promise<void>((r) => (release = r)),
+    arrived = new Promise<void>((r) => (started = r)),
+    done = new Promise<void>((r) => (delivered = r));
+  await page.route('**' + p + '/calendar/events', async (route) => {
+    const response = await route.fetch();
+    started();
+    await gate;
+    await route.fulfill({ response }).catch(() => {});
+    delivered();
+  });
+  await page.getByRole('button', { name: 'Spara händelse' }).click();
+  await arrived;
+  await page.evaluate((next) => {
+    history.pushState({}, '', next);
+    dispatchEvent(new PopStateEvent('popstate'));
+  }, path(w));
+  await page.getByRole('button', { name: 'Ny händelse', exact: true }).click();
+  await page.getByLabel('Händelsens namn').fill('Gruppens nya utkast');
+  let oldReads = 0;
+  await page.route('**' + p + '/calendar/view?*', async (route) => {
+    oldReads++;
+    await route.continue();
+  });
+  release();
+  await done;
+  // Allow the deliberately released response to execute its complete continuation.
+  await page.waitForTimeout(250);
+  await expect(page).toHaveURL(system.url + path(w));
+  await expect(page.getByLabel('Händelsens namn')).toHaveValue(
+    'Gruppens nya utkast',
+  );
+  expect(oldReads).toBe(0);
+});
+test('distinguishes repeated clock times', async ({ page, system }) => {
+  const user = await login(page, system.url, 'clockdisplay@example.test'),
+    p = '/api/workspaces/' + user.personalWorkspaceId;
+  await command(page, system.url, p + '/calendar/events', {
+    ...event('Omställning'),
+    kind: 'timed',
+    localStart: '2027-10-31T02:30',
+    timeZone: 'Europe/Stockholm',
+    durationMinutes: 60,
+    disambiguation: 'earlier',
+  });
+  await page.goto(system.url + path(user.personalWorkspaceId, '2027-10-31'));
+  const entry = page
+    .getByRole('button', { name: 'Redigera Omställning', exact: true })
+    .locator('..');
+  await expect(entry).toContainText('UTC+02:00');
+  await expect(entry).toContainText('UTC+01:00');
+});
+test('renders server-supported zones absent in the browser', async ({
+  page,
+  system,
+}) => {
+  const user = await login(page, system.url, 'newzone@example.test'),
+    p = '/api/workspaces/' + user.personalWorkspaceId;
+  await command(page, system.url, p + '/calendar/events', {
+    ...event('Ny tidszon'),
+    kind: 'timed',
+    localStart: '2027-01-08T10:00',
+    timeZone: 'America/Coyhaique',
+    durationMinutes: 60,
+    disambiguation: 'reject',
+  });
+  await command(page, system.url, p + '/planning-settings', {
+    timeZone: 'America/Coyhaique',
+  });
+  await page.addInitScript(() => {
+    const Original = Intl.DateTimeFormat;
+    Intl.DateTimeFormat = new Proxy(Original, {
+      construct(target, args) {
+        if (args[1]?.timeZone === 'America/Coyhaique')
+          throw new RangeError('Simulated older browser timezone database');
+        return Reflect.construct(target, args);
+      },
+    });
+  });
+  await page.goto(system.url + path(user.personalWorkspaceId));
+  await expect(
+    page.getByRole('button', { name: 'Redigera Ny tidszon', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText('2027-01-08 10:00 UTC-03:00', { exact: true }),
+  ).toBeVisible();
+});
+test('focuses and reveals the editor from a late-month event and restores the trigger on cancel', async ({
+  page,
+  system,
+}) => {
+  const user = await login(page, system.url, 'focuscalendar@example.test');
+  await command(
+    page,
+    system.url,
+    '/api/workspaces/' + user.personalWorkspaceId + '/calendar/events',
+    {
+      ...event('Månadens slut'),
+      startDate: '2027-01-31',
+      endDate: '2027-02-01',
+    },
+  );
+  await page.goto(
+    system.url + path(user.personalWorkspaceId, '2027-01-01', 'month'),
+  );
+  const trigger = page.getByRole('button', {
+    name: 'Redigera Månadens slut',
+    exact: true,
+  });
+  await trigger.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByLabel('Händelsens namn')).toBeFocused();
+  await expect(page.getByLabel('Händelsens namn')).toBeInViewport();
+  await page.getByRole('button', { name: 'Avbryt', exact: true }).click();
+  await expect(trigger).toBeFocused();
+});
+test('renders a midnight rollback appointment on its actual civil date', async ({
+  page,
+  system,
+}) => {
+  const user = await login(page, system.url, 'midnightcalendar@example.test'),
+    p = '/api/workspaces/' + user.personalWorkspaceId;
+  await command(page, system.url, p + '/planning-settings', {
+    timeZone: 'America/St_Johns',
+  });
+  await command(page, system.url, p + '/calendar/events', {
+    ...event('Sen oktober'),
+    kind: 'timed',
+    localStart: '2009-11-01T02:45',
+    timeZone: 'UTC',
+    durationMinutes: 10,
+    disambiguation: 'reject',
+  });
+  await page.goto(system.url + path(user.personalWorkspaceId, '2009-10-31'));
+  await expect(
+    page.getByRole('button', { name: 'Redigera Sen oktober', exact: true }),
+  ).toBeVisible();
+  await page.getByRole('link', { name: 'Nästa dag', exact: true }).click();
+  await expect(
+    page.getByRole('button', { name: 'Redigera Sen oktober', exact: true }),
+  ).toHaveCount(0);
+});

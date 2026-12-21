@@ -1,4 +1,4 @@
-import { Fragment, useId, useState } from 'react';
+import { Fragment, useEffect, useRef, useId, useState } from 'react';
 import { Button, Field, Select, Textarea } from '@kompass/design-system';
 import type {
   CalendarEvent,
@@ -24,6 +24,12 @@ export function EventForm({
   reload: () => Promise<void>;
   cancel: () => void;
 }) {
+  const form = useRef<HTMLElement>(null);
+  useEffect(() => {
+    form.current
+      ?.querySelector<HTMLInputElement>('input[name="title"]')
+      ?.focus();
+  }, []);
   const [kind, setKind] = useState(event?.kind ?? 'all_day');
   const [start, setStart] = useState(
     event?.kind === 'all_day' ? event.startDate : date,
@@ -41,7 +47,7 @@ export function EventForm({
     AMBIGUOUS_LOCAL_TIME: cm.ambiguousTime,
   };
   return (
-    <section className={styles.card}>
+    <section ref={form} className={styles.card}>
       <SaveForm
         label={cm.save}
         reload={reload}

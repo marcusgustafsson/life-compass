@@ -18,6 +18,12 @@ it('uses Monday weeks, real month lengths and bounded calendar navigation', () =
 it('uses authoritative day instants for overlaps and civil dates for all-day events', () => {
   const day = {
     date: '2027-03-28',
+    intervals: [
+      {
+        startAt: '2027-03-27T23:00:00.000Z',
+        endAt: '2027-03-28T22:00:00.000Z',
+      },
+    ],
     startAt: '2027-03-27T23:00:00.000Z',
     endAt: '2027-03-28T22:00:00.000Z',
   };
@@ -35,7 +41,12 @@ it('uses authoritative day instants for overlaps and civil dates for all-day eve
     eventOnDay({ ...time, startAt: '2027-03-28T21:59:00.000Z' }, day),
   ).toBe(true);
   expect(
-    eventOnDay(time, { ...day, startAt: day.endAt, endAt: day.endAt }),
+    eventOnDay(time, {
+      ...day,
+      startAt: day.endAt,
+      endAt: day.endAt,
+      intervals: [],
+    }),
   ).toBe(false);
   expect(
     eventOnDay(

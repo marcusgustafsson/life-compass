@@ -589,3 +589,30 @@ it('supplies a server-date context and reloads an authorized event even after it
   expect((await get('outsider', path)).statusCode).toBe(404);
   expect((await get('outsider', p + '/calendar/context')).statusCode).toBe(404);
 });
+it('selects only the actual civil date across a disjoint midnight rollback', async () => {
+  const { id } = await workspace('Historisk midnatt'),
+    p = '/api/workspaces/' + id;
+  expect(
+    (
+      await post('alex', p + '/planning-settings', {
+        timeZone: 'America/St_Johns',
+      })
+    ).statusCode,
+  ).toBe(200);
+  const saved = await post('alex', p + '/calendar/events', {
+    ...timed('2009-11-01T02:45'),
+    timeZone: 'UTC',
+    durationMinutes: 10,
+  });
+  expect(saved.statusCode).toBe(200);
+  const october = (
+    await get('alex', view(p, '2009-10-31', '2009-11-01'))
+  ).json();
+  const november = (
+    await get('alex', view(p, '2009-11-01', '2009-11-02'))
+  ).json();
+  expect(october.events.map((e: { id: string }) => e.id)).toContain(
+    saved.json().id,
+  );
+  expect(november.events).toHaveLength(0);
+});

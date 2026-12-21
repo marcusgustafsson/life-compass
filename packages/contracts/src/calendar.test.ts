@@ -99,6 +99,13 @@ it('bounds civil query ranges and preserves explicit response instants', () => {
     participants: [],
     archived: false,
     version: 1,
+    display: {
+      timeZone: 'Europe/Stockholm',
+      localStart: '2027-01-08T18:00',
+      localEnd: '2027-01-08T19:30',
+      startOffset: '+01:00',
+      endOffset: '+01:00',
+    },
     startAt: '2027-01-08T17:00:00.000Z',
     endAt: '2027-01-08T18:30:00.000Z',
   };

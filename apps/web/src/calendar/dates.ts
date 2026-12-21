@@ -52,23 +52,14 @@ export function shiftDate(
 export function eventOnDay(event: EventTime, day: CalendarDay) {
   return event.kind === 'all_day'
     ? event.startDate <= day.date && event.endDate > day.date
-    : Date.parse(day.startAt) < Date.parse(day.endAt) &&
-        Date.parse(event.startAt) < Date.parse(day.endAt) &&
-        Date.parse(event.endAt) > Date.parse(day.startAt);
+    : day.intervals.some(
+        (interval) =>
+          Date.parse(event.startAt) < Date.parse(interval.endAt) &&
+          Date.parse(event.endAt) > Date.parse(interval.startAt),
+      );
 }
 export const calendarPath = (w: string, date: string, view: CalendarMode) =>
   '/workspaces/' + w + '/calendar?' + new URLSearchParams({ date, view });
-export function instantDate(value: string, timeZone: string) {
-  const parts = new Intl.DateTimeFormat('sv-SE', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(new Date(value));
-  return ['year', 'month', 'day']
-    .map((type) => parts.find((p) => p.type === type)!.value)
-    .join('-');
-}
 export const dateLabel = (value: string) =>
   new Intl.DateTimeFormat('sv-SE', {
     timeZone: 'UTC',
@@ -76,9 +67,3 @@ export const dateLabel = (value: string) =>
     day: 'numeric',
     month: 'long',
   }).format(date(value));
-export const timeLabel = (value: string, timeZone: string) =>
-  new Intl.DateTimeFormat('sv-SE', {
-    timeZone,
-    dateStyle: 'short',
-    timeStyle: 'short',
-  }).format(new Date(value));

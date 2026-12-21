@@ -207,7 +207,7 @@ Status: completed and independently reviewed/verified locally with 260 passing t
 
 ### Epic 6.2: Recurrence and calendar
 
-Status: in progress. The one-off internal calendar is implemented and undergoing complete verification and independent review; recurring tasks/events follow in a separate slice. See the [calendar plan](superpowers/plans/2026-12-21-internal-calendar.md).
+Status: in progress. The one-off internal calendar is independently reviewed and verified locally with304 passing tests. Recurring tasks/events follow in a separate slice. See the [calendar plan](superpowers/plans/2026-12-21-internal-calendar.md).
 
 - [ ] Define acceptance and write/run failing behavior tests.
 - [ ] Implement: Recurring tasks/events, participants, time zones, daily/weekly/monthly views, scheduled tasks and milestones.
@@ -350,8 +350,10 @@ Minor deferred: retry demo uses Storybook Reload story for reset; its check-agai
 
 2026-12-20: phases 4.1–4.3 passed local review and 164 tests (26 unit/API/component/contract, 39 PostgreSQL, 4 infrastructure, 34 app browser, 61 catalog). See the [execution record](implementation-log.md) for scope and deferred minor follow-ups.
 
-Next task: phase 6.2 internal calendar, then recurrence.
+Next task: phase6.2 recurring tasks/events; the one-off internal calendar is verified.
 
 2026-12-20: phase 5 local verification passes 209 tests (33 unit/API/component/contract, 49 PostgreSQL, 4 infrastructure, 62 app browser, 61 catalog), including independent-review regressions. Locked installation, typecheck, lint, formatting, application/catalog builds and credential-free synth passed. Additive migrations 0006–0008 are applied locally; hosted release gates remain open. See [PR checks](https://github.com/marcusgustafsson/life-compass/pull/1/checks) for GitHub delivery status.
 
 2026-12-21: phase 6.1 passes independent review after five Important regression fixes and **260 local tests** (41 unit/API/component/contract, 66 PostgreSQL, 4 infrastructure, 88 app browser, 61 catalog). Frozen installation, typecheck/lint/format, app/catalog builds and credential-free synth pass. Migrations0009–0011 are applied locally and readiness is healthy. See [execution evidence](implementation-log.md) and [PR checks](https://github.com/marcusgustafsson/life-compass/pull/1/checks).
+
+2026-12-21: the internal calendar slice passes independent review after five Important regression fixes and **304 local tests** (55 unit/API/component/contract, 76 PostgreSQL, 4 infrastructure, 108 app browser, 61 catalog). Static/build/locked-install/synth checks pass. Reviewed migration0012 is applied locally and authenticated calendar reads work through the frontend proxy. Recurrence remains next; see [execution record](implementation-log.md) and [PR checks](https://github.com/marcusgustafsson/life-compass/pull/1/checks).

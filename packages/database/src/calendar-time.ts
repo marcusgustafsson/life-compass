@@ -45,16 +45,52 @@ export function resolveEventTime(
     endAt: instant(start.add({ minutes: time.durationMinutes })),
   };
 }
-export function calendarBounds(from: string, to: string, timeZone: string) {
+// A civil date can have disjoint instant intervals when a rollback crosses
+// midnight. Partition the UTC search window at real offset transitions and
+// intersect each constant-offset segment with the requested civil interval.
+export function calendarIntervals(from: string, to: string, timeZone: string) {
   calendarQuery.parse({ from, to });
-  // Start of day may be 01:00 or the next civil date, never assume 24 hours.
-  const start = (date: string) =>
-    instant(
-      Temporal.PlainDate.from(date).toZonedDateTime(timeZone).toInstant(),
-    );
-  return { startAt: start(from), endAt: start(to) };
+  const localStart =
+    Temporal.PlainDate.from(from).toZonedDateTime('UTC').epochMilliseconds;
+  const localEnd =
+    Temporal.PlainDate.from(to).toZonedDateTime('UTC').epochMilliseconds;
+  const margin = 2 * 86400000; // Named-zone offsets are less than 24 hours.
+  const limit = localEnd + margin;
+  let cursor = localStart - margin;
+  const ranges: { start: number; end: number }[] = [];
+  while (cursor < limit) {
+    const zoned =
+      Temporal.Instant.fromEpochMilliseconds(cursor).toZonedDateTimeISO(
+        timeZone,
+      );
+    const transition = zoned.getTimeZoneTransition('next');
+    const end = Math.min(transition?.epochMilliseconds ?? limit, limit);
+    const offset = zoned.offsetNanoseconds / 1000000;
+    const startAt = Math.max(cursor, localStart - offset),
+      endAt = Math.min(end, localEnd - offset);
+    if (startAt < endAt) {
+      const previous = ranges.at(-1);
+      if (previous?.end === startAt) previous.end = endAt;
+      else ranges.push({ start: startAt, end: endAt });
+    }
+    cursor = end;
+  }
+  return ranges.map(({ start, end }) => ({
+    startAt: instant(Temporal.Instant.fromEpochMilliseconds(start)),
+    endAt: instant(Temporal.Instant.fromEpochMilliseconds(end)),
+  }));
 }
-
+export function calendarBounds(from: string, to: string, timeZone: string) {
+  const intervals = calendarIntervals(from, to, timeZone);
+  const empty = () =>
+    instant(
+      Temporal.PlainDate.from(from).toZonedDateTime(timeZone).toInstant(),
+    );
+  return {
+    startAt: intervals[0]?.startAt ?? empty(),
+    endAt: intervals.at(-1)?.endAt ?? empty(),
+  };
+}
 export function calendarDays(from: string, to: string, timeZone: string) {
   calendarQuery.parse({ from, to });
   const days = [];
@@ -63,11 +99,31 @@ export function calendarDays(from: string, to: string, timeZone: string) {
     day.toString() < to;
     day = day.add({ days: 1 })
   ) {
-    const date = day.toString();
+    const date = day.toString(),
+      next = day.add({ days: 1 }).toString();
+    const intervals = calendarIntervals(date, next, timeZone);
+    const empty = () => instant(day.toZonedDateTime(timeZone).toInstant());
     days.push({
       date,
-      ...calendarBounds(date, day.add({ days: 1 }).toString(), timeZone),
+      intervals,
+      startAt: intervals[0]?.startAt ?? empty(),
+      endAt: intervals.at(-1)?.endAt ?? empty(),
     });
   }
   return days;
+}
+export function calendarDisplay(
+  startAt: string,
+  endAt: string,
+  timeZone: string,
+) {
+  const start = Temporal.Instant.from(startAt).toZonedDateTimeISO(timeZone),
+    end = Temporal.Instant.from(endAt).toZonedDateTimeISO(timeZone);
+  return {
+    timeZone,
+    localStart: start.toPlainDateTime().toString({ smallestUnit: 'minute' }),
+    localEnd: end.toPlainDateTime().toString({ smallestUnit: 'minute' }),
+    startOffset: start.offset,
+    endOffset: end.offset,
+  };
 }

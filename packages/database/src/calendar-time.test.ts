@@ -119,3 +119,31 @@ it('enumerates authoritative display-day boundaries including a skipped date', a
   expect(days[1]!.startAt).toBe(days[1]!.endAt);
   expect(days[0]!.endAt).toBe(days[2]!.startAt);
 });
+it('splits a civil date when a midnight rollback temporarily enters the following date', async () => {
+  const { calendarDays } = await import('./calendar-time');
+  const days = calendarDays('2009-10-31', '2009-11-02', 'America/St_Johns');
+  expect(days[0]).toMatchObject({
+    intervals: [
+      {
+        startAt: '2009-10-31T02:30:00.000Z',
+        endAt: '2009-11-01T02:30:00.000Z',
+      },
+      {
+        startAt: '2009-11-01T02:31:00.000Z',
+        endAt: '2009-11-01T03:30:00.000Z',
+      },
+    ],
+  });
+  expect(days[1]).toMatchObject({
+    intervals: [
+      {
+        startAt: '2009-11-01T02:30:00.000Z',
+        endAt: '2009-11-01T02:31:00.000Z',
+      },
+      {
+        startAt: '2009-11-01T03:30:00.000Z',
+        endAt: '2009-11-02T03:30:00.000Z',
+      },
+    ],
+  });
+});
