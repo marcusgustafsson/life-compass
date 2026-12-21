@@ -189,6 +189,21 @@ async function prepareChange(
       (row) => !reserved.has(row.date),
     ) as typeof expanded.occurrences;
     if (!expanded.occurrences.length) throw new Error('INVALID_INPUT');
+    // A source-zone date tomorrow can still be workspace today. A future
+    // replacement must not introduce new appointments into today's history.
+    if (
+      expanded.kind === 'event' &&
+      expanded.occurrences.some((row) => {
+        const time = row.resolvedTime;
+        return (
+          time.kind === 'timed' &&
+          (new Date(time.startAt) <= instant ||
+            localDate(new Date(time.startAt), settings.timeZone) <=
+              settings.asOf)
+        );
+      })
+    )
+      throw new Error('INVALID_INPUT');
   }
   const preview = recurrenceChangePreview.parse({
     ...settings,

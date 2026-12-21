@@ -1,3 +1,4 @@
+import { RecurrencePage } from '../recurrence/page';
 import { CalendarPage } from '../calendar/page';
 import { EverydayPage } from '../everyday/page';
 import { GoalsPage } from '../planning/goals-page';
@@ -152,6 +153,16 @@ function AccountRoutes() {
             <Onboarding session={session} refresh={() => query.refetch()} />
           ) : (
             <Routes>
+              <Route
+                path="/workspaces/:id/recurrence"
+                element={
+                  session.user ? (
+                    <RecurrencePage session={session} />
+                  ) : (
+                    <SignInRequired />
+                  )
+                }
+              />
               <Route
                 path="/workspaces/:id/tasks"
                 element={

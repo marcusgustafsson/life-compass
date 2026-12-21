@@ -1,3 +1,4 @@
+import { rm } from '../recurrence/messages';
 import { TemplateApply } from './templates';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
@@ -206,6 +207,13 @@ export function Tasks({
         {ordered.map((t) => (
           <article key={t.id} aria-label={t.title} className={styles.card}>
             <h2>{t.title}</h2>
+            {t.seriesId && (
+              <Link
+                to={'/workspaces/' + id + '/recurrence?series=' + t.seriesId}
+              >
+                {rm.seriesLink}
+              </Link>
+            )}
             <p>
               {em.statuses[t.status]} · {em.priorities[t.priority]}
               {t.archived ? ' · ' + em.archived : ''}

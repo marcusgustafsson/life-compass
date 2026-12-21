@@ -1,0 +1,479 @@
+import AxeBuilder from '@axe-core/playwright';
+import type { Page } from '@playwright/test';
+import { test, expect } from './fixtures';
+async function command(
+  page: Page,
+  base: string,
+  path: string,
+  body: object,
+  method = 'POST',
+) {
+  const session = await (await page.request.get(base + '/api/session')).json();
+  const r = await page.request.fetch(base + path, {
+    method,
+    headers: { origin: base, 'x-csrf-token': session.csrfToken },
+    data: body,
+  });
+  expect(r.ok(), await r.text()).toBe(true);
+  return r.json();
+}
+async function login(page: Page, base: string, email: string) {
+  await command(page, base, '/api/development/accounts', {
+    email,
+    displayName: email.split('@')[0],
+  });
+  await command(page, base, '/api/onboarding', {});
+  return (await (await page.request.get(base + '/api/session')).json()).user;
+}
+const route = (w: string) => '/workspaces/' + w + '/recurrence';
+async function draft(
+  page: Page,
+  title: string,
+  start = '2090-01-01',
+  until = '2090-01-03',
+) {
+  await page.getByRole('button', { name: 'Ny serie', exact: true }).click();
+  await page.getByLabel('Seriens namn').fill(title);
+  await page.getByLabel('Första tillfället', { exact: true }).fill(start);
+  await page.getByLabel('Upprepa till och med').fill(until);
+}
+test('previews, creates, changes and stops a task series while completed checklist history remains', async ({
+  page,
+  system,
+}, info) => {
+  const user = await login(page, system.url, 'recurrence@example.test'),
+    w = user.personalWorkspaceId,
+    p = '/api/workspaces/' + w;
+  await page.goto(system.url + route(w));
+  await draft(page, 'Vattna växter');
+  await page
+    .getByLabel('Checklista – en punkt per rad')
+    .fill('Fyll kannan\nVattna');
+  await page
+    .getByRole('button', { name: 'Förhandsgranska', exact: true })
+    .click();
+  await expect(
+    page.getByRole('heading', { name: 'Förhandsgranskning' }),
+  ).toBeFocused();
+  await expect(
+    page.getByText('3 nya tillfällen', { exact: true }),
+  ).toBeVisible();
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    expect(
+      (
+        await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+          .analyze()
+      ).violations,
+    ).toEqual([]);
+    await page.screenshot({
+      path: `/private/tmp/kompass-recurrence-${info.project.name}-${colorScheme}.png`,
+      fullPage: true,
+    });
+  }
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await page
+    .getByRole('button', { name: 'Skapa tillfällen', exact: true })
+    .click();
+  const card = page.getByRole('article', {
+    name: 'Vattna växter',
+    exact: true,
+  });
+  await expect(card).toBeVisible();
+  const all = await (await page.request.get(system.url + p + '/tasks')).json(),
+    first = all.tasks.find(
+      (t: { plannedDate: string }) => t.plannedDate === '2090-01-01',
+    );
+  await page.getByRole('link', { name: 'Uppgifter', exact: true }).click();
+  const task = page
+    .getByRole('article', { name: 'Vattna växter', exact: true })
+    .filter({ hasText: 'Planerat datum: 2090-01-01' });
+  // The normal task editor is the individual-exception path.
+  await task
+    .getByRole('button', { name: 'Redigera uppgift', exact: true })
+    .click();
+  await page
+    .getByLabel('Status', { exact: true })
+    .first()
+    .selectOption('completed');
+  await page
+    .getByRole('checkbox', { name: 'Punkt 1 klar', exact: true })
+    .check();
+  await page
+    .getByRole('button', { name: 'Spara uppgift', exact: true })
+    .click();
+  const completed = (
+    await (await page.request.get(system.url + p + '/tasks')).json()
+  ).tasks.find((t: { id: string }) => t.id === first.id);
+  expect(completed.status).toBe('completed');
+  expect(completed.checklist[0].done).toBe(true);
+  await page.goto(system.url + route(w));
+  await card.getByRole('button', { name: 'Ändra framtida tillfällen' }).click();
+  await page.getByLabel('Ändra från och med').fill('2090-01-01');
+  await page
+    .getByLabel('Första tillfället', { exact: true })
+    .fill('2090-01-01');
+  await page.getByLabel('Seriens namn').fill('Ny rytm');
+  await page.getByLabel('Upprepa till och med').fill('2090-01-04');
+  await page
+    .getByRole('button', { name: 'Förhandsgranska', exact: true })
+    .click();
+  await expect(
+    page.getByText('1 tillfällen bevaras', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText('2 tillfällen ställs in', { exact: true }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Bekräfta ändring' }).click();
+  await page
+    .getByRole('article', { name: 'Ny rytm', exact: true })
+    .getByRole('button', { name: 'Stoppa framtida tillfällen' })
+    .click();
+  await page.getByLabel('Ändra från och med').fill('2090-01-01');
+  await page
+    .getByRole('button', { name: 'Förhandsgranska', exact: true })
+    .click();
+  await page.getByRole('button', { name: 'Bekräfta stopp' }).click();
+  await expect(
+    page.getByText('Stoppad från 2090-01-01', { exact: true }),
+  ).toBeVisible();
+  const after = (
+    await (await page.request.get(system.url + p + '/tasks')).json()
+  ).tasks;
+  expect(after.find((t: { id: string }) => t.id === completed.id)).toEqual(
+    completed,
+  );
+  expect(
+    after.filter(
+      (t: { archived: boolean; status: string }) =>
+        !t.archived && t.status !== 'completed',
+    ),
+  ).toHaveLength(0);
+});
+test('shows DST skips and ambiguous-clock errors and links a saved event to its series', async ({
+  page,
+  system,
+}) => {
+  const user = await login(page, system.url, 'recurrence-time@example.test'),
+    w = user.personalWorkspaceId;
+  await page.goto(system.url + route(w));
+  await draft(page, 'Morgonstund', '2090-03-25', '2090-03-27');
+  await page.getByLabel('Innehåll', { exact: true }).selectOption('event');
+  await page.getByLabel('Typ av tid').selectOption('timed');
+  await page.getByLabel('Starttid', { exact: true }).fill('2090-03-25T02:30');
+  await page
+    .getByRole('button', { name: 'Förhandsgranska', exact: true })
+    .click();
+  await expect(
+    page.getByText('2090-03-26 · Klockslaget finns inte', { exact: true }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Skapa tillfällen' }).click();
+  await page
+    .getByRole('article', { name: 'Morgonstund', exact: true })
+    .getByRole('link', { name: 'Visa tillfällen' })
+    .click();
+  await page
+    .getByRole('button', { name: 'Redigera Morgonstund', exact: true })
+    .click();
+  await page.getByLabel('Händelsens namn').fill('Min egen morgon');
+  await page.getByRole('button', { name: 'Spara händelse' }).click();
+  await page.getByRole('link', { name: 'Till serien', exact: true }).click();
+  await expect(
+    page.getByRole('article', { name: 'Morgonstund', exact: true }),
+  ).toBeVisible();
+  await draft(page, 'Höst', '2090-10-28', '2090-10-30');
+  await page.getByLabel('Innehåll', { exact: true }).selectOption('event');
+  await page.getByLabel('Typ av tid').selectOption('timed');
+  await page.getByLabel('Starttid', { exact: true }).fill('2090-10-28T02:30');
+  await page
+    .getByRole('button', { name: 'Förhandsgranska', exact: true })
+    .click();
+  await expect(page.getByRole('alert')).toContainText('två gånger');
+  await page
+    .getByLabel('När klockslaget inträffar två gånger')
+    .selectOption('later');
+  await page
+    .getByRole('button', { name: 'Förhandsgranska', exact: true })
+    .click();
+  await expect(
+    page.getByText('3 nya tillfällen', { exact: true }),
+  ).toBeVisible();
+});
+test('invalidates previews on draft changes and preserves a newer draft after a delayed creation', async ({
+  page,
+  system,
+}) => {
+  const user = await login(page, system.url, 'recurrence-delay@example.test'),
+    w = user.personalWorkspaceId;
+  await page.goto(system.url + route(w));
+  await draft(page, 'Första');
+  await page
+    .getByRole('button', { name: 'Förhandsgranska', exact: true })
+    .click();
+  await page.getByLabel('Seriens namn').fill('Uppdaterad');
+  await expect(
+    page.getByRole('button', { name: 'Skapa tillfällen' }),
+  ).toHaveCount(0);
+  await page
+    .getByRole('button', { name: 'Förhandsgranska', exact: true })
+    .click();
+  let release!: () => void, arrived!: () => void;
+  const gate = new Promise<void>((r) => (release = r)),
+    ready = new Promise<void>((r) => (arrived = r));
+  await page.route('**/api/workspaces/' + w + '/recurrence', async (r) => {
+    if (r.request().method() !== 'POST') return r.continue();
+    const response = await r.fetch();
+    arrived();
+    await gate;
+    await r.fulfill({ response });
+  });
+  await page.getByRole('button', { name: 'Skapa tillfällen' }).click();
+  await ready;
+  await page.getByRole('button', { name: 'Avbryt', exact: true }).click();
+  await draft(page, 'Nyare utkast');
+  release();
+  await expect(page.getByLabel('Seriens namn')).toHaveValue('Nyare utkast');
+  await page.unrouteAll({ behavior: 'wait' });
+  await expect(page.getByLabel('Seriens namn')).toHaveValue('Nyare utkast');
+});
+test('requires sign-in with a return path and hides private series from another account', async ({
+  page,
+  system,
+}) => {
+  const user = await login(page, system.url, 'recurrence-private@example.test'),
+    w = user.personalWorkspaceId;
+  await page.goto(system.url + route(w));
+  await draft(page, 'Privat rytm');
+  await page
+    .getByRole('button', { name: 'Förhandsgranska', exact: true })
+    .click();
+  await page.getByRole('button', { name: 'Skapa tillfällen' }).click();
+  await expect(
+    page.getByRole('article', { name: 'Privat rytm', exact: true }),
+  ).toBeVisible();
+  await page.context().clearCookies();
+  await page.goto(system.url + route(w));
+  await expect(
+    page.getByRole('link', { name: 'Logga in eller skapa konto', exact: true }),
+  ).toHaveAttribute(
+    'href',
+    '/account?returnTo=' + encodeURIComponent(route(w)),
+  );
+  await login(page, system.url, 'recurrence-other@example.test');
+  await page.goto(system.url + route(w));
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.getByText('Privat rytm', { exact: true })).toHaveCount(0);
+});
+
+test('requires a new preview after an occurrence changes and retains the future draft', async ({
+  page,
+  system,
+}) => {
+  const user = await login(
+      page,
+      system.url,
+      'recurrence-conflict@example.test',
+    ),
+    w = user.personalWorkspaceId,
+    p = '/api/workspaces/' + w;
+  await page.goto(system.url + route(w));
+  await draft(page, 'Samtidig rytm');
+  await page
+    .getByRole('button', { name: 'Förhandsgranska', exact: true })
+    .click();
+  await page.getByRole('button', { name: 'Skapa tillfällen' }).click();
+  await page
+    .getByRole('article', { name: 'Samtidig rytm' })
+    .getByRole('button', { name: 'Stoppa framtida tillfällen' })
+    .click();
+  await page.getByLabel('Ändra från och med').fill('2090-01-01');
+  await page
+    .getByRole('button', { name: 'Förhandsgranska', exact: true })
+    .click();
+  const row = (await (await page.request.get(system.url + p + '/tasks')).json())
+    .tasks[0];
+  await command(page, system.url, p + '/tasks/' + row.id + '/edit', {
+    ...row,
+    expectedVersion: row.version,
+    title: 'Mitt undantag',
+  });
+  await page.getByRole('button', { name: 'Bekräfta stopp' }).click();
+  await expect(page.getByRole('alert')).toContainText(
+    'Förutsättningarna har ändrats',
+  );
+  await expect(page.getByLabel('Ändra från och med')).toHaveValue('2090-01-01');
+  await page
+    .getByRole('button', { name: 'Förhandsgranska', exact: true })
+    .click();
+  await expect(
+    page.getByText('1 tillfällen bevaras', { exact: true }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Bekräfta stopp' }).click();
+  const after = (
+    await (await page.request.get(system.url + p + '/tasks')).json()
+  ).tasks;
+  expect(after.find((t: { id: string }) => t.id === row.id)).toMatchObject({
+    title: 'Mitt undantag',
+    archived: false,
+  });
+});
+test('shares group series, blocks removed assignment choices and clears a revoked draft', async ({
+  page,
+  browser,
+  system,
+}) => {
+  const context = await browser.newContext(),
+    member = await context.newPage();
+  try {
+    await login(page, system.url, 'seriesowner@example.test');
+    const b = await login(member, system.url, 'seriesmember@example.test');
+    const group = await command(page, system.url, '/api/groups', {
+      name: 'Vännernas rytm',
+    });
+    const invite = await command(
+      page,
+      system.url,
+      '/api/groups/' + group.id + '/invitations',
+      { email: 'seriesmember@example.test' },
+    );
+    await command(
+      member,
+      system.url,
+      '/api/invitations/' +
+        new URL(invite.url).pathname.split('/').pop() +
+        '/accept',
+      {},
+    );
+    const w = (
+      await (
+        await page.request.get(system.url + '/api/groups/' + group.id)
+      ).json()
+    ).workspaceId;
+    await page.goto(system.url + route(w));
+    await draft(page, 'Vår rytm');
+    await page
+      .getByRole('button', { name: 'Förhandsgranska', exact: true })
+      .click();
+    await page.getByRole('button', { name: 'Skapa tillfällen' }).click();
+    await member.goto(system.url + route(w));
+    await expect(
+      member.getByRole('article', { name: 'Vår rytm' }),
+    ).toBeVisible();
+    await member
+      .getByRole('button', { name: 'Ändra framtida tillfällen' })
+      .click();
+    await member.getByLabel('Seriens namn').fill('Medlemmens utkast');
+    await draft(page, 'Nytt med aktuellt val');
+    await page.getByLabel('Ansvarig', { exact: true }).selectOption(b.id);
+    await command(
+      page,
+      system.url,
+      '/api/groups/' + group.id + '/members/' + b.id,
+      {},
+      'DELETE',
+    );
+    const read = page.waitForResponse('**/everyday/view');
+    await page.evaluate(() => {
+      dispatchEvent(new Event('offline'));
+      dispatchEvent(new Event('online'));
+    });
+    await read;
+    await expect(page.getByLabel('Ansvarig', { exact: true })).toHaveValue(
+      b.id,
+    );
+    await expect(page.getByLabel('Ansvarig', { exact: true })).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    );
+    await page
+      .getByRole('button', { name: 'Förhandsgranska', exact: true })
+      .click();
+    await expect(
+      page.getByRole('heading', { name: 'Förhandsgranskning' }),
+    ).toHaveCount(0);
+    await page.getByLabel('Ansvarig', { exact: true }).selectOption('');
+    await page
+      .getByRole('button', { name: 'Förhandsgranska', exact: true })
+      .click();
+    await expect(
+      page.getByRole('heading', { name: 'Förhandsgranskning' }),
+    ).toBeVisible();
+    await member.evaluate(() => {
+      dispatchEvent(new Event('offline'));
+      dispatchEvent(new Event('online'));
+    });
+    await expect(member.getByLabel('Seriens namn')).toHaveCount(0);
+    await expect(member.getByText('Vår rytm', { exact: true })).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});
+test('ignores a late private save after changing workspace', async ({
+  page,
+  system,
+}) => {
+  const user = await login(page, system.url, 'series-scope@example.test'),
+    w = user.personalWorkspaceId;
+  const group = await command(page, system.url, '/api/groups', {
+      name: 'Annan rytm',
+    }),
+    next = (
+      await (
+        await page.request.get(system.url + '/api/groups/' + group.id)
+      ).json()
+    ).workspaceId;
+  await page.goto(system.url + route(w));
+  await draft(page, 'Privat sparning');
+  await page
+    .getByRole('button', { name: 'Förhandsgranska', exact: true })
+    .click();
+  let release!: () => void, arrived!: () => void, delivered!: () => void;
+  const gate = new Promise<void>((r) => (release = r)),
+    ready = new Promise<void>((r) => (arrived = r)),
+    done = new Promise<void>((r) => (delivered = r));
+  await page.route('**/api/workspaces/' + w + '/recurrence', async (r) => {
+    if (r.request().method() !== 'POST') return r.continue();
+    const response = await r.fetch();
+    arrived();
+    await gate;
+    await r.fulfill({ response }).catch(() => {});
+    delivered();
+  });
+  await page.getByRole('button', { name: 'Skapa tillfällen' }).click();
+  await ready;
+  await page.evaluate((next) => {
+    history.pushState({}, '', next);
+    dispatchEvent(new PopStateEvent('popstate'));
+  }, route(next));
+  await draft(page, 'Gruppens utkast');
+  let staleReads = 0;
+  await page.route('**/api/workspaces/' + w + '/recurrence', async (r) => {
+    staleReads++;
+    await r.continue();
+  });
+  release();
+  await done;
+  await page.waitForTimeout(100);
+  await expect(page).toHaveURL(system.url + route(next));
+  await expect(page.getByLabel('Seriens namn')).toHaveValue('Gruppens utkast');
+  expect(staleReads).toBe(0);
+});
+
+test('returns keyboard focus to the new-series button after cancelling a draft', async ({
+  page,
+  system,
+}) => {
+  const user = await login(page, system.url, 'series-focus@example.test');
+  await page.goto(system.url + route(user.personalWorkspaceId));
+  const button = page.getByRole('button', { name: 'Ny serie', exact: true });
+  await button.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByLabel('Seriens namn')).toBeFocused();
+  await page.getByRole('button', { name: 'Avbryt', exact: true }).click();
+  await expect(button).toBeFocused();
+});

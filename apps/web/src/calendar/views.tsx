@@ -1,3 +1,4 @@
+import { rm } from '../recurrence/messages';
 import type { CSSProperties } from 'react';
 import { Link } from 'react-router';
 import type {
@@ -46,6 +47,18 @@ export function EventEntry({
         )}
       </p>
       <p>{cm.categories[event.category]}</p>
+      {event.seriesId && (
+        <Link
+          to={
+            '/workspaces/' +
+            event.workspaceId +
+            '/recurrence?series=' +
+            event.seriesId
+          }
+        >
+          {rm.seriesLink}
+        </Link>
+      )}
       {event.kind === 'timed' && event.timeZone !== zone && (
         <p>
           {cm.sourceZone}: {event.localStart.replace('T', ' ')} ·{' '}

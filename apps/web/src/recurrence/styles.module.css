@@ -1,0 +1,10 @@
+.preview {
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-4);
+}
+.dates {
+  max-height: 20rem;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding-inline-start: 1.5rem;
+}

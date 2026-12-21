@@ -828,3 +828,30 @@ it('validates cutovers and series kind and checks membership before replaying a 
     (await get('outsider', p + '/recurrence/' + series.id)).statusCode,
   ).toBe(404);
 });
+it('rejects a future replacement that would create a new appointment on workspace today', async () => {
+  const w = await shared('Framtiden i lokal tid');
+  await post('alex', '/api/workspaces/' + w.id + '/planning-settings', {
+    timeZone: 'UTC',
+  });
+  const service = createRecurrenceStore(
+    runtime,
+    () => new Date('2090-01-01T09:00:00Z'),
+  );
+  const seed = event('2090-01-02T00:30', '2090-01-03');
+  seed.template.timeZone = 'UTC';
+  const input = recurrenceInput.parse(seed),
+    shown = await service.preview(identities.alex!.id, w.id, input);
+  const series = await service.create(identities.alex!.id, w.id, {
+    requestId: randomUUID(),
+    input,
+    expectedPreview: shown,
+  });
+  seed.template.timeZone = 'Pacific/Kiritimati';
+  await expect(
+    service.previewChange(identities.alex!.id, w.id, series.id, {
+      expectedVersion: 1,
+      from: '2090-01-02',
+      input: recurrenceInput.parse(seed),
+    }),
+  ).rejects.toThrow('INVALID_INPUT');
+});
