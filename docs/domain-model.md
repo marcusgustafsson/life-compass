@@ -67,3 +67,9 @@ Goal events preserve typed financial/frequency/qualitative/numeric/milestone sta
 `projects` and `tasks` remain independently workspace-owned. Full writes use optimistic versions; tasks have a one-level parent relation, exact date-only due/planned fields, recorded assignees and bounded stable-ID checklists. Completion timestamps come from the server. `workspaces.time_zone` controls the returned task `asOf` date, independently of annual-plan zones. Cross-workspace resource references are denied by API checks and composite foreign keys.
 
 `checklist_templates` copy ordered entries into a task with fresh IDs, under the task version and a combined 30-entry maximum. Later edits never change a copy. Summary counts explicitly exclude archived tasks; open/overdue also exclude paused and completed. Project eligible counts exclude paused tasks and include explicit linked subtasks. No mixed metric or life score is produced. See [ADR 0011](adr/0011-workspace-goals-and-everyday-planning.md).
+
+## Internal calendar (first slice of 6.2)
+
+Workspace-owned events are either civil all-day spans with an exclusive end, or local-time appointments with a named zone, elapsed-minute duration and stored UTC instants. Metadata edits preserve those instants. Recorded participant names survive departure; new assignments require current membership. Participants describe collaboration and never change workspace visibility. Event archive/restore preserves identity and optimistic versions.
+
+The bounded calendar projection combines interval-overlapping events, tasks with a planned date and milestones with a target date. It does not complete tasks, mutate milestones or merge personal content into groups. Recurring series remain the next slice. See [ADR 0012](adr/0012-internal-calendar-times-and-visibility.md).

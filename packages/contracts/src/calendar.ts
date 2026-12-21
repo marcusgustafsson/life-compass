@@ -101,7 +101,19 @@ export const calendarContext = z.object({
   timeZone: z.string(),
   asOf: calendarDate,
 });
+export const calendarLocation = z.strictObject({
+  date: calendarDate,
+  view: z.enum(['day', 'week', 'month']),
+});
+export const calendarDay = z.object({
+  date: calendarDate,
+  startAt: z.iso.datetime(),
+  endAt: z.iso.datetime(),
+});
+export type CalendarDay = z.infer<typeof calendarDay>;
+export type CalendarMode = z.infer<typeof calendarLocation>['view'];
 export const calendarView = z.object({
+  days: z.array(calendarDay).max(42),
   events: z.array(eventSchema),
   tasks: z.array(taskSchema),
   milestones: z.array(milestoneSchema),

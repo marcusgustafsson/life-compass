@@ -1,3 +1,4 @@
+import { cm } from '../calendar/messages';
 import { em } from '../everyday/messages';
 import { gm } from './goal-messages';
 import { a } from '../planning/annual-messages';
@@ -57,6 +58,7 @@ export function WorkspaceFrame({
           <Link to={'/workspaces/' + id + '/goals'}>{gm.title}</Link>
           <Link to={'/workspaces/' + id + '/tasks'}>{em.tasks}</Link>
           <Link to={'/workspaces/' + id + '/projects'}>{em.projects}</Link>
+          <Link to={'/workspaces/' + id + '/calendar'}>{cm.title}</Link>
           <Link to={'/workspaces/' + id + '/shared'}>{m.shared}</Link>
         </nav>
         {children(id!)}
@@ -88,12 +90,14 @@ export function SaveForm({
   label = m.save,
   reload,
   secondary,
+  messages,
 }: {
   children?: ReactNode;
   action: (data: FormData) => Promise<void>;
   label?: string;
   reload?: () => Promise<void>;
   secondary?: ReactNode;
+  messages?: Readonly<Record<string, string>>;
 }) {
   const [pending, setPending] = useState(false),
     [error, setError] = useState<unknown>();
@@ -128,11 +132,13 @@ export function SaveForm({
       {error !== undefined && (
         <div role="alert">
           <p>
-            {error instanceof ApiError && error.code === 'PREVIEW_CHANGED'
-              ? m.previewChanged
-              : error instanceof ApiError && error.status === 409
-                ? m.conflict
-                : m.failed}
+            {error instanceof ApiError && messages?.[error.code]
+              ? messages[error.code]
+              : error instanceof ApiError && error.code === 'PREVIEW_CHANGED'
+                ? m.previewChanged
+                : error instanceof ApiError && error.status === 409
+                  ? m.conflict
+                  : m.failed}
           </p>
           {error instanceof ApiError && error.status === 409 && reload && (
             <Button
@@ -162,6 +168,8 @@ export function useEditor<T>() {
     value: entry?.value,
     open: (value: T | undefined) =>
       setEntry(value === undefined ? undefined : { value }),
+    replace: (value: T) =>
+      setEntry((current) => (current === entry ? { value } : current)),
     finish: () =>
       setEntry((current) => (current === entry ? undefined : current)),
   };

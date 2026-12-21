@@ -16,6 +16,6 @@ Queries are bounded to 42 civil dates and 1000 projected records, with an explic
 
 ## Consequences
 
-The server depends on the pinned maintained polyfill and the runtime's timezone data. Store exact instants and record behavior tests across Stockholm, Lord Howe, Kolkata, Santiago and Apia to make assumptions visible. These tests are functional calendar checks, not predictions of future legislative time-zone rules. Browser formatting uses the explicitly selected workspace zone and discloses a differing source zone.
+The server depends on the pinned maintained polyfill and the runtime's timezone data. Store exact instants and record behavior tests across Stockholm, Lord Howe, Kolkata, Santiago and Apia to make assumptions visible. These tests are functional calendar checks, not predictions of future legislative time-zone rules. Browser formatting uses the explicitly selected workspace zone and discloses a differing source zone. The server supplies at most 42 day-boundary pairs; the browser compares these exact instants rather than shipping a second timezone conversion engine.
 
 Recurrence, exceptions, notifications, ICS and external account connections are later slices. This calendar alone does not complete epic 6.2 or authorize hosted beta, paid AWS resources or production deployment. Existing hosted operational gates and the need for a manual assistive-technology audit remain.

@@ -108,3 +108,14 @@ it('keeps all-day civil dates and previously resolved instants on metadata-only 
     endAt: '2027-01-08T17:30:00.000Z',
   });
 });
+it('enumerates authoritative display-day boundaries including a skipped date', async () => {
+  const { calendarDays } = await import('./calendar-time');
+  const days = calendarDays('2011-12-29', '2012-01-01', 'Pacific/Apia');
+  expect(days.map((day) => day.date)).toEqual([
+    '2011-12-29',
+    '2011-12-30',
+    '2011-12-31',
+  ]);
+  expect(days[1]!.startAt).toBe(days[1]!.endAt);
+  expect(days[0]!.endAt).toBe(days[2]!.startAt);
+});

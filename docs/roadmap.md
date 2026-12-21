@@ -1,6 +1,6 @@
 # Living implementation roadmap
 
-Updated: 2026-12-20. Source: [requirements](requirements.md). A checked item means verified completion at its stated scope; documented architecture is not implemented security.
+Updated: 2026-12-21. Source: [requirements](requirements.md). A checked item means verified completion at its stated scope; documented architecture is not implemented security.
 
 ## Status vocabulary
 
@@ -207,7 +207,7 @@ Status: completed and independently reviewed/verified locally with 260 passing t
 
 ### Epic 6.2: Recurrence and calendar
 
-Status: in progress. The internal calendar is the first separately reviewed slice; recurrence follows. See the [calendar plan](superpowers/plans/2026-12-21-internal-calendar.md).
+Status: in progress. The one-off internal calendar is implemented and undergoing complete verification and independent review; recurring tasks/events follow in a separate slice. See the [calendar plan](superpowers/plans/2026-12-21-internal-calendar.md).
 
 - [ ] Define acceptance and write/run failing behavior tests.
 - [ ] Implement: Recurring tasks/events, participants, time zones, daily/weekly/monthly views, scheduled tasks and milestones.

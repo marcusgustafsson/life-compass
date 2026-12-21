@@ -11,7 +11,11 @@ import { expectVersion } from './annual';
 import { readTasks } from './everyday';
 import { readMilestones } from './milestones';
 import { localDate } from './annual-metrics';
-import { calendarBounds, resolveEventTime } from './calendar-time';
+import {
+  calendarBounds,
+  calendarDays,
+  resolveEventTime,
+} from './calendar-time';
 const columns = `e.id,e.workspace_id AS "workspaceId",e.title,e.description,e.location,e.category,e.kind,e.start_date::text AS "startDate",e.end_date::text AS "endDate",to_char(e.local_start,'YYYY-MM-DD"T"HH24:MI') AS "localStart",e.time_zone AS "timeZone",e.duration_minutes AS "durationMinutes",e.disambiguation,e.start_at AS "startAt",e.end_at AS "endAt",e.archived,e.version,
  coalesce((SELECT jsonb_agg(jsonb_build_object('id',p.user_id,'name',p.recorded_name) ORDER BY p.user_id) FROM kompass.calendar_event_participants p WHERE p.workspace_id=e.workspace_id AND p.event_id=e.id),'[]'::jsonb) AS participants`;
 async function readEvents(
@@ -82,6 +86,7 @@ export function createCalendarStore(pool: pg.Pool, now = () => new Date()) {
         if (events.length + tasks.length + milestones.length > 1000)
           throw new Error('RANGE_TOO_LARGE');
         return {
+          days: calendarDays(range.from, range.to, timeZone),
           events,
           tasks,
           milestones,

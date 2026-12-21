@@ -61,3 +61,9 @@ The annual page consumes `/api/workspaces/:id/plans/:year/view`, a single locked
 The standalone goal panel is reused by annual plans and records immutable explicit DTO events. Financial amounts retain exact decimal strings; frequency counts have explicit date intervals. Goal history has an authorized 50-event cursor protocol and refreshes on derived milestone events, not just metadata versions.
 
 Projects/tasks/checklist templates reuse workspace locks and optimistic versions. The single `/api/workspaces/:id/everyday/view` projection returns authorized resources, choices, template state, project counts and one workspace-zone date. Task/project deep links preserve only validated project/goal filters through sign-in. The overview reads a separate authorized count/projection endpoint, with no mixed metric scores. Templates append independent entries under the task version; recurrence and external calendars remain later work. See [ADR 0011](adr/0011-workspace-goals-and-everyday-planning.md).
+
+## Internal calendar
+
+The calendar module resolves local appointments on the server using pinned Temporal support. Explicit contracts distinguish civil dates from instants; API DTOs include authoritative per-day boundaries for lightweight browser overlap checks. Calendar context supplies server-zone today, bounded views return coherent authorized resources, and direct event reads support conflict reload even when another editor moves an event outside the current period. Actor/workspace/range query keys and retained-but-inert revalidation preserve drafts without treating cached permissions as current access.
+
+Native day/week/month lists and controls reuse the existing design system. The Temporal polyfill is server-only. Recurrence, background materialization and external integrations remain separate modules when their real use cases arrive.

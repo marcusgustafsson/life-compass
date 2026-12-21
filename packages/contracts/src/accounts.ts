@@ -1,3 +1,4 @@
+import { calendarLocation } from './calendar';
 import { z } from 'zod';
 export const displayName = z.string().trim().min(1).max(80);
 export const emailAddress = z
@@ -8,11 +9,13 @@ export const returnPath = z
   .string()
   .max(200)
   .regex(
-    /^\/(?:(?:groups|overview)(?:\/[0-9a-f-]{36})?|join\/[A-Za-z0-9_-]{43}|workspaces\/[0-9a-f-]{36}\/(?:compass|wheel|shared|goals|projects(?:\/[0-9a-f-]{36})?|tasks(?:\?(?:project=[0-9a-f-]{36}(?:&goal=[0-9a-f-]{36})?|goal=[0-9a-f-]{36}(?:&project=[0-9a-f-]{36})?))?|year\/(?:19[0-9]{2}|20[0-9]{2}|21[0-9]{2}|2200)))$/,
+    /^\/(?:(?:groups|overview)(?:\/[0-9a-f-]{36})?|join\/[A-Za-z0-9_-]{43}|workspaces\/[0-9a-f-]{36}\/(?:compass|wheel|shared|goals|calendar(?:\?(?:date=\d{4}-\d{2}-\d{2}&view=(?:day|week|month)|view=(?:day|week|month)&date=\d{4}-\d{2}-\d{2}))?|projects(?:\/[0-9a-f-]{36})?|tasks(?:\?(?:project=[0-9a-f-]{36}(?:&goal=[0-9a-f-]{36})?|goal=[0-9a-f-]{36}(?:&project=[0-9a-f-]{36})?))?|year\/(?:19[0-9]{2}|20[0-9]{2}|21[0-9]{2}|2200)))$/,
   )
   .refine((path) => {
     if (!path.includes('?')) return true;
     const parameters = new URLSearchParams(path.split('?')[1]);
+    if (path.split('?')[0]!.endsWith('/calendar'))
+      return calendarLocation.safeParse(Object.fromEntries(parameters)).success;
     return [...parameters.values()].every(
       (value) => z.uuid().safeParse(value).success,
     );

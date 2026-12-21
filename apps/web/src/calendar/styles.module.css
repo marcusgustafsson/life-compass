@@ -1,0 +1,94 @@
+.days,
+.entries {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.day {
+  min-width: 0;
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-4);
+}
+.day h2 {
+  font-size: var(--text-body);
+}
+.entry {
+  padding: var(--space-3);
+  background: var(--surface-muted);
+  border-left: var(--space-1) solid var(--text-muted);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.entry[data-category='activity'] {
+  border-color: var(--action);
+}
+.entry[data-category='recovery'] {
+  border-color: var(--focus);
+}
+.entry[data-category='review'] {
+  border-color: var(--danger);
+}
+.entry p {
+  font-size: var(--text-small);
+  margin: var(--space-2) 0 0;
+}
+.eventButton {
+  display: block;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  padding: 0;
+  min-height: var(--control-height);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  width: 100%;
+}
+.eventButton:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: var(--space-1);
+}
+.person {
+  display: inline-block;
+  border-bottom: 2px solid var(--action);
+  margin-right: var(--space-2);
+}
+.person[data-tone='1'] {
+  border-color: var(--focus);
+}
+.person[data-tone='2'] {
+  border-color: var(--text-muted);
+}
+.empty {
+  color: var(--text-muted);
+  font-size: var(--text-small);
+}
+.shortDate {
+  display: none;
+}
+@media (min-width: 1100px) {
+  .days[data-mode='month'] {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+  .days[data-mode='month'] .day:first-child {
+    grid-column-start: var(--start-column);
+  }
+  .days[data-mode='month'] .day {
+    min-height: 160px;
+  }
+  .days[data-mode='month'] .fullDate {
+    display: none;
+  }
+  .days[data-mode='month'] .shortDate {
+    display: inline;
+  }
+  .days[data-mode='month'] .entry {
+    padding: var(--space-2);
+  }
+}

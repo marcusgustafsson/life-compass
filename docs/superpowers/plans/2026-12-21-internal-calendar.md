@@ -48,10 +48,10 @@ Interfaces: createCalendarStore(pool).view(actor,w,{from,to}), .save(actor,w,eve
 Files: new web/calendar/{page,forms,views,messages,styles.module.css,dates.test}.ts(x); route/returnPath/WorkspaceFrame/overview links; e2e/calendar.spec.ts; native controls if demonstrably needed with Storybook coverage.
 Interfaces: /workspaces/:id/calendar?date=YYYY-MM-DD&view=day|week|month with validated return paths; route defaults date to server asOf/workspacezone. Query keys ['calendar',actor,w,from,to]. Native calendar form maps inclusive all-day end to exclusive stored end. Clear time-zone and overlap-choice explanation plus field-specific server error messages. Management view supports archived events without mixing them into normal calendar. Stable controlled participant selection preserves unavailable drafts. Reuse shared pending/cancel/reopen handling.
 
-- [ ] RED built-browser two-member event flow, date/week/month navigation and task/milestone links, same-date all-day round trip, timed DST error recovery, conflict/reopen/archived restore.
-- [ ] RED private scope and revoked participant/workspace handling, delayed response during workspace change, preserved filtered sign-in return.
-- [ ] GREEN UI using native semantic lists, date controls and textual categories/participant names with token accents. Day/week/month desktop and mobile layouts; light/dark screenshots, keyboard and axe. Do not copy private details into shared aggregate views.
-- [ ] Verify all app/catalog suites and static/build checks; update domain/architecture/security/roadmap/evidence; commit.
+- [x] RED built-browser two-member event flow, date/week/month navigation and task/milestone links, same-date all-day round trip, timed DST error recovery, conflict/reopen/archived restore.
+- [x] RED private scope and revoked participant/workspace handling, delayed response during workspace change, preserved filtered sign-in return.
+- [x] GREEN UI using native semantic lists, date controls and textual categories/participant names with token accents. Day/week/month desktop and mobile layouts; light/dark screenshots, keyboard and axe. Do not copy private details into shared aggregate views.
+- [x] Verify all app/catalog suites and static/build checks; update domain/architecture/security/roadmap/evidence; commit.
 
 ### Task 4: Review, deliver and continue recurrence
 

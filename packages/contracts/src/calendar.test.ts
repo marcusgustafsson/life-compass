@@ -110,3 +110,20 @@ it('bounds civil query ranges and preserves explicit response instants', () => {
     false,
   );
 });
+it('preserves bounded calendar deep links through sign-in without accepting arbitrary queries', async () => {
+  const { returnPath } = await import('./accounts');
+  const path = '/workspaces/00000000-0000-4000-8000-000000000001/calendar';
+  for (const suffix of [
+    '',
+    '?date=2027-01-08&view=day',
+    '?view=month&date=2027-01-08',
+  ])
+    expect(returnPath.safeParse(path + suffix).success).toBe(true);
+  for (const suffix of [
+    '?date=2027-02-30&view=day',
+    '?date=2027-01-08&view=unknown',
+    '?date=2027-01-08&view=day&next=https://example.com',
+    '?date=2027-01-08&date=2027-01-09',
+  ])
+    expect(returnPath.safeParse(path + suffix).success).toBe(false);
+});

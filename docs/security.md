@@ -61,3 +61,9 @@ Every plan-affecting API write locks and reauthorizes the workspace before check
 Migrations 0009–0011 preserve prior content and add immutable goal events, projects/tasks, workspace time-zone settings and checklist templates. Runtime grants prohibit editing goal events and moving resources. Composite resource references and current-member assignment checks apply to task/project links. One-level hierarchy changes and template application serialize under the content lock; expected task versions prevent duplicate/lost checklist updates. Runtime JSON input coercion is disabled: callers must supply the documented types. Protected URL filters are validated and contain no external redirects.
 
 Goal history and everyday summaries require current workspace authorization; group membership exposes no personal history/tasks/templates. New live goal fields remain optional in older immutable annual review snapshots. Hosted export/deletion/retention/recovery gates remain required before real data is accepted.
+
+## Internal calendar boundary
+
+Migration 0012 adds forced-RLS events and recorded participants, a composite workspace/event foreign key, current-member participant INSERT policy and column-scoped event updates. Runtime requests cannot move or delete events. Workspace locks serialize membership-sensitive writes and coherent projections. Unchanged departed participants retain attribution; a new departed/foreign assignment fails. Calendar participants never grant private access or restrict group visibility.
+
+Queries allow at most 42 dates and reject more than 1000 combined projected rows rather than silently truncating. Calendar return URLs validate date and view. Actual authorization loss clears drafts and private views, while temporary refresh errors retain an inert editor until access is rechecked. This internal calendar does not expose a public feed or send data to a calendar provider.

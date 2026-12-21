@@ -54,3 +54,20 @@ export function calendarBounds(from: string, to: string, timeZone: string) {
     );
   return { startAt: start(from), endAt: start(to) };
 }
+
+export function calendarDays(from: string, to: string, timeZone: string) {
+  calendarQuery.parse({ from, to });
+  const days = [];
+  for (
+    let day = Temporal.PlainDate.from(from);
+    day.toString() < to;
+    day = day.add({ days: 1 })
+  ) {
+    const date = day.toString();
+    days.push({
+      date,
+      ...calendarBounds(date, day.add({ days: 1 }).toString(), timeZone),
+    });
+  }
+  return days;
+}

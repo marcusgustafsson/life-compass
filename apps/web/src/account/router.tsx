@@ -1,3 +1,4 @@
+import { CalendarPage } from '../calendar/page';
 import { EverydayPage } from '../everyday/page';
 import { GoalsPage } from '../planning/goals-page';
 import { AnnualPage } from '../planning/annual-page';
@@ -156,6 +157,16 @@ function AccountRoutes() {
                 element={
                   session.user ? (
                     <EverydayPage session={session} mode="tasks" />
+                  ) : (
+                    <SignInRequired />
+                  )
+                }
+              />
+              <Route
+                path="/workspaces/:id/calendar"
+                element={
+                  session.user ? (
+                    <CalendarPage session={session} />
                   ) : (
                     <SignInRequired />
                   )
