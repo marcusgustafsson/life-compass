@@ -2,7 +2,7 @@
 
 A personal and group life OS for family and friends connecting values, annual direction, everyday choices and reflection.
 
-**Status: local planning preview.** Independent accounts/groups, configurable Life Compasses, immutable Life Wheel history/comparison, selected read-sharing, annual plans/goals, milestones and recorded reviews are implemented. Epic 6.1 adds standalone goal history, projects, tasks, subtasks and reusable checklist templates; its final review is in progress. Use fictional `.test` accounts locally. Live Cognito and AWS hosting remain release work; recurrence/calendar is the next roadmap slice. Source is public; application data is authorization-controlled.
+**Status: local planning preview.** Independent accounts/groups, configurable Life Compasses, immutable Life Wheel history/comparison, selected read-sharing, annual plans/goals, milestones and recorded reviews are implemented. Epic 6.1 adds standalone goal history, projects, tasks, subtasks and reusable checklist templates; it is independently reviewed and verified locally. Use fictional `.test` accounts locally. Live Cognito and AWS hosting remain release work; recurrence/calendar is the next roadmap slice. Source is public; application data is authorization-controlled.
 
 ## Start here
 

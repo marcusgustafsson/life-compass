@@ -8,7 +8,13 @@ import { CompassPage } from '../planning/compass';
 import { OverviewPage } from '../overview/page';
 import { sv } from '../messages/sv';
 import { useEffect, useState, useCallback, useRef } from 'react';
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router';
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  useLocation,
+  useNavigate,
+} from 'react-router';
 import {
   QueryClient,
   QueryClientProvider,
@@ -37,6 +43,9 @@ import { ErrorNotice, Loading } from './shared';
 import styles from './pages.module.css';
 function AccountRoutes() {
   const location = useLocation();
+  const navigate = useNavigate();
+  const authChanged =
+    new URLSearchParams(location.search).get('auth') === 'changed';
   const client = useQueryClient();
   const [remoteLogout, setRemoteLogout] = useState(false);
   const query = useQuery({
@@ -71,11 +80,16 @@ function AccountRoutes() {
     [reset],
   );
   useEffect(() => {
-    if (new URLSearchParams(location.search).get('auth') === 'changed') {
+    if (authChanged) {
       announceSessionChange();
-      window.history.replaceState(window.history.state, '', location.pathname);
+      const params = new URLSearchParams(location.search);
+      params.delete('auth');
+      void navigate(
+        { pathname: location.pathname, search: params.toString() },
+        { replace: true },
+      );
     }
-  }, [location.search, location.pathname]);
+  }, [authChanged, location.search, location.pathname, navigate]);
   const userId = query.data?.user?.id;
   useEffect(() => {
     const stale = {
@@ -94,7 +108,7 @@ function AccountRoutes() {
   }, [location.pathname]);
   let content;
   if (remoteLogout) content = <SignInRequired />;
-  else if (resetting) content = <Loading />;
+  else if (resetting || authChanged) content = <Loading />;
   else if (query.isError && !query.data)
     content = (
       <ErrorNotice error={query.error} retry={() => void query.refetch()} />

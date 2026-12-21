@@ -55,6 +55,6 @@ Interfaces: Template {id,workspaceId,title,entries:string[1..30],archived,versio
 
 ### Task 4: Independent review, delivery and continuation
 
-- [ ] One independent whole-branch review with focus on this slice and inherited annual/session boundaries; reproduce Important/Critical findings RED→GREEN in one fix pass.
+- [x] One independent whole-branch review with focus on this slice and inherited annual/session boundaries; reproduce Important/Critical findings RED→GREEN in one fix pass.
 - [ ] Complete local suites/builds/synth, docs and honest boundaries; push existing draft PR, verify both CI runs, apply reviewed local migrations.
 - [ ] Preserve every ruling/deferred minor, remove only this plan scratch and continue the next authorized roadmap subsystem.

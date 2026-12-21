@@ -198,12 +198,12 @@ Dependencies: 5. Exit criteria: Direction connects to tasks, weekly plans and in
 
 ### Epic 6.1: Expanded goals and tasks
 
-Status: implemented and verified locally with 245 passing tests; independent review and GitHub delivery are in progress. Standalone typed goals/history, projects, tasks, subtasks, checklist templates and overview links are present.
+Status: completed and independently reviewed/verified locally with 260 passing tests. Standalone typed goals/history, projects, tasks, subtasks, checklist templates and overview links are present. GitHub delivery checks are linked from PR #1.
 
-- [ ] Define acceptance and write/run failing behavior tests.
-- [ ] Implement: Goal updates/history and remaining metrics; projects, inbox, tasks, subtasks, checklists/templates, ownership and links.
-- [ ] Verify: Independent capture works; linked updates refresh dashboard; mixed metrics never averaged.
-- [ ] Update documentation and record actual results.
+- [x] Define acceptance and write/run failing behavior tests.
+- [x] Implement: Goal updates/history and remaining metrics; projects, inbox, tasks, subtasks, checklists/templates, ownership and links.
+- [x] Verify: Independent capture works; linked updates refresh dashboard; mixed metrics never averaged.
+- [x] Update documentation and record actual results.
 
 ### Epic 6.2: Recurrence and calendar
 
@@ -350,6 +350,8 @@ Minor deferred: retry demo uses Storybook Reload story for reset; its check-agai
 
 2026-12-20: phases 4.1–4.3 passed local review and 164 tests (26 unit/API/component/contract, 39 PostgreSQL, 4 infrastructure, 34 app browser, 61 catalog). See the [execution record](implementation-log.md) for scope and deferred minor follow-ups.
 
-Next task: phase 6.1 goal history, projects and everyday planning.
+Next task: phase 6.2 internal calendar, then recurrence.
 
 2026-12-20: phase 5 local verification passes 209 tests (33 unit/API/component/contract, 49 PostgreSQL, 4 infrastructure, 62 app browser, 61 catalog), including independent-review regressions. Locked installation, typecheck, lint, formatting, application/catalog builds and credential-free synth passed. Additive migrations 0006–0008 are applied locally; hosted release gates remain open. See [PR checks](https://github.com/marcusgustafsson/life-compass/pull/1/checks) for GitHub delivery status.
+
+2026-12-21: phase 6.1 passes independent review after five Important regression fixes and **260 local tests** (41 unit/API/component/contract, 66 PostgreSQL, 4 infrastructure, 88 app browser, 61 catalog). Frozen installation, typecheck/lint/format, app/catalog builds and credential-free synth pass. Migrations0009–0011 are applied locally and readiness is healthy. See [execution evidence](implementation-log.md) and [PR checks](https://github.com/marcusgustafsson/life-compass/pull/1/checks).

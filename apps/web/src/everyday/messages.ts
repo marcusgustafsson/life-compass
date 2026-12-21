@@ -1,4 +1,8 @@
 export const em = {
+  unavailableChoice:
+    'Valet är inte längre tillgängligt. Välj ett annat alternativ eller ta bort kopplingen.',
+  unavailableLabel: 'Inte längre tillgängligt',
+  historical: 'Tidigare koppling',
   templates: 'Checklistmallar',
   newTemplate: 'Ny checklistmall',
   templateTitle: 'Mallens namn',

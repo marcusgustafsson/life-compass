@@ -115,7 +115,9 @@ export function SaveForm({
         }
       }}
     >
-      {children}
+      <fieldset disabled={pending} className={styles.formFields}>
+        {children}
+      </fieldset>
       <div className={styles.actions}>
         <Button type="submit" disabled={pending} aria-busy={pending}>
           {label}

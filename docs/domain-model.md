@@ -60,7 +60,7 @@ Shared assessment copies hold only selected values plus author/destination names
 
 `annual_contributions` is unique by workspace/plan/period/author, mutable only by that author. `annual_reviews` stores explicit period bounds, capture time, revision and schemaVersion=1 snapshot. Later resource edits and contribution changes cannot change previous revisions. See [ADR 0010](adr/0010-annual-planning-and-recorded-reviews.md).
 
-## Everyday planning implementation (epic 6.1, review pending)
+## Everyday planning implementation (epic 6.1, reviewed locally)
 
 Goal events preserve typed financial/frequency/qualitative/numeric/milestone state, dates, assignee attribution and update reasons. Existing goals receive a migration baseline rather than fabricated historical updates. Task/project links do not automatically advance a goal; milestone-derived changes use their existing explicit goal calculation and event history.
 

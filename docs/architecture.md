@@ -1,6 +1,6 @@
 # Architecture
 
-Status: readiness, design system, accounts/sessions, group membership, workspace overview and core life planning are locally implemented and verified. Annual planning is also verified locally; epic 6.1 everyday planning is awaiting final review. Cognito hosting remains unverified/planned. See [ADR 0001](adr/0001-initial-architecture.md).
+Status: readiness, design system, accounts/sessions, group membership, workspace overview and core life planning are locally implemented and verified. Annual planning is also verified locally; epic 6.1 everyday planning is independently reviewed and verified locally. Cognito hosting remains unverified/planned. See [ADR 0001](adr/0001-initial-architecture.md).
 
 ## Boundaries
 

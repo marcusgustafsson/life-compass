@@ -1,6 +1,6 @@
 # ADR 0011: Workspace goals and everyday planning
 
-Status: proposed during epic 6.1; independent review and delivery verification pending.
+Status: accepted after independent review and regression fixes; 260 local tests pass; GitHub delivery checks are linked from the PR.
 
 ## Context
 
@@ -10,7 +10,7 @@ Goals must be usable without an annual plan. People also need to capture a small
 
 Extend goal DTOs compatibly with dates, recorded assignees and explicit financial/frequency metrics. Financial amounts are exact decimal strings with an explicit three-letter currency and no conversion. Frequency is a count within an explicit date interval, not a streak or recurrence schedule. Preserve old annual snapshots with absent optional fields.
 
-Append immutable goal events in the same transaction as goal changes. Migration baselines are explicitly labeled and timestamped at migration; earlier history is not fabricated. Milestone changes append derived-state events without pretending to change goal metadata. The history view refreshes on these writes and reads bounded cursor pages after current authorization.
+Append immutable goal events in the same transaction as goal changes. Migration baselines are explicitly labeled and timestamped at migration; earlier history is not fabricated. Milestone changes append derived-state events without pretending to change goal metadata. The history view cancels old scoped requests and refreshes independently of the main view result. Canonical stored UUIDs select derived events. Reads use bounded cursor pages after current authorization.
 
 Tasks and projects are workspace-owned, independently useful resources. Title-only capture produces an inbox task. Full edits retain optimistic versions, historical assignee names and explicit same-workspace links. A parent has at most one level of subtasks; changes serialize under the workspace lock. Completing a parent or checklist does not silently complete another resource or advance a goal.
 
@@ -20,7 +20,7 @@ Checklist templates copy fresh stable-ID entries into a task under its expected 
 
 Overview counts are explicit, not aggregate life scores. Open and overdue counts exclude archived, paused and completed tasks. Project progress counts non-archived/non-paused linked tasks, including explicit subtasks, with paused counts separate. No denominator silently changes task status.
 
-Use native controls and shared submitted-editor handling. Requests and caches are scoped by actor/workspace, canceled on identity changes, and hidden during permission revalidation. Actual denied conflict reload resets the workspace boundary. Protected task filters preserve only validated project/goal IDs through sign-in.
+Use native controls and shared submitted-editor handling. Freeze submitted editable controls while saving, retaining Cancel and independently reopened drafts. Keep drafted link IDs through revalidation; newly unavailable choices require explicit reselection or clearing. Previously saved historical links can remain unchanged. Requests and caches are scoped by actor/workspace, canceled on identity changes, and hidden during permission revalidation. Actual denied conflict reload resets the workspace boundary. Protected task filters preserve only validated project/goal IDs through sign-in.
 
 ## Consequences
 

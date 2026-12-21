@@ -103,29 +103,115 @@ test('uses standalone financial and frequency goals with dates, ownership and im
     });
   }
 });
-test('refreshes an open goal history after a linked milestone changes', async ({
+for (const race of ['first-read', 'view-failure'] as const)
+  test(
+    'refreshes an open goal history after a linked milestone changes: ' + race,
+    async ({ page, system }) => {
+      const user = await login(page, system.url, 'derived@example.test'),
+        r = '/api/workspaces/' + user.personalWorkspaceId,
+        p = r + '/plans/2027';
+      await command(page, system.url, p, {
+        timeZone: 'Europe/Stockholm',
+        vision: '',
+        theme: 'Riktning',
+        priorities: '',
+        more: '',
+        less: '',
+        quarters: [1, 2, 3, 4].map((quarter) => ({
+          quarter,
+          theme: '',
+          priorities: '',
+        })),
+      });
+      const goal = await command(page, system.url, r + '/goals', {
+        type: 'milestone',
+        title: 'Vår riktning',
+        description: '',
+        motivation: '',
+        progressNote: '',
+        areaId: null,
+        status: 'planned',
+        baseline: null,
+        current: null,
+        target: null,
+        unit: '',
+      });
+      await command(page, system.url, p + '/milestones', {
+        title: 'Första etappen',
+        description: '',
+        successDefinition: '',
+        targetDate: '2027-03-01',
+        areaId: null,
+        goalId: goal.id,
+        assigneeId: null,
+        status: 'planned',
+      });
+      await page.goto(
+        system.url + '/workspaces/' + user.personalWorkspaceId + '/year/2027',
+      );
+      const card = page.getByRole('article', {
+        name: 'Vår riktning',
+        exact: true,
+      });
+      let release!: () => void, started!: () => void;
+      const gate = new Promise<void>((r) => (release = r)),
+        arrived = new Promise<void>((r) => (started = r));
+      let first = true;
+      if (race === 'first-read')
+        await page.route(
+          '**' + r + '/goals/' + goal.id + '/history',
+          async (route) => {
+            if (!first) return route.continue();
+            first = false;
+            const response = await route.fetch();
+            started();
+            await gate;
+            await route.fulfill({ response }).catch(() => {});
+          },
+        );
+      await card.getByRole('button', { name: 'Visa målhistorik' }).click();
+      const history = card.getByRole('region', {
+        name: 'Målhistorik',
+        exact: true,
+      });
+      if (race === 'first-read') await arrived;
+      else await expect(history).toContainText('0 av 1');
+      await page
+        .getByRole('article', { name: 'Första etappen', exact: true })
+        .getByRole('button', { name: 'Redigera milstolpe' })
+        .click();
+      await page
+        .getByLabel('Status', { exact: true })
+        .selectOption('completed');
+      if (race === 'view-failure')
+        await page.route(
+          '**' + p + '/view',
+          (route) =>
+            route.fulfill({ status: 503, json: { code: 'UNAVAILABLE' } }),
+          { times: 1 },
+        );
+      await page.getByRole('button', { name: 'Spara milstolpe' }).click();
+      if (race === 'first-read') {
+        await expect(history).toContainText('1 av 1');
+        release();
+      } else {
+        await expect(page.getByRole('alert')).toBeVisible();
+        await page.getByRole('button', { name: 'Försök igen' }).click();
+      }
+      await expect(history).toContainText('1 av 1');
+      await expect(history).toContainText('0 av 1');
+      await expect(history).toContainText('Milstolparna ändrades');
+    },
+  );
+test('refreshes standalone goal history even when the view reload fails once', async ({
   page,
   system,
 }) => {
-  const user = await login(page, system.url, 'derived@example.test'),
-    r = '/api/workspaces/' + user.personalWorkspaceId,
-    p = r + '/plans/2027';
-  await command(page, system.url, p, {
-    timeZone: 'Europe/Stockholm',
-    vision: '',
-    theme: 'Riktning',
-    priorities: '',
-    more: '',
-    less: '',
-    quarters: [1, 2, 3, 4].map((quarter) => ({
-      quarter,
-      theme: '',
-      priorities: '',
-    })),
-  });
-  const goal = await command(page, system.url, r + '/goals', {
-    type: 'milestone',
-    title: 'Vår riktning',
+  const user = await login(page, system.url, 'retrygoals@example.test'),
+    r = '/api/workspaces/' + user.personalWorkspaceId;
+  await command(page, system.url, r + '/goals', {
+    type: 'qualitative',
+    title: 'Riktning',
     description: '',
     motivation: '',
     progressNote: '',
@@ -136,33 +222,25 @@ test('refreshes an open goal history after a linked milestone changes', async ({
     target: null,
     unit: '',
   });
-  await command(page, system.url, p + '/milestones', {
-    title: 'Första etappen',
-    description: '',
-    successDefinition: '',
-    targetDate: '2027-03-01',
-    areaId: null,
-    goalId: goal.id,
-    assigneeId: null,
-    status: 'planned',
-  });
   await page.goto(
-    system.url + '/workspaces/' + user.personalWorkspaceId + '/year/2027',
+    system.url + '/workspaces/' + user.personalWorkspaceId + '/goals',
   );
-  const card = page.getByRole('article', { name: 'Vår riktning', exact: true });
+  const card = page.getByRole('article', { name: 'Riktning', exact: true });
   await card.getByRole('button', { name: 'Visa målhistorik' }).click();
   const history = card.getByRole('region', {
     name: 'Målhistorik',
     exact: true,
   });
-  await expect(history).toContainText('0 av 1');
-  await page
-    .getByRole('article', { name: 'Första etappen', exact: true })
-    .getByRole('button', { name: 'Redigera milstolpe' })
-    .click();
-  await page.getByLabel('Status', { exact: true }).selectOption('completed');
-  await page.getByRole('button', { name: 'Spara milstolpe' }).click();
-  await expect(history).toContainText('1 av 1');
-  await expect(history).toContainText('0 av 1');
-  await expect(history).toContainText('Milstolparna ändrades');
+  await expect(history).toContainText('Målet skapades');
+  await card.getByRole('button', { name: 'Redigera mål' }).click();
+  await page.getByLabel('Kommentar till uppdateringen').fill('Ny reflektion');
+  await page.route(
+    '**' + r + '/goals/view',
+    (route) => route.fulfill({ status: 503, json: { code: 'UNAVAILABLE' } }),
+    { times: 1 },
+  );
+  await page.getByRole('button', { name: 'Spara mål' }).click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await page.getByRole('button', { name: 'Försök igen' }).click();
+  await expect(history).toContainText('Ny reflektion');
 });

@@ -26,15 +26,17 @@ function Goals({ id, session }: { id: string; session: Session }) {
     refetchOnReconnect: 'always',
   });
   const refresh = async () => {
-    const result = await query.refetch();
+    const history = { queryKey: ['goal-history', session.user!.id, id] };
+    await client.cancelQueries(history);
+    const [result] = await Promise.all([
+      query.refetch(),
+      client.invalidateQueries(history),
+    ]);
     if (result.error) {
       if (accessDenied(result.error))
         window.dispatchEvent(new Event(accessChanged));
       throw result.error;
     }
-    await client.invalidateQueries({
-      queryKey: ['goal-history', session.user!.id, id],
-    });
     return { allGoals: result.data!.goals };
   };
   if (query.error && !query.data)

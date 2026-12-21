@@ -208,7 +208,12 @@ export async function accountRoutes(
       req.session.actorId = id;
       req.session.expiresAt = result.expiresAt;
       reply.generateCsrf();
-      return reply.redirect(returnPath.parse(flow.returnTo) + '?auth=changed');
+      const destination = new URL(
+        returnPath.parse(flow.returnTo),
+        config.origin,
+      );
+      destination.searchParams.set('auth', 'changed');
+      return reply.redirect(destination.pathname + destination.search);
     } catch {
       return reply.redirect('/account?error=login');
     }

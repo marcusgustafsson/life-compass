@@ -265,6 +265,14 @@ for (const kind of ['tasks', 'projects'] as const)
       );
       await page.getByRole('button', { name: save }).click();
       await arrived;
+      await expect(page.getByLabel(field)).toBeDisabled();
+      if (kind === 'tasks')
+        await expect(
+          page.getByRole('button', { name: 'Lägg till checklistpunkt' }),
+        ).toBeDisabled();
+      await expect(
+        page.getByRole('button', { name: 'Avbryt', exact: true }),
+      ).toBeEnabled();
       await page.getByRole('button', { name: 'Avbryt', exact: true }).click();
       await page.getByRole('button', { name: edit }).click();
       await page.getByLabel(field).fill('Nyare utkast');
@@ -321,4 +329,138 @@ test('discards the task editor and ignores a delayed private response after swit
   release();
   await expect(page.getByText('Bara mitt', { exact: true })).toHaveCount(0);
   await expect(page.getByLabel('Uppgiftens namn')).toHaveCount(0);
+});
+
+test('removes only the login marker while keeping both task filters and notifying another tab', async ({
+  page,
+  context,
+  system,
+}) => {
+  const bea = await login(page, system.url, 'returnbea@example.test'),
+    r = '/api/workspaces/' + bea.personalWorkspaceId;
+  const project = await command(page, system.url, r + '/projects', {
+    title: 'Valt projekt',
+  });
+  const goal = await command(page, system.url, r + '/goals', {
+    type: 'qualitative',
+    title: 'Valt mål',
+    description: '',
+    motivation: '',
+    progressNote: '',
+    areaId: null,
+    status: 'planned',
+    baseline: null,
+    current: null,
+    target: null,
+    unit: '',
+  });
+  await command(page, system.url, r + '/tasks', {
+    title: 'Matchande uppgift',
+    projectId: project.id,
+    goalId: goal.id,
+  });
+  await command(page, system.url, r + '/tasks', { title: 'Utanför filtret' });
+  const alex = await login(page, system.url, 'returnalex@example.test');
+  await command(
+    page,
+    system.url,
+    '/api/workspaces/' + alex.personalWorkspaceId + '/tasks',
+    { title: 'Alex privat' },
+  );
+  await page.goto(
+    system.url + '/workspaces/' + alex.personalWorkspaceId + '/tasks',
+  );
+  await expect(
+    page.getByRole('article', { name: 'Alex privat', exact: true }),
+  ).toBeVisible();
+  await login(page, system.url, 'returnbea@example.test');
+  const arrival = await context.newPage();
+  const path =
+    '/workspaces/' +
+    bea.personalWorkspaceId +
+    '/tasks?project=' +
+    project.id +
+    '&goal=' +
+    goal.id;
+  await arrival.goto(system.url + path + '&auth=changed');
+  await expect(arrival).toHaveURL(system.url + path);
+  await expect(
+    arrival.getByRole('article', { name: 'Matchande uppgift', exact: true }),
+  ).toBeVisible();
+  await expect(
+    arrival.getByRole('article', { name: 'Utanför filtret', exact: true }),
+  ).toHaveCount(0);
+  await expect(arrival.getByRole('alert')).toHaveCount(0);
+  await expect(
+    page.getByRole('article', { name: 'Alex privat', exact: true }),
+  ).toHaveCount(0);
+  await arrival.close();
+});
+test('keeps a drafted project when another group member archives it and requires an explicit choice', async ({
+  page,
+  browser,
+  system,
+}) => {
+  const context = await browser.newContext(),
+    owner = await context.newPage();
+  try {
+    await login(page, system.url, 'draftmember@example.test');
+    await login(owner, system.url, 'draftowner@example.test');
+    const group = await command(owner, system.url, '/api/groups', {
+      name: 'Delade val',
+    });
+    const invite = await command(
+      owner,
+      system.url,
+      '/api/groups/' + group.id + '/invitations',
+      { email: 'draftmember@example.test' },
+    );
+    await command(
+      page,
+      system.url,
+      '/api/invitations/' +
+        new URL(invite.url).pathname.split('/').pop() +
+        '/accept',
+      {},
+    );
+    const w = (
+        await (
+          await owner.request.get(system.url + '/api/groups/' + group.id)
+        ).json()
+      ).workspaceId,
+      p = '/api/workspaces/' + w;
+    const project = await command(owner, system.url, p + '/projects', {
+      title: 'Gemensamt projekt',
+    });
+    await page.goto(system.url + '/workspaces/' + w + '/tasks');
+    await page.getByRole('button', { name: 'Ny uppgift', exact: true }).click();
+    await page.getByLabel('Uppgiftens namn').fill('Eget utkast');
+    await page.getByLabel('Projekt', { exact: true }).selectOption(project.id);
+    await command(owner, system.url, p + '/projects/' + project.id + '/edit', {
+      ...project,
+      archived: true,
+      expectedVersion: project.version,
+    });
+    const read = page.waitForResponse('**' + p + '/everyday/view');
+    await page.evaluate(() => {
+      dispatchEvent(new Event('offline'));
+      dispatchEvent(new Event('online'));
+    });
+    await read;
+    const choice = page.getByLabel('Projekt', { exact: true });
+    await expect(choice).toBeVisible();
+    await expect(choice).toHaveValue(project.id);
+    await expect(choice).toHaveAttribute('aria-invalid', 'true');
+    await page.getByRole('button', { name: 'Spara uppgift' }).click();
+    expect(
+      (await (await owner.request.get(system.url + p + '/tasks')).json()).tasks,
+    ).toHaveLength(0);
+    await choice.selectOption('');
+    await page.getByRole('button', { name: 'Spara uppgift' }).click();
+    await expect(
+      page.getByRole('article', { name: 'Eget utkast', exact: true }),
+    ).toBeVisible();
+  } finally {
+    await context.close();
+  }
 });

@@ -18,9 +18,66 @@ const links = (d: FormData) => ({
   goalId: value(d, 'goalId') || null,
   assigneeId: value(d, 'assigneeId') || null,
 });
+// Keep draft selections stable across permission/option revalidation. A newly
+// unavailable link must be explicitly replaced or cleared; saved historical
+// links can remain unchanged under the server's existing-link rule.
+function DraftLink({
+  name,
+  label,
+  empty,
+  options,
+  saved,
+  initial,
+}: {
+  name: string;
+  label: string;
+  empty: string;
+  options: { id: string; name: string }[];
+  saved?: { id: string; name: string } | undefined;
+  initial?: string | undefined;
+}) {
+  const [selected, setSelected] = useState(() => {
+    const option = saved ?? options.find((x) => x.id === initial);
+    return option ?? { id: '', name: '' };
+  });
+  const available = options.some((x) => x.id === selected.id);
+  const unavailable = !!selected.id && !available && selected.id !== saved?.id;
+  return (
+    <Select
+      label={label}
+      name={name}
+      value={selected.id}
+      aria-invalid={unavailable || undefined}
+      {...(unavailable ? { hint: em.unavailableChoice } : {})}
+      ref={(element) => {
+        element?.setCustomValidity(unavailable ? em.unavailableChoice : '');
+      }}
+      onChange={(event) => {
+        const id = event.target.value;
+        setSelected(
+          options.find((x) => x.id === id) ??
+            (saved?.id === id ? saved : { id: '', name: '' }),
+        );
+      }}
+    >
+      <option value="">{empty}</option>
+      {selected.id && !available && (
+        <option value={selected.id}>
+          {selected.name} · {unavailable ? em.unavailableLabel : em.historical}
+        </option>
+      )}
+      {options.map((x) => (
+        <option key={x.id} value={x.id}>
+          {x.name}
+        </option>
+      ))}
+    </Select>
+  );
+}
 function Links({
   item,
   data,
+  goalId,
 }: {
   item: {
     areaId?: string | null;
@@ -29,49 +86,58 @@ function Links({
     assigneeName?: string | null;
   } | null;
   data: EverydayView;
+  goalId?: string | undefined;
 }) {
   return (
     <>
-      <Select label={em.area} name="areaId" defaultValue={item?.areaId ?? ''}>
-        <option value="">{em.noArea}</option>
-        {data.areas
-          .filter(
-            (x) => x.kind === 'area' && (!x.archived || x.id === item?.areaId),
-          )
-          .map((x) => (
-            <option key={x.id} value={x.id}>
-              {x.title}
-            </option>
-          ))}
-      </Select>
-      <Select label={em.goal} name="goalId" defaultValue={item?.goalId ?? ''}>
-        <option value="">{em.noGoal}</option>
-        {data.goals
-          .filter((x) => !x.archived || x.id === item?.goalId)
-          .map((x) => (
-            <option key={x.id} value={x.id}>
-              {x.title}
-            </option>
-          ))}
-      </Select>
-      <Select
+      <DraftLink
+        label={em.area}
+        name="areaId"
+        empty={em.noArea}
+        options={data.areas
+          .filter((x) => x.kind === 'area' && !x.archived)
+          .map((x) => ({ id: x.id, name: x.title }))}
+        saved={
+          item?.areaId
+            ? {
+                id: item.areaId,
+                name:
+                  data.areas.find((x) => x.id === item.areaId)?.title ??
+                  em.area,
+              }
+            : undefined
+        }
+      />
+      <DraftLink
+        label={em.goal}
+        name="goalId"
+        empty={em.noGoal}
+        initial={goalId}
+        options={data.goals
+          .filter((x) => !x.archived)
+          .map((x) => ({ id: x.id, name: x.title }))}
+        saved={
+          item?.goalId
+            ? {
+                id: item.goalId,
+                name:
+                  data.goals.find((x) => x.id === item.goalId)?.title ??
+                  em.goal,
+              }
+            : undefined
+        }
+      />
+      <DraftLink
         label={em.assignee}
         name="assigneeId"
-        defaultValue={item?.assigneeId ?? ''}
-      >
-        <option value="">{em.noAssignee}</option>
-        {item?.assigneeId &&
-          !data.assignees.some((x) => x.id === item.assigneeId) && (
-            <option value={item.assigneeId}>
-              {item.assigneeName} · {em.former}
-            </option>
-          )}
-        {data.assignees.map((x) => (
-          <option key={x.id} value={x.id}>
-            {x.name}
-          </option>
-        ))}
-      </Select>
+        empty={em.noAssignee}
+        options={data.assignees}
+        saved={
+          item?.assigneeId
+            ? { id: item.assigneeId, name: item.assigneeName ?? em.former }
+            : undefined
+        }
+      />
     </>
   );
 }
@@ -181,8 +247,7 @@ export function TaskForm({
 }) {
   const task = draft.task,
     [entries, setEntries] = useState(task?.checklist ?? []);
-  const parentId = task?.parentId ?? draft.parentId ?? '',
-    hasChildren = data.tasks.some((t) => t.parentId === task?.id);
+  const hasChildren = data.tasks.some((t) => t.parentId === task?.id);
   return (
     <section className={styles.card}>
       <SaveForm
@@ -256,51 +321,69 @@ export function TaskForm({
           type="date"
           defaultValue={task?.dueDate ?? ''}
         />
-        <Links item={task ?? { goalId: draft.goalId ?? null }} data={data} />
-        <Select
+        <Links item={task} data={data} goalId={draft.goalId} />
+        <DraftLink
           label={em.project}
           name="projectId"
-          defaultValue={task?.projectId ?? draft.projectId ?? ''}
-        >
-          <option value="">{em.noProject}</option>
-          {data.projects
-            .filter((p) => !p.archived || p.id === task?.projectId)
-            .map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.title}
-              </option>
-            ))}
-        </Select>
-        <Select
+          empty={em.noProject}
+          initial={draft.projectId}
+          options={data.projects
+            .filter((x) => !x.archived)
+            .map((x) => ({ id: x.id, name: x.title }))}
+          saved={
+            task?.projectId
+              ? {
+                  id: task.projectId,
+                  name:
+                    data.projects.find((x) => x.id === task.projectId)?.title ??
+                    em.project,
+                }
+              : undefined
+          }
+        />
+        <DraftLink
           label={em.milestone}
           name="milestoneId"
-          defaultValue={task?.milestoneId ?? ''}
-        >
-          <option value="">{em.noMilestone}</option>
-          {data.milestones
-            .filter((p) => !p.archived || p.id === task?.milestoneId)
-            .map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.title} · {p.targetDate}
-              </option>
-            ))}
-        </Select>
-        <Select label={em.parent} name="parentId" defaultValue={parentId}>
-          <option value="">{em.noParent}</option>
-          {!hasChildren &&
-            data.tasks
-              .filter(
-                (p) =>
-                  !p.parentId &&
-                  p.id !== task?.id &&
-                  (!p.archived || p.id === parentId),
-              )
-              .map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.title}
-                </option>
-              ))}
-        </Select>
+          empty={em.noMilestone}
+          options={data.milestones
+            .filter((x) => !x.archived)
+            .map((x) => ({ id: x.id, name: x.title + ' · ' + x.targetDate }))}
+          saved={
+            task?.milestoneId
+              ? {
+                  id: task.milestoneId,
+                  name:
+                    data.milestones.find((x) => x.id === task.milestoneId)
+                      ?.title ?? em.milestone,
+                }
+              : undefined
+          }
+        />
+        <DraftLink
+          label={em.parent}
+          name="parentId"
+          empty={em.noParent}
+          initial={draft.parentId}
+          options={
+            hasChildren
+              ? []
+              : data.tasks
+                  .filter(
+                    (x) => !x.parentId && x.id !== task?.id && !x.archived,
+                  )
+                  .map((x) => ({ id: x.id, name: x.title }))
+          }
+          saved={
+            task?.parentId
+              ? {
+                  id: task.parentId,
+                  name:
+                    data.tasks.find((x) => x.id === task.parentId)?.title ??
+                    em.parent,
+                }
+              : undefined
+          }
+        />
         <fieldset className={styles.fieldset}>
           <legend>{em.checklist}</legend>
           {entries.map((entry, index) => (

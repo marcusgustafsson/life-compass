@@ -56,7 +56,7 @@ Migrations 0006–0008 force RLS on annual plans, goals, plan links, milestones,
 
 Every plan-affecting API write locks and reauthorizes the workspace before checking versions. Review capture uses the same lock, rejects stale plan versions and records coherent state. Runtime UPDATE/DELETE grants on recorded reviews are absent; contribution UPDATE policy restricts writes to the authenticated author. Authorization still applies to historical reads after group departure. Dashboard summaries omit reflection text. Export/deletion, retention and recovery remain mandatory hosted-beta gates.
 
-## Everyday planning boundaries (review pending)
+## Everyday planning boundaries (reviewed locally)
 
 Migrations 0009–0011 preserve prior content and add immutable goal events, projects/tasks, workspace time-zone settings and checklist templates. Runtime grants prohibit editing goal events and moving resources. Composite resource references and current-member assignment checks apply to task/project links. One-level hierarchy changes and template application serialize under the content lock; expected task versions prevent duplicate/lost checklist updates. Runtime JSON input coercion is disabled: callers must supply the documented types. Protected URL filters are validated and contain no external redirects.
 

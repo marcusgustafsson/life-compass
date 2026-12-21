@@ -120,8 +120,8 @@ export function createMilestoneStore(pool: pg.Pool, now = () => new Date()) {
         const saved = (
           await c.query(
             id
-              ? `UPDATE kompass.milestones SET title=$4,description=$5,success_definition=$6,target_date=$7,area_id=$8,goal_id=$9,assignee_id=$10,assignee_name=$11,status=$12,completed_at=$13,archived=$14,version=version+1 WHERE workspace_id=$1 AND plan_id=$2 AND plan_year=$3 AND id=$15 RETURNING id`
-              : `INSERT INTO kompass.milestones(workspace_id,plan_id,plan_year,title,description,success_definition,target_date,area_id,goal_id,assignee_id,assignee_name,status,completed_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING id`,
+              ? `UPDATE kompass.milestones SET title=$4,description=$5,success_definition=$6,target_date=$7,area_id=$8,goal_id=$9,assignee_id=$10,assignee_name=$11,status=$12,completed_at=$13,archived=$14,version=version+1 WHERE workspace_id=$1 AND plan_id=$2 AND plan_year=$3 AND id=$15 RETURNING id, goal_id`
+              : `INSERT INTO kompass.milestones(workspace_id,plan_id,plan_year,title,description,success_definition,target_date,area_id,goal_id,assignee_id,assignee_name,status,completed_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING id, goal_id`,
             id ? [...values, archived, id] : values,
           )
         ).rows[0];
@@ -129,7 +129,7 @@ export function createMilestoneStore(pool: pg.Pool, now = () => new Date()) {
           'UPDATE kompass.annual_plans p SET version=version+1 WHERE workspace_id=$1 AND (id=$2 OR EXISTS(SELECT 1 FROM kompass.annual_plan_goals l WHERE l.workspace_id=p.workspace_id AND l.plan_id=p.id AND l.goal_id=ANY($3::uuid[])))',
           [w, plan.id, [input.goalId, old?.goalId].filter(Boolean)],
         );
-        const affected = new Set([input.goalId, old?.goalId].filter(Boolean));
+        const affected = new Set([saved.goal_id, old?.goalId].filter(Boolean));
         for (const goal of await readGoals(c, w))
           if (goal.type === 'milestone' && affected.has(goal.id))
             await appendGoalEvent(c, w, goal, 'milestone_progress', '');

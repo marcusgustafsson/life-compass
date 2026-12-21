@@ -210,3 +210,12 @@
   display: grid;
   gap: var(--space-6);
 }
+
+.formFields {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: grid;
+  gap: var(--space-4);
+}

@@ -426,3 +426,116 @@ it('returns only authorized goals, area choices and current assignees without re
   ).toBe(true);
   expect((await get('bea', p)).statusCode).toBe(404);
 });
+
+it('records derived history for canonical UUIDs on uppercase milestone create and relink', async () => {
+  const p = root('bea');
+  await post('bea', p + '/plans/2029', plan('Canonical history'));
+  const first = (await post('bea', p + '/goals', goal('milestone'))).json();
+  const second = (await post('bea', p + '/goals', goal('milestone'))).json();
+  const made = await post('bea', p + '/plans/2029/milestones', {
+    title: 'Etapp',
+    description: '',
+    successDefinition: '',
+    targetDate: '2029-03-01',
+    areaId: null,
+    goalId: first.id.toUpperCase(),
+    assigneeId: null,
+    status: 'completed',
+  });
+  expect(made.statusCode).toBe(200);
+  const created = (
+    await get('bea', p + '/goals/' + first.id + '/history')
+  ).json();
+  expect(created.events[0].kind).toBe('milestone_progress');
+  expect(created.events[0].snapshot.progress.percent).toBe(100);
+  const moved = await post(
+    'bea',
+    p + '/plans/2029/milestones/' + made.json().id + '/edit',
+    {
+      ...made.json(),
+      goalId: second.id.toUpperCase(),
+      expectedVersion: 1,
+    },
+  );
+  expect(moved.statusCode).toBe(200);
+  const next = (
+    await get('bea', p + '/goals/' + second.id + '/history')
+  ).json();
+  expect(next.events[0].kind).toBe('milestone_progress');
+  expect(next.events[0].snapshot.progress.percent).toBe(100);
+  const previous = (
+    await get('bea', p + '/goals/' + first.id + '/history')
+  ).json();
+  expect(previous.events).toHaveLength(3);
+  expect(previous.events[0].snapshot.progress.percent).toBeNull();
+});
+it('preserves both task filters on the provider callback and marks the session change', async () => {
+  const oidcApp = buildApp({
+    probe: async () => {},
+    accounts: {
+      pool: runtime,
+      config: {
+        mode: 'development',
+        origin,
+        secret: 'fictional-secret-at-least-32-characters',
+      },
+      provider: {
+        async begin(returnTo) {
+          return {
+            url: 'https://provider.example.test/authorize',
+            flow: {
+              returnTo,
+              verifier: 'fixture',
+              state: 'fixture',
+              nonce: 'fixture',
+              createdAt: Date.now(),
+            },
+          };
+        },
+        async complete() {
+          return {
+            identity: {
+              issuer: 'https://provider.example.test',
+              subject: 'fixture',
+              email: 'callback@example.test',
+              emailVerified: true,
+              displayName: 'Callback',
+            },
+            expiresAt: Date.now() + 300000,
+          };
+        },
+        logoutUrl: () => '/account',
+      },
+    },
+  });
+  try {
+    const path =
+      '/workspaces/' +
+      identities.alex!.personalWorkspaceId +
+      '/tasks?project=' +
+      randomUUID() +
+      '&goal=' +
+      randomUUID();
+    const start = await oidcApp.inject(
+      '/auth/start?returnTo=' + encodeURIComponent(path),
+    );
+    const cookie = String(start.headers['set-cookie']).split(';')[0]!;
+    const callback = await oidcApp.inject({
+      url: '/auth/callback?code=fixture&state=fixture',
+      headers: { cookie },
+    });
+    expect(callback.statusCode).toBe(302);
+    expect(callback.headers.location).toBe(path + '&auth=changed');
+    const signed = String(callback.headers['set-cookie']).split(';')[0]!;
+    expect(
+      (
+        await oidcApp.inject({
+          url: '/api/session',
+          headers: { cookie: signed },
+        })
+      ).json().user.email,
+    ).toBe('callback@example.test');
+  } finally {
+    await oidcApp.close();
+  }
+});
