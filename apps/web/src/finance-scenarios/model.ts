@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { capitalAssumptions } from '@kompass/contracts/capital-scenarios';
 import { moneyInput, supportedCurrency } from '@kompass/contracts/finance';
 const decimalText = z
   .string()
@@ -19,19 +20,21 @@ const percent = (minimum: number, maximum: number) =>
       })
       .pipe(z.number().int().min(minimum).max(maximum)),
   );
-export const scenarioInput = z.strictObject({
-  start: decimalText.pipe(moneyInput),
-  monthly: decimalText.pipe(moneyInput),
-  currency: supportedCurrency,
-  years: z
-    .string()
-    .trim()
-    .regex(/^(?:[1-9]|[1-4]\d|50)$/)
-    .transform(Number),
-  rateA: percent(-5000, 5000),
-  rateB: percent(-5000, 5000),
-  inflation: percent(0, 2000),
-});
+export const scenarioInput = z
+  .strictObject({
+    start: decimalText.pipe(moneyInput),
+    monthly: decimalText.pipe(moneyInput),
+    currency: supportedCurrency,
+    years: z
+      .string()
+      .trim()
+      .regex(/^(?:[1-9]|[1-4]\d|50)$/)
+      .transform(Number),
+    rateA: percent(-5000, 5000),
+    rateB: percent(-5000, 5000),
+    inflation: percent(0, 2000),
+  })
+  .pipe(capitalAssumptions);
 export type ScenarioDraft = z.input<typeof scenarioInput>;
 export type Assumptions = z.output<typeof scenarioInput>;
 export type AnnualPoint = {
