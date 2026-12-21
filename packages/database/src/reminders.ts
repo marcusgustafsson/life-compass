@@ -1,6 +1,8 @@
 import { isDeepStrictEqual } from 'node:util';
 import type pg from 'pg';
 import {
+  deliverySchema,
+  inboxSchema,
   reminderInput,
   reminderUpdate,
   preferenceInput,
@@ -59,7 +61,60 @@ export function createReminderStore(pool: pg.Pool) {
       return action(c);
     });
   }
+  const deliveryColumns = `id,workspace_id AS "workspaceId",user_id AS "userId",reminder_id AS "reminderId",title,due_at AS "dueAt",to_char(local_start,'YYYY-MM-DD"T"HH24:MI') AS "localStart",time_zone AS "timeZone",source_offset AS "sourceOffset",week_start::text AS "weekStart",delivered_at AS "deliveredAt",dismissed`;
+  const deliveryDto = (row: Record<string, unknown>) =>
+    deliverySchema.parse({
+      ...row,
+      dueAt: (row.dueAt as Date).toISOString(),
+      deliveredAt: (row.deliveredAt as Date).toISOString(),
+    });
   return {
+    inbox(actor: string, w: string, before?: string, includeDismissed = false) {
+      return scoped(actor, w, async (c) => {
+        if (
+          before &&
+          !(
+            await c.query(
+              'SELECT id FROM kompass.reminder_deliveries WHERE workspace_id=$1 AND user_id=kompass.actor_id() AND id=$2',
+              [w, before],
+            )
+          ).rowCount
+        )
+          throw new Error('NOT_FOUND');
+        const rows = (
+          await c.query(
+            `SELECT ${deliveryColumns} FROM kompass.reminder_deliveries WHERE workspace_id=$1 AND user_id=kompass.actor_id() AND ($3::boolean OR NOT dismissed) AND ($2::uuid IS NULL OR (delivered_at,id)<(SELECT delivered_at,id FROM kompass.reminder_deliveries WHERE workspace_id=$1 AND user_id=kompass.actor_id() AND id=$2)) ORDER BY delivered_at DESC,id DESC LIMIT 51`,
+            [w, before ?? null, includeDismissed],
+          )
+        ).rows;
+        return inboxSchema.parse({
+          items: rows.slice(0, 50).map(deliveryDto),
+          nextCursor: rows.length > 50 ? rows[49].id : null,
+        });
+      });
+    },
+    dismiss(actor: string, w: string, id: string) {
+      return scoped(actor, w, async (c) => {
+        const row = (
+          await c.query(
+            `UPDATE kompass.reminder_deliveries SET dismissed=true WHERE workspace_id=$1 AND user_id=kompass.actor_id() AND id=$2 RETURNING ${deliveryColumns}`,
+            [w, id],
+          )
+        ).rows[0];
+        if (!row) throw new Error('NOT_FOUND');
+        return deliveryDto(row);
+      });
+    },
+    retry(actor: string, w: string, id: string, expectedVersion: number) {
+      return scoped(actor, w, async (c) => {
+        await c.query('SELECT kompass.request_reminder_retry($1,$2,$3)', [
+          w,
+          id,
+          expectedVersion,
+        ]);
+        return readOne(c, w, id);
+      });
+    },
     context(actor: string, w: string) {
       return scoped(actor, w, async (c) => {
         const zone = (

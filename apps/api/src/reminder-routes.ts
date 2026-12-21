@@ -3,6 +3,9 @@ import type pg from 'pg';
 import { z } from 'zod';
 import { workspaceParams } from '@kompass/contracts/planning';
 import {
+  deliverySchema,
+  inboxQuery,
+  inboxSchema,
   reminderInput,
   reminderUpdate,
   mutationVersion,
@@ -120,6 +123,62 @@ export function registerReminderRoutes(
     (req) => {
       const p = params.parse(req.params);
       return store.cancel(
+        actor(req),
+        p.id,
+        p.reminderId,
+        mutationVersion.parse(req.body).expectedVersion,
+      );
+    },
+  );
+  app.get(
+    root + '/inbox',
+    {
+      schema: {
+        params: json(workspaceParams),
+        querystring: json(inboxQuery),
+        response: { 200: json(inboxSchema) },
+      },
+    },
+    (req) => {
+      const q = inboxQuery.parse(req.query);
+      return store.inbox(
+        actor(req),
+        workspaceParams.parse(req.params).id,
+        q.before,
+        q.includeDismissed === 'true',
+      );
+    },
+  );
+  const deliveryParams = workspaceParams.extend({ deliveryId: z.uuid() });
+  app.post(
+    root + '/deliveries/:deliveryId/dismiss',
+    {
+      schema: {
+        params: json(deliveryParams),
+        body: json(z.strictObject({})),
+        response: { 200: json(deliverySchema) },
+      },
+    },
+    (req) => {
+      const p = deliveryParams.parse(req.params);
+      return store.dismiss(actor(req), p.id, p.deliveryId);
+    },
+  );
+  app.post(
+    root + '/:reminderId/retry',
+    {
+      preValidation: async (req) => {
+        mutationVersion.parse(req.body);
+      },
+      schema: {
+        params: json(params),
+        body: json(mutationVersion),
+        response: { 200: json(reminderSchema) },
+      },
+    },
+    (req) => {
+      const p = params.parse(req.params);
+      return store.retry(
         actor(req),
         p.id,
         p.reminderId,

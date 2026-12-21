@@ -111,3 +111,81 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION kompass.cancel_departed_reminders() FROM PUBLIC;
 CREATE TRIGGER reminder_member_departed AFTER DELETE ON kompass.group_members FOR EACH ROW EXECUTE FUNCTION kompass.cancel_departed_reminders();
+
+--> statement-breakpoint
+CREATE TABLE kompass.reminder_deliveries (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), workspace_id uuid NOT NULL, user_id uuid NOT NULL,
+ reminder_id uuid NOT NULL, title text NOT NULL CHECK(length(btrim(title)) BETWEEN 1 AND 80),
+ due_at timestamptz NOT NULL, local_start timestamp NOT NULL, time_zone text NOT NULL, source_offset text NOT NULL,
+ week_start date, delivered_at timestamptz NOT NULL DEFAULT clock_timestamp(), dismissed boolean NOT NULL DEFAULT false,
+ FOREIGN KEY(workspace_id,user_id,reminder_id) REFERENCES kompass.reminders(workspace_id,user_id,id),
+ UNIQUE(workspace_id,reminder_id)
+);
+CREATE INDEX reminder_inbox ON kompass.reminder_deliveries(workspace_id,user_id,delivered_at DESC,id DESC);
+ALTER TABLE kompass.reminder_deliveries ENABLE ROW LEVEL SECURITY;
+ALTER TABLE kompass.reminder_deliveries FORCE ROW LEVEL SECURITY;
+CREATE POLICY own_read ON kompass.reminder_deliveries FOR SELECT TO kompass_app
+ USING(user_id=kompass.actor_id() AND EXISTS(SELECT 1 FROM kompass.workspaces w WHERE w.id=workspace_id));
+CREATE POLICY own_dismiss ON kompass.reminder_deliveries FOR UPDATE TO kompass_app
+ USING(user_id=kompass.actor_id() AND EXISTS(SELECT 1 FROM kompass.workspaces w WHERE w.id=workspace_id))
+ WITH CHECK(user_id=kompass.actor_id() AND dismissed AND EXISTS(SELECT 1 FROM kompass.workspaces w WHERE w.id=workspace_id));
+DO $$ BEGIN EXECUTE format('CREATE POLICY maintenance ON kompass.reminder_deliveries TO %I USING(true) WITH CHECK(true)',current_user); END $$;
+GRANT SELECT,UPDATE(dismissed) ON kompass.reminder_deliveries TO kompass_app;
+
+CREATE FUNCTION kompass.due_reminder_ids(batch integer) RETURNS TABLE(id uuid)
+ LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+BEGIN
+ IF batch IS NULL OR batch<1 OR batch>50 THEN RAISE EXCEPTION 'INVALID_INPUT'; END IF;
+ RETURN QUERY SELECT r.id FROM kompass.reminders r WHERE r.state IN('pending','retry') AND r.next_attempt_at<=clock_timestamp() AND r.due_at<=clock_timestamp() ORDER BY r.next_attempt_at,r.id LIMIT batch;
+END $$;
+REVOKE ALL ON FUNCTION kompass.due_reminder_ids(integer) FROM PUBLIC,kompass_app;
+GRANT USAGE ON SCHEMA kompass TO kompass_worker;
+GRANT EXECUTE ON FUNCTION kompass.due_reminder_ids(integer) TO kompass_worker;
+
+CREATE FUNCTION kompass.deliver_reminder(reminder uuid) RETURNS text
+ LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE r kompass.reminders%ROWTYPE; g uuid; owner uuid; count_attempt integer;
+BEGIN
+ SELECT * INTO r FROM kompass.reminders WHERE id=reminder;
+ IF NOT FOUND THEN RETURN 'skipped'; END IF;
+ SELECT group_id,owner_id INTO g,owner FROM kompass.workspaces WHERE id=r.workspace_id;
+ IF g IS NOT NULL THEN PERFORM 1 FROM kompass.groups WHERE id=g FOR SHARE; END IF;
+ PERFORM 1 FROM kompass.workspaces WHERE id=r.workspace_id FOR UPDATE;
+ SELECT * INTO r FROM kompass.reminders WHERE id=reminder FOR UPDATE;
+ IF r.state NOT IN('pending','retry') OR r.next_attempt_at>clock_timestamp() OR r.due_at>clock_timestamp() THEN RETURN 'skipped'; END IF;
+ PERFORM set_config('kompass.user_id',r.user_id::text,true);
+ IF (g IS NOT NULL AND NOT EXISTS(SELECT 1 FROM kompass.group_members WHERE group_id=g AND user_id=r.user_id))
+  OR (g IS NULL AND owner IS DISTINCT FROM r.user_id)
+  OR NOT EXISTS(SELECT 1 FROM kompass.reminder_preferences WHERE workspace_id=r.workspace_id AND user_id=r.user_id AND enabled) THEN
+  UPDATE kompass.reminders SET state='cancelled',next_attempt_at=NULL,version=version+1 WHERE id=r.id;
+  RETURN 'suppressed';
+ END IF;
+ -- Workspace/member/row locks deliberately precede the failure subtransaction.
+ BEGIN
+  INSERT INTO kompass.reminder_deliveries(workspace_id,user_id,reminder_id,title,due_at,local_start,time_zone,source_offset,week_start)
+   VALUES(r.workspace_id,r.user_id,r.id,r.title,r.due_at,r.local_start,r.time_zone,r.source_offset,r.week_start);
+  UPDATE kompass.reminders SET state='delivered',next_attempt_at=NULL,version=version+1 WHERE id=r.id;
+  RETURN 'delivered';
+ EXCEPTION WHEN OTHERS THEN
+  count_attempt:=r.attempts+1;
+  UPDATE kompass.reminders SET attempts=count_attempt,state=CASE WHEN count_attempt>=5 THEN 'failed' ELSE 'retry' END,
+   next_attempt_at=CASE WHEN count_attempt>=5 THEN NULL ELSE clock_timestamp()+make_interval(mins=>(ARRAY[1,5,15,60])[count_attempt]) END,
+   version=version+1 WHERE id=r.id;
+  RETURN CASE WHEN count_attempt>=5 THEN 'failed' ELSE 'retry' END;
+ END;
+END $$;
+REVOKE ALL ON FUNCTION kompass.deliver_reminder(uuid) FROM PUBLIC,kompass_app;
+GRANT EXECUTE ON FUNCTION kompass.deliver_reminder(uuid) TO kompass_worker;
+
+CREATE FUNCTION kompass.request_reminder_retry(w uuid,reminder uuid,expected integer) RETURNS void
+ LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE actor uuid:=kompass.require_actor(); r kompass.reminders%ROWTYPE;
+BEGIN
+ PERFORM kompass.lock_content_workspace(w);
+ SELECT * INTO r FROM kompass.reminders WHERE workspace_id=w AND id=reminder AND user_id=actor FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'NOT_FOUND'; END IF;
+ IF expected IS NULL OR r.version<>expected OR r.state<>'failed' OR NOT EXISTS(SELECT 1 FROM kompass.reminder_preferences WHERE workspace_id=w AND user_id=actor AND enabled) THEN RAISE EXCEPTION 'CONFLICT'; END IF;
+ UPDATE kompass.reminders SET state='pending',attempts=0,next_attempt_at=clock_timestamp(),version=version+1 WHERE id=r.id;
+END $$;
+REVOKE ALL ON FUNCTION kompass.request_reminder_retry(uuid,uuid,integer) FROM PUBLIC,kompass_worker;
+GRANT EXECUTE ON FUNCTION kompass.request_reminder_retry(uuid,uuid,integer) TO kompass_app;

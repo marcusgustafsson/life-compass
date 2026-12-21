@@ -21,7 +21,9 @@
     "infra:synth": "cdk synth '*' --no-lookups --no-telemetry --quiet",
     "storybook": "pnpm --filter @kompass/web storybook",
     "build:storybook": "pnpm --filter @kompass/web build:storybook",
-    "test:storybook": "playwright test --config playwright.storybook.config.ts"
+    "test:storybook": "playwright test --config playwright.storybook.config.ts",
+    "db:local-roles": "tsx packages/database/src/local-roles-cli.ts",
+    "reminders:run": "tsx packages/database/src/reminder-worker-cli.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

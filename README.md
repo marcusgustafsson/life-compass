@@ -93,3 +93,24 @@ pnpm test:storybook
 Storybook 11.0.7 uses the same Button, StatusMessage, Field, Select, Textarea and theme CSS as the application. Fourteen examples document native keyboard activation, disabled/pending actions, loading/ready/error status, empty content local retry composition, labeled fields with hints/errors, and native workspace selection. Docs pages include prop tables and usage/focus guidance. Swedish examples are fictional and require no API, database or AWS credentials. Use the operating system/browser color-scheme preference to inspect light and dark themes; the background tool is disabled so it cannot hide the actual theme.
 
 The static artifact is `storybook-static/`, separate from `apps/web/dist`. `pnpm test:storybook` requires that build and Chromium; it starts a temporary local server on port 6006 and runs 56 example checks (desktop/320px × light/dark), four accessibility-runner coordination checks and five Docs checks. CI runs both build and tests. The Accessibility panel supports interactive inspection; CI explicitly runs axe against the built examples. Screenshots are inspection artifacts, not visual-regression baselines. No Storybook hosting/publishing is configured.
+
+### Private in-app reminders (implementation in progress)
+
+Reminders are private to each person within the selected workspace and disabled by default. Opting out cancels outstanding reminders; leaving a group also cancels that person's group reminders. Previously delivered inbox entries stay private. Reminders use the original source zone/offset and do not move when the workspace zone changes.
+
+For an existing local Docker volume, add the new restricted worker role without recreating the volume:
+
+```sh
+NODE_ENV=development pnpm db:local-roles
+```
+
+This requires the local migration-owner URL, refuses non-loopback hosts/production mode, and validates existing roles without changing passwords or privileges. New Docker volumes initialize both restricted roles from `packages/database/local-init.sql`. Migration0015 must pass review before persistent application.
+
+After the reviewed migration is applied, set `WORKER_DATABASE_URL` from `.env.example` and run one batch or keep a separate terminal open:
+
+```sh
+pnpm reminders:run
+pnpm reminders:run --watch
+```
+
+The worker is not started by `pnpm dev`. It accepts development/test mode and the restricted `kompass_worker` role only, processes at most50 candidates, and prints aggregate counts without IDs or reminder text. Watch mode checks every30seconds; Ctrl+C stops new work and lets bounded in-flight work settle. Connections/locks/statements time out after3/2/5seconds. In-app delivery and queue status commit atomically; failures retry after1/5/15/60minutes, then require manual retry or cancellation. No email/push, AWS scheduler or hosted delivery is configured.

@@ -24,6 +24,7 @@ const people: Record<
   { id: string; personalWorkspaceId: string; cookie: string }
 > = {};
 let beforeUpgrade: unknown;
+let worker: pg.Pool;
 const root = (w: string) => '/api/workspaces/' + w;
 const endpoint = (w: string) => root(w) + '/reminders';
 const input = (title = 'Min påminnelse') => ({
@@ -104,6 +105,18 @@ async function snapshotLegacy() {
   });
 }
 beforeAll(async () => {
+  if (
+    !(
+      await admin.query("SELECT 1 FROM pg_roles WHERE rolname='kompass_worker'")
+    ).rowCount
+  ) {
+    const definition = (
+      await readFile('packages/database/local-init.sql', 'utf8')
+    )
+      .split('\n')
+      .find((line) => line.startsWith('CREATE ROLE kompass_worker'))!;
+    await admin.query(definition);
+  }
   await admin.query(`CREATE DATABASE "${name}"`);
   const url = new URL(base);
   url.pathname = '/' + name;
@@ -200,8 +213,12 @@ beforeAll(async () => {
   });
   beforeUpgrade = await snapshotLegacy();
   await migrateDatabase(migrationUrl);
+  url.username = 'kompass_worker';
+  url.password = 'local_worker_only';
+  worker = new pg.Pool({ connectionString: url.toString(), max: 3 });
 });
 afterAll(async () => {
+  await worker?.end();
   await app?.close();
   await runtime?.end();
   await owner?.end();
@@ -511,4 +528,243 @@ it('rechecks membership after a held removal lock before accepting creation', as
     await gate.query('ROLLBACK');
     gate.release();
   }
+});
+
+async function due(w: string, who = 'alex') {
+  const row = await command(who, endpoint(w), input('Privat leverans'));
+  await owner.query(
+    "UPDATE kompass.reminders SET due_at=date_trunc('minute',clock_timestamp()-interval '1 minute'),local_start=date_trunc('minute',clock_timestamp()-interval '1 minute') AT TIME ZONE 'UTC',next_attempt_at=clock_timestamp()-interval '1 second' WHERE id=$1",
+    [row.id],
+  );
+  return row;
+}
+const deliver = async (id: string) =>
+  (await worker.query('SELECT kompass.deliver_reminder($1) AS result', [id]))
+    .rows[0].result;
+it('restricts worker capabilities and delivers once after concurrent or lost responses', async () => {
+  const { w } = await shared('Arbetarens behörigheter');
+  await enable(w);
+  const row = await due(w);
+  const candidates = (
+    await worker.query('SELECT * FROM kompass.due_reminder_ids(50)')
+  ).rows;
+  expect(candidates.some((r) => r.id === row.id)).toBe(true);
+  expect(Object.keys(candidates[0])).toEqual(['id']);
+  for (const sql of [
+    'SELECT * FROM kompass.reminders',
+    'SELECT * FROM kompass.users',
+    "SELECT kompass.provision_identity('bad','bad','bad@example.test',true,'bad')",
+    'SELECT kompass.request_reminder_retry($1,$1,1)',
+  ])
+    await expect(
+      worker.query(sql, sql.includes('$1') ? [row.id] : undefined),
+    ).rejects.toThrow();
+  await expect(
+    withActor(runtime, people.alex!.id, (c) =>
+      c.query('SELECT kompass.deliver_reminder($1)', [row.id]),
+    ),
+  ).rejects.toThrow();
+  await expect(
+    worker.query('SELECT * FROM kompass.due_reminder_ids(51)'),
+  ).rejects.toThrow();
+  expect(
+    (await Promise.all([deliver(row.id), deliver(row.id)])).sort(),
+  ).toEqual(['delivered', 'skipped']);
+  expect(await deliver(row.id)).toBe('skipped');
+  const inbox = (await get('alex', endpoint(w) + '/inbox')).json();
+  expect(inbox.items).toHaveLength(1);
+  expect(inbox.items[0]).toMatchObject({
+    title: row.title,
+    reminderId: row.id,
+    dismissed: false,
+  });
+  expect(
+    (
+      await owner.query(
+        'SELECT state,attempts FROM kompass.reminders WHERE id=$1',
+        [row.id],
+      )
+    ).rows[0],
+  ).toEqual({ state: 'delivered', attempts: 0 });
+});
+it('rolls back partial delivery and retries 1/5/15/60 minutes before explicit owner retry', async () => {
+  const { w } = await shared('Återhämtning', true);
+  await enable(w);
+  const row = await due(w);
+  await owner.query(
+    `CREATE FUNCTION kompass.fixture_fail_delivery() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.id='${row.id}' AND NEW.state='delivered' THEN RAISE EXCEPTION 'fictional failure'; END IF; RETURN NEW; END $$; CREATE TRIGGER fixture_fail_delivery BEFORE UPDATE ON kompass.reminders FOR EACH ROW EXECUTE FUNCTION kompass.fixture_fail_delivery()`,
+  );
+  try {
+    for (let attempt = 1; attempt <= 5; attempt++) {
+      expect(await deliver(row.id)).toBe(attempt === 5 ? 'failed' : 'retry');
+      const saved = (
+        await owner.query(
+          'SELECT attempts,state,extract(epoch FROM(next_attempt_at-clock_timestamp())) AS delay FROM kompass.reminders WHERE id=$1',
+          [row.id],
+        )
+      ).rows[0];
+      expect(saved.attempts).toBe(attempt);
+      expect(
+        (
+          await owner.query(
+            'SELECT * FROM kompass.reminder_deliveries WHERE reminder_id=$1',
+            [row.id],
+          )
+        ).rowCount,
+      ).toBe(0);
+      if (attempt < 5) {
+        expect(Number(saved.delay)).toBeGreaterThan(
+          [60, 300, 900, 3600][attempt - 1]! - 5,
+        );
+        expect(Number(saved.delay)).toBeLessThanOrEqual(
+          [60, 300, 900, 3600][attempt - 1]!,
+        );
+        await owner.query(
+          "UPDATE kompass.reminders SET next_attempt_at=clock_timestamp()-interval '1 second' WHERE id=$1",
+          [row.id],
+        );
+      } else expect(saved.delay).toBeNull();
+    }
+  } finally {
+    await owner.query(
+      'DROP TRIGGER fixture_fail_delivery ON kompass.reminders; DROP FUNCTION kompass.fixture_fail_delivery()',
+    );
+  }
+  await expect(
+    withActor(runtime, people.alex!.id, (c) =>
+      c.query('SELECT kompass.request_reminder_retry($1,$2,NULL)', [w, row.id]),
+    ),
+  ).rejects.toThrow();
+  const version = (await get('alex', endpoint(w))).json().reminders[0].version;
+  expect(
+    (
+      await post('bea', endpoint(w) + '/' + row.id + '/retry', {
+        expectedVersion: version,
+      })
+    ).statusCode,
+  ).toBe(404);
+  expect(
+    (
+      await post('alex', endpoint(w) + '/' + row.id + '/retry', {
+        expectedVersion: version - 1,
+      })
+    ).statusCode,
+  ).toBe(409);
+  const retried = await command('alex', endpoint(w) + '/' + row.id + '/retry', {
+    expectedVersion: version,
+  });
+  expect(retried).toMatchObject({ state: 'pending', attempts: 0 });
+  expect(await deliver(row.id)).toBe('delivered');
+  expect(await deliver(row.id)).toBe('skipped');
+});
+it('orders opt-out and member removal before delivery and never revives cancelled candidates', async () => {
+  for (const removal of [false, true]) {
+    const { w, group } = await shared('Samtidig leverans', true);
+    await enable(w, 'bea');
+    const row = await due(w, 'bea');
+    const gate = await owner.connect();
+    try {
+      await gate.query('BEGIN');
+      await gate.query('SELECT id FROM kompass.groups WHERE id=$1 FOR UPDATE', [
+        group,
+      ]);
+      const delivery = deliver(row.id).catch((error) => ({ error }));
+      let blocked = false;
+      for (let i = 0; i < 100; i++) {
+        if (
+          (
+            await owner.query(
+              "SELECT 1 FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' AND query LIKE '%SELECT kompass.deliver_reminder%'",
+            )
+          ).rowCount
+        ) {
+          blocked = true;
+          break;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      expect(blocked).toBe(true);
+      if (removal)
+        await gate.query(
+          'DELETE FROM kompass.group_members WHERE group_id=$1 AND user_id=$2',
+          [group, people.bea!.id],
+        );
+      else
+        await gate.query(
+          'UPDATE kompass.reminder_preferences SET enabled=false,version=version+1 WHERE workspace_id=$1 AND user_id=$2',
+          [w, people.bea!.id],
+        );
+      await gate.query('COMMIT');
+      expect(await delivery).toBe('skipped');
+      expect(
+        (
+          await owner.query(
+            'SELECT * FROM kompass.reminder_deliveries WHERE reminder_id=$1',
+            [row.id],
+          )
+        ).rowCount,
+      ).toBe(0);
+      if (removal) await joinGroup(group);
+      await command('bea', endpoint(w) + '/preferences', {
+        enabled: true,
+        expectedVersion: 2,
+      });
+      expect(await deliver(row.id)).toBe('skipped');
+    } finally {
+      await gate.query('ROLLBACK');
+      gate.release();
+    }
+  }
+});
+it('keeps inbox private, immutable and dismissible with scoped bounded history cursors', async () => {
+  const { w } = await shared('Privat inkorg', true);
+  await enable(w);
+  await enable(w, 'bea');
+  const first = await due(w);
+  await deliver(first.id);
+  const other = await due(w, 'bea');
+  await deliver(other.id);
+  const own = (await get('alex', endpoint(w) + '/inbox')).json().items[0];
+  const foreign = (await get('bea', endpoint(w) + '/inbox')).json().items[0];
+  expect(
+    (await post('bea', endpoint(w) + '/deliveries/' + own.id + '/dismiss', {}))
+      .statusCode,
+  ).toBe(404);
+  expect(
+    (await get('alex', endpoint(w) + '/inbox?before=' + foreign.id)).statusCode,
+  ).toBe(404);
+  await command('alex', endpoint(w) + '/deliveries/' + own.id + '/dismiss', {});
+  await command('alex', endpoint(w) + '/deliveries/' + own.id + '/dismiss', {});
+  expect((await get('alex', endpoint(w) + '/inbox')).json().items).toEqual([]);
+  expect(
+    (await get('alex', endpoint(w) + '/inbox?includeDismissed=true')).json()
+      .items[0].dismissed,
+  ).toBe(true);
+  for (const sql of [
+    "UPDATE kompass.reminder_deliveries SET title='changed' WHERE id=$1",
+    'UPDATE kompass.reminder_deliveries SET dismissed=false WHERE id=$1',
+    'DELETE FROM kompass.reminder_deliveries WHERE id=$1',
+  ])
+    await expect(
+      withActor(runtime, people.alex!.id, (c) => c.query(sql, [own.id])),
+    ).rejects.toThrow();
+  // More than one page with equal delivery timestamps exercises the UUID tie-breaker.
+  for (let i = 0; i < 51; i++) {
+    if (i % 20 === 0) remoteAddress = '127.0.0.' + ++nextAddress;
+    const row = await due(w);
+    await deliver(row.id);
+  }
+  await owner.query(
+    "UPDATE kompass.reminder_deliveries SET delivered_at='2026-01-01T00:00:00Z' WHERE workspace_id=$1 AND user_id=$2",
+    [w, people.alex!.id],
+  );
+  const a = (await get('alex', endpoint(w) + '/inbox')).json();
+  expect(a.items).toHaveLength(50);
+  expect(a.nextCursor).toBeTruthy();
+  const b = (
+    await get('alex', endpoint(w) + '/inbox?before=' + a.nextCursor)
+  ).json();
+  expect(b.items).toHaveLength(1);
+  expect(b.nextCursor).toBeNull();
+  expect(new Set([...a.items, ...b.items].map((r) => r.id)).size).toBe(51);
 });

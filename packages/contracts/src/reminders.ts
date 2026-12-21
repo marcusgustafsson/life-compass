@@ -50,3 +50,27 @@ export type ReminderInput = z.infer<typeof reminderInput>;
 export type ReminderUpdate = z.infer<typeof reminderUpdate>;
 export type Reminder = z.infer<typeof reminderSchema>;
 export type ReminderPreference = z.infer<typeof reminderPreference>;
+
+export const deliverySchema = z.object({
+  id: z.uuid(),
+  workspaceId: z.uuid(),
+  userId: z.uuid(),
+  reminderId: z.uuid(),
+  title: z.string().min(1).max(80),
+  dueAt: z.iso.datetime(),
+  localStart: eventTimingInput.options[1].shape.localStart,
+  timeZone: zone,
+  sourceOffset: z.string().min(1).max(12),
+  weekStart: weekDate.nullable(),
+  deliveredAt: z.iso.datetime(),
+  dismissed: z.boolean(),
+});
+export const inboxQuery = z.object({
+  before: uuid.optional(),
+  includeDismissed: z.enum(['true', 'false']).default('false'),
+});
+export const inboxSchema = z.object({
+  items: z.array(deliverySchema).max(50),
+  nextCursor: z.uuid().nullable(),
+});
+export type Delivery = z.infer<typeof deliverySchema>;
