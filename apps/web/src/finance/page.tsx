@@ -1,3 +1,4 @@
+import { pm } from '../finance-planning/messages';
 import { historyMessages } from './history-messages';
 import { FinancialHistory } from './history-chart';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -295,6 +296,7 @@ function FinanceWorkspace({ id, session }: { id: string; session: Session }) {
       <header>
         <h1>{fm.title}</h1>
         <p className={styles.lead}>{fm.intro}</p>
+        <Link to={'/workspaces/' + id + '/finance/planning'}>{pm.title}</Link>
       </header>
       <Revalidation
         pending={context.isFetching || query.isFetching}

@@ -25,6 +25,10 @@ export const test = base.extend<{
     deliverReminders: (workspace: string, fail?: boolean) => Promise<void>;
     seedReminderHistory: (workspace: string, user: string) => Promise<void>;
     seedFinanceHistory: (workspace: string, user: string) => Promise<void>;
+    seedFinancePlanning: (
+      workspace: string,
+      kind: 'savings' | 'expenses',
+    ) => Promise<void>;
     seedFinanceCapacity: (workspace: string) => Promise<void>;
   };
 }>({
@@ -139,6 +143,14 @@ export const test = base.extend<{
             INSERT INTO kompass.reminder_deliveries(workspace_id,user_id,reminder_id,title,due_at,local_start,time_zone,source_offset,delivered_at)
             SELECT workspace_id,user_id,id,title,due_at,local_start,time_zone,source_offset,'2026-01-01T10:00Z' FROM r`,
             [workspace, user],
+          );
+        },
+        seedFinancePlanning: async (workspace, kind) => {
+          const table =
+            kind === 'savings' ? 'savings_plans' : 'planned_expenses';
+          await control.query(
+            `INSERT INTO kompass.${table}(id,workspace_id,title,note,currency,amount,archived,initial_payload,${kind === 'savings' ? 'start_month,paused' : 'due_date,completed'}) SELECT gen_random_uuid(),$1,'Fixture '||n,'','SEK',n,n>99,'{}'::jsonb,${kind === 'savings' ? "'2027-01',true" : "'2027-01-01',true"} FROM generate_series(1,150)n`,
+            [workspace],
           );
         },
         seedFinanceCapacity: async (workspace) => {

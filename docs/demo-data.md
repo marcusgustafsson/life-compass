@@ -18,18 +18,18 @@ For another local port, set `DEMO_ORIGIN`, for example `DEMO_ORIGIN=http://local
 
 ## Explore connected examples
 
-| Area              | Fictional examples                                                                                                   |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Personal compass  | Six life areas, values, a role, mission, vision, principles, boundaries and more/less intentions                     |
-| Life Wheel        | Three dated assessments with different ratings and private reflection text                                           |
-| Annual direction  | Current and next year, quarterly priorities, four milestones per year and a saved current-year review                |
-| Goals             | Six goals covering qualitative, numeric, financial, milestone and frequency progress, including a completed goal     |
-| Everyday planning | Three projects in different states, inbox/planned/active/completed/paused tasks, a checklist and a reusable template |
-| Calendar          | Timed and all-day events, two recurring series and dated tasks                                                       |
-| Weekly planning   | Current and previous weeks, priorities, contributions and a saved previous-week reflection                           |
-| Reminders         | One future, private, opt-in reminder per workspace; delivery still requires the separate local worker                |
-| Finance           | Five active accounts across SEK/EUR, one archived account and three dated balance snapshots                          |
-| Groups            | **Vardagslaget · Demo**, with Alex and Sam, a pending invitation for Kim and separate shared planning content        |
+| Area              | Fictional examples                                                                                                                     |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Personal compass  | Six life areas, values, a role, mission, vision, principles, boundaries and more/less intentions                                       |
+| Life Wheel        | Three dated assessments with different ratings and private reflection text                                                             |
+| Annual direction  | Current and next year, quarterly priorities, four milestones per year and a saved current-year review                                  |
+| Goals             | Six goals covering qualitative, numeric, financial, milestone and frequency progress, including a completed goal                       |
+| Everyday planning | Three projects in different states, inbox/planned/active/completed/paused tasks, a checklist and a reusable template                   |
+| Calendar          | Timed and all-day events, two recurring series and dated tasks                                                                         |
+| Weekly planning   | Current and previous weeks, priorities, contributions and a saved previous-week reflection                                             |
+| Reminders         | One future, private, opt-in reminder per workspace; delivery still requires the separate local worker                                  |
+| Finance           | Five active accounts across SEK/EUR, one archived account, three dated balance snapshots, two savings plans and three planned expenses |
+| Groups            | **Vardagslaget · Demo**, with Alex and Sam, a pending invitation for Kim and separate shared planning content                          |
 
 Try following a goal into an annual plan, a project and the current week. Change a task, record progress, or compare the saved Life Wheel and financial snapshots. Older snapshots remain unchanged when current content changes. Financial currencies stay separate; the demo does not invent an exchange rate or combined life score.
 
@@ -41,10 +41,10 @@ To inspect the member perspective, use the normal local account form with **Sam 
 
 Dates are relative to the first setup in Europe/Stockholm. Re-running the command preserves a completed demo, including your edits, and does not roll its dates forward. The compass principle **Det här är en demo** marks completed setup; leave it in place. Interrupted setup can resume using existing records. Run one setup at a time for the same database. There is no destructive reset command; ordinary edits are supported.
 
-The data lives in the existing local database and survives an application restart. The script does not read or populate other users' accounts. Planned monthly savings/expense, dreams/travel and external calendar/AI modules are not fabricated. A trip project illustrates existing planning, not an implemented travel module.
+The data lives in the existing local database and survives an application restart. The script does not read or populate other users' accounts. Dreams/travel and external calendar/AI modules are not fabricated. A trip project illustrates existing planning, not an implemented travel module.
 
 ## Verification and next steps
 
 The browser journey checks connected data, exact financial totals, private/group access, selected sharing and preservation of edits on a second setup. It signs in through the explicit demo action and checks populated overview, Life Wheel, annual plan and finance screens at 1280px and 320px with axe. The actual persistent local demo was also visited across thirteen routes. See the implementation log for executed checks.
 
-Explore **Mål i fokus** and **Milstolpar i blickfånget** on a selected workspace overview. Select another annual plan to change the milestone timeline. In the Life Wheel, choose an older assessment under **Jämför med**. Finance shows saved net per currency, with exact values in a disclosure; charts cover only the currently loaded history page. The source values and existing controls remain available. Next, finish monthly savings/upcoming-expense persistence and UI. Real signup and an AWS test deployment follow the concrete hosting, cost and operational approval gates; development demo authentication must never be enabled there.
+Explore **Mål i fokus** and **Milstolpar i blickfånget** on a selected workspace overview. Select another annual plan to change the milestone timeline. In the Life Wheel, choose an older assessment under **Jämför med**. Finance shows saved net per currency, with exact values in a disclosure; charts cover only the currently loaded history page. The source values and existing controls remain available. Open **Ekonomi → Sparande och utgifter** for monthly intentions, paused savings and open/completed/overdue expenses. These never update the recorded balances. Re-running setup adds missing planning examples through stable workspace-specific identities; changed or archived examples stay as you left them. Capital scenarios are the next proposed finance slice. Real signup and an AWS test deployment follow the concrete hosting, cost and operational approval gates; development demo authentication must never be enabled there.

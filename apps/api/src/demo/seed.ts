@@ -1,3 +1,4 @@
+import { seedFinancePlanning } from './finance-planning';
 import { request } from '@playwright/test';
 import { z } from 'zod';
 import {
@@ -56,6 +57,8 @@ export async function seedDemo(
         (row) => row.kind === 'principle' && row.title === marker,
       )
     ) {
+      await seedFinancePlanning(client, workspaceId);
+      if (group) await seedFinancePlanning(client, group.workspaceId);
       progress('Befintlig demo behålls, inklusive dina ändringar.');
       return {
         workspaceId,
@@ -166,6 +169,8 @@ export async function seedDemo(
       },
       compassItem,
     );
+    await seedFinancePlanning(client, workspaceId);
+    await seedFinancePlanning(client, group.workspaceId);
     progress('Demodata klara.');
     return { workspaceId, groupWorkspaceId: group.workspaceId, reused: false };
   } finally {

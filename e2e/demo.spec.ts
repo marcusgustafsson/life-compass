@@ -79,6 +79,9 @@ test('creates a connected demonstration, preserves edits and shows private/share
     net: '129500.00',
   });
   expect((await get(root + '/finance/snapshots')).items).toHaveLength(3);
+  const planning = await get(root + '/finance/planning');
+  expect(planning.savings).toHaveLength(2);
+  expect(planning.expenses).toHaveLength(3);
   expect((await get(root + '/finance/archived')).items).toHaveLength(1);
   const groups = await get('/api/groups');
   const group = groups.find(
