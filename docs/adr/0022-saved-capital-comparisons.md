@@ -1,6 +1,6 @@
 # ADR0022: Saved workspace capital comparisons
 
-Status: implemented; independent review and local persistent upgrade pending.
+Status: accepted; reviewed migration0018 applied locally with preservation and authenticated personal/group journey verified.
 
 ## Decision
 
@@ -17,3 +17,5 @@ Limit active comparisons to100 per workspace. Archive instead of deleting; list 
 Saved results remain reproducible while the model version is supported. A future mathematical model change must retain version1 interpretation or introduce an explicit migration/version policy; do not silently recalculate old assumptions using new semantics. Results are hypothetical and exclude taxes, fees and withdrawals.
 
 No dependency or cloud resource is added. Existing demo fixtures are not silently expanded with saved comparisons: the fictional example can be explicitly saved through the normal journey. Imports from real plans/goals remain a separate opt-in slice requiring currency and provenance decisions.
+
+Review limitation: copying retains assumptions and name but currently leaves the note empty and editable. The original note remains intact; prefilled copy notes are deferred polish. The final reviewer requested stronger lifecycle coverage; actual in-app workspace navigation and held conflict reads after cancellation/denial now have direct acceptance cases.

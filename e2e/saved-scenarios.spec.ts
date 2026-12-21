@@ -233,7 +233,11 @@ test('confirms successful save independently of a failed list refresh and recove
     return r.continue();
   });
   await button(page, 'Spara scenario').click();
-  await expect(page.getByRole('status')).toContainText('Sparad');
+  await expect(
+    page
+      .getByRole('status')
+      .filter({ hasText: 'Sparad. Jämförelsen finns i arbetsytan.' }),
+  ).toHaveText('Sparad. Jämförelsen finns i arbetsytan.');
   await expect(page.getByRole('alert')).toBeVisible();
   fail = false;
   await button(page, 'Försök igen').click();
@@ -363,11 +367,123 @@ test('a pending save cannot leak into a different workspace', async ({
   await draft(page, 'Privat utkast');
   await button(page, 'Spara scenario').click();
   await arrived;
-  await page.goto(system.url + route(groupWorkspace));
+  await page.evaluate(() => {
+    document.documentElement.dataset.scenarioDocument = 'original';
+  });
+  await page.getByRole('link', { name: 'Byt arbetsyta', exact: true }).click();
+  await page
+    .getByRole('combobox', { name: 'Visa arbetsyta' })
+    .selectOption(groupWorkspace);
+  await page
+    .locator('a[href="/workspaces/' + groupWorkspace + '/finance"]')
+    .click();
+  await page
+    .getByRole('link', { name: 'Kapitalscenarier', exact: true })
+    .click();
+  await draft(page, 'Gruppens osparade utkast');
   release();
+  await button(page, 'Uppdatera lista').click();
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-scenario-document',
+    'original',
+  );
+  await expect(page.getByLabel('Namn', { exact: true })).toHaveValue(
+    'Gruppens osparade utkast',
+  );
+  await expect(
+    page.getByText('Sparad. Jämförelsen finns i arbetsytan.', { exact: true }),
+  ).toHaveCount(0);
   await expect(page.getByLabel('Startkapital', { exact: true })).toHaveValue(
-    '0',
+    '100000',
   );
   await expect(library(page)).not.toContainText('Privat utkast');
   expect(await list(page, system.url, groupWorkspace)).toEqual([]);
 });
+
+for (const mode of ['cancel', 'denied'] as const)
+  test(
+    'late conflict reload stays scoped after ' + mode,
+    async ({ page, system }) => {
+      const w = await login(page, system.url),
+        first = await command(
+          page,
+          system.url,
+          root(w),
+          input('Första jämförelsen'),
+        );
+      await command(page, system.url, root(w), input('Andra jämförelsen'));
+      await page.reload();
+      await row(page, 'Första jämförelsen')
+        .getByRole('button', { name: 'Öppna', exact: true })
+        .click();
+      await button(page, 'Uppdatera jämförelse').click();
+      await command(
+        page,
+        system.url,
+        root(w) + '/' + first.id + '/edit',
+        edit(first, {
+          title: 'Sent privat svar',
+          assumptions: { ...first.assumptions, start: '987654.00' },
+        }),
+      );
+      await button(page, 'Spara scenario').click();
+      await expect(page.getByRole('alert')).toContainText('ändrats');
+      let release: () => void = () => {},
+        reached: () => void = () => {},
+        finished: () => void = () => {};
+      const arrived = new Promise<void>((r) => (reached = r)),
+        gate = new Promise<void>((r) => (release = r)),
+        delivered = new Promise<void>((r) => (finished = r));
+      await page.route('**' + root(w) + '/' + first.id, async (r) => {
+        const response = await r.fetch();
+        reached();
+        await gate;
+        await r.fulfill({ response }).catch(() => {});
+        finished();
+      });
+      await button(page, 'Hämta senaste version').click();
+      await arrived;
+      if (mode === 'cancel') {
+        await button(page, 'Avbryt sparande').click();
+        await row(page, 'Andra jämförelsen')
+          .getByRole('button', { name: 'Öppna', exact: true })
+          .click();
+        await button(page, 'Uppdatera jämförelse').click();
+        await page
+          .getByLabel('Namn', { exact: true })
+          .fill('Nyare osparat namn');
+      } else {
+        await page.route('**' + root(w), (r) =>
+          r.fulfill({ status: 404, json: { code: 'NOT_FOUND' } }),
+        );
+        await button(page, 'Uppdatera lista').click();
+        await expect(page.getByLabel('Namn', { exact: true })).toHaveCount(0);
+      }
+      release();
+      await delivered;
+      await page.evaluate(
+        () =>
+          new Promise<void>((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+          ),
+      );
+      if (mode === 'cancel') {
+        await expect(page.getByLabel('Namn', { exact: true })).toHaveValue(
+          'Nyare osparat namn',
+        );
+        await expect(
+          page.getByLabel('Startkapital', { exact: true }),
+        ).toHaveValue('100.00');
+      } else {
+        await expect(
+          page.getByRole('region', { name: 'Jämförelse', exact: true }),
+        ).toHaveCount(0);
+        await expect(
+          page.getByLabel('Startkapital', { exact: true }),
+        ).toHaveCount(0);
+      }
+      await expect(
+        page.getByText('Sent privat svar', { exact: true }),
+      ).toHaveCount(0);
+    },
+  );
