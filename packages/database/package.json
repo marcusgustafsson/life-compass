@@ -16,7 +16,8 @@
     "./goal-history": "./src/goal-history.ts",
     "./everyday": "./src/everyday.ts",
     "./checklists": "./src/checklists.ts",
-    "./calendar": "./src/calendar.ts"
+    "./calendar": "./src/calendar.ts",
+    "./recurrence": "./src/recurrence.ts"
   },
   "scripts": {
     "test": "vitest run --root ../.. packages/database/src",

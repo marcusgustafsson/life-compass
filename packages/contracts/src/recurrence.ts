@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import { calendarDate, eventInput, type EventInput } from './calendar';
+import {
+  calendarDate,
+  eventInput,
+  eventTimeSchema,
+  type EventInput,
+} from './calendar';
 import { priority } from './everyday';
 const link = z
   .uuid()
@@ -71,3 +76,54 @@ export const recurrenceInput = z
   }, 'A series requires an ordered horizon of1–366 civil dates');
 export type RecurrenceInput = z.infer<typeof recurrenceInput>;
 export type TaskTemplate = z.infer<typeof taskTemplate>;
+// Persisted templates are DTOs: do not ask an older browser to validate a new
+// server-supported IANA zone while reading an existing series.
+const eventTemplateDto = z.discriminatedUnion('kind', [
+  eventInput.options[0],
+  eventInput.options[1].safeExtend({ timeZone: z.string().min(1).max(80) }),
+]);
+const metadata = {
+  id: z.uuid(),
+  workspaceId: z.uuid(),
+  generation: z.number().int().positive(),
+  version: z.number().int().positive(),
+  stoppedFrom: calendarDate.nullable(),
+  rule: recurrenceRule,
+};
+export const seriesSchema = z.discriminatedUnion('kind', [
+  z.object({ ...metadata, kind: z.literal('task'), template: taskTemplate }),
+  z.object({
+    ...metadata,
+    kind: z.literal('event'),
+    template: eventTemplateDto,
+  }),
+]);
+export const recurrencePreview = z.object({
+  kind: z.enum(['task', 'event']),
+  asOf: calendarDate,
+  timeZone: z.string(),
+  occurrences: z
+    .array(z.object({ date: calendarDate, time: eventTimeSchema.nullable() }))
+    .max(366),
+  skipped: z
+    .array(
+      z.object({
+        candidate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+        reason: z.enum(['missing_month_day', 'nonexistent_time']),
+      }),
+    )
+    .max(366),
+});
+export const recurrenceCreate = z.object({
+  requestId: z.uuid().transform((v) => v.toLowerCase()),
+  input: recurrenceInput,
+  expectedPreview: recurrencePreview,
+});
+export const recurrenceList = z.object({
+  asOf: calendarDate,
+  timeZone: z.string(),
+  series: z.array(seriesSchema),
+});
+export type RecurrencePreview = z.infer<typeof recurrencePreview>;
+export type RecurrenceCreate = z.infer<typeof recurrenceCreate>;
+export type Series = z.infer<typeof seriesSchema>;

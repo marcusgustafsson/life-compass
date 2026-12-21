@@ -50,13 +50,13 @@ Interfaces: rule {frequency:'daily'|'weekly'|'monthly',interval:integer1..12,unt
 ### Task 2: Atomic authorized series creation
 
 Files: migration0013_recurrence.sql+journal; database/recurrence.ts, extracted transaction writers in everyday/calendar; APIrecurrence-routes.ts +recurrence.integration.test.ts; contracts response shapes.
-Interfaces: createRecurrenceStore(pool,now).list(actor,w), .get(actor,w,id), .preview(actor,w,input), .create(actor,w,{requestId,input,expectedPreview}). Request root /api/workspaces/:id/recurrence; list/detailGET, preview/createPOST. Series stores current template/rule/generation/version/stopdate. A forced-RLS recurrence_requests table stores immutable canonical mutation input and resulting same-workspace series reference, unique(workspace,requestId), for both creation and changes. Authorization precedes deduplication lookup. Occurrence ledger includes workspace,series,generation,scheduledDate, exactlyone task/eventID,baselineVersion,withdrawn. Composite references/unique child and generation-date prevent foreign links/duplicates. Creation preview verifies current references and includes asOf plus generated/skipped timing summary; apply recomputes comparison under lock. Task/event transaction helpers preserve current validations and read directly by ID rather than rescanning all tasks for every generated child.
+Interfaces: createRecurrenceStore(pool,now).list(actor,w), .get(actor,w,id), .preview(actor,w,input), .create(actor,w,{requestId,input,expectedPreview}). Request root /api/workspaces/:id/recurrence; list/detailGET, preview/createPOST. Series stores current templateJSON plus typed cadence/start/until columns, generation/version/stopdate. A forced-RLS recurrence_requests table stores immutable canonical mutation input and resulting same-workspace series reference, unique(workspace,requestId), for both creation and changes. Authorization precedes deduplication lookup. Occurrence ledger includes workspace,series,generation,scheduledDate, exactlyone task/eventID,baselineVersion,withdrawn. Composite references/unique child and generation-date prevent foreign links/duplicates. Creation preview verifies current references and includes asOf plus generated/skipped timing summary; apply recomputes comparison under lock. Task/event transaction helpers preserve current validations and read directly by ID rather than rescanning all tasks for every generated child.
 
-- [ ] Characterize existing task/event writes before extracting same-transaction helpers; current single-item behavior remains green.
-- [ ] RED API/realPG creation, current references/private denials/rawRLS/FKs, gap skips, stale preview and idempotent retry;366 occurrences retain independent checklist identities.
-- [ ] RED migration12→13 preservation of old events/participants/tasks/checklists/goals.
-- [ ] GREEN additive tables, explicit DTOs/routes, single transaction materialization and request deduplication.
-- [ ] Verify complete PG/unit/type/lint/build and commit; persistent migration remains unapplied pending review.
+- [x] Characterize existing task/event writes before extracting same-transaction helpers; current single-item behavior remains green.
+- [x] RED API/realPG creation, current references/private denials/rawRLS/FKs, gap skips, stale preview and idempotent retry;366 occurrences retain independent checklist identities.
+- [x] RED migration12→13 preservation of old events/participants/tasks/checklists/goals.
+- [x] GREEN additive tables, explicit DTOs/routes, single transaction materialization and request deduplication.
+- [x] Verify complete PG/unit/type/lint/build and commit; persistent migration remains unapplied pending review.
 
 ### Task 3: Future changes and stop with preserved exceptions
 

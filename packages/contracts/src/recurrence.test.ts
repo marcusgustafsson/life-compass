@@ -1,5 +1,5 @@
 import { it, expect } from 'vitest';
-import { recurrenceInput } from './recurrence';
+import { recurrenceInput, seriesSchema } from './recurrence';
 const task = (plannedDate = '2027-01-01') => ({
   kind: 'task',
   template: { title: 'Vattna', plannedDate },
@@ -50,4 +50,35 @@ it('requires a valid planned date and independent single-line checklist template
       },
     }),
   ).toMatchObject({ template: { checklist: ['Ta vatten'] } });
+});
+
+it('reads server-validated event templates without requiring the browser timezone database to recognize them', () => {
+  const template = {
+    kind: 'timed',
+    title: 'Ny tidszon',
+    description: '',
+    location: '',
+    category: 'activity',
+    participantIds: [],
+    localStart: '2090-01-01T10:00',
+    timeZone: 'Future/ServerZone',
+    durationMinutes: 60,
+    disambiguation: 'reject',
+  };
+  const input = {
+    kind: 'event',
+    template,
+    rule: { frequency: 'daily', interval: 1, until: '2090-01-03' },
+  };
+  expect(recurrenceInput.safeParse(input).success).toBe(false);
+  expect(
+    seriesSchema.parse({
+      ...input,
+      id: '00000000-0000-4000-8000-000000000001',
+      workspaceId: '00000000-0000-4000-8000-000000000002',
+      generation: 1,
+      version: 1,
+      stoppedFrom: null,
+    }),
+  ).toMatchObject({ template: { timeZone: 'Future/ServerZone' } });
 });

@@ -248,64 +248,96 @@ export function createEverydayStore(pool: pg.Pool, now = () => new Date()) {
       expected?: number,
       archived = false,
     ) {
-      return withActor(pool, actor, async (c) => {
-        await c.query('SELECT kompass.lock_content_workspace($1)', [w]);
-        const tasks = await readTasks(c, w),
-          old = id ? (tasks.find((x) => x.id === id) ?? null) : null;
-        if (id) expectVersion(old, expected!);
-        if (!old || old.areaId !== input.areaId)
-          await activeArea(c, w, input.areaId);
-        await activeLink(c, w, 'goals', input.goalId, old?.goalId);
-        await activeLink(c, w, 'projects', input.projectId, old?.projectId);
-        await activeLink(
-          c,
-          w,
-          'milestones',
-          input.milestoneId,
-          old?.milestoneId,
-        );
-        if (input.parentId) {
-          const parent = tasks.find((t) => t.id === input.parentId);
-          if (
-            !parent ||
-            parent.id === id ||
-            parent.parentId ||
-            (parent.archived && old?.parentId !== parent.id) ||
-            (id && tasks.some((t) => t.parentId === id))
-          )
-            throw new Error('INVALID_INPUT');
-        }
-        const assigneeName = await assignment(c, w, input.assigneeId, old),
-          completedAt =
-            input.status === 'completed'
-              ? (old?.completedAt ?? now().toISOString())
-              : null;
-        const saved = await write(
-          c,
-          w,
-          'tasks',
-          {
-            title: input.title,
-            description: input.description,
-            due_date: input.dueDate,
-            planned_date: input.plannedDate,
-            priority: input.priority,
-            assignee_id: input.assigneeId,
-            assignee_name: assigneeName,
-            area_id: input.areaId,
-            goal_id: input.goalId,
-            milestone_id: input.milestoneId,
-            project_id: input.projectId,
-            parent_id: input.parentId,
-            status: input.status,
-            completed_at: completedAt,
-            checklist: JSON.stringify(input.checklist),
-          },
-          id,
-          archived,
-        );
-        return (await readTasks(c, w)).find((x) => x.id === saved)!;
-      });
+      return withActor(pool, actor, (c) =>
+        saveTaskInTransaction(c, w, input, id, expected, archived, now),
+      );
     },
   };
+}
+
+export async function readTask(
+  c: pg.PoolClient,
+  w: string,
+  id: string,
+): Promise<Task | null> {
+  const row = (
+    await c.query(
+      `SELECT ${taskColumns} FROM kompass.tasks WHERE workspace_id=$1 AND id=$2`,
+      [w, id],
+    )
+  ).rows[0];
+  return row
+    ? { ...row, completedAt: row.completedAt?.toISOString() ?? null }
+    : null;
+}
+export async function validateTaskReferences(
+  c: pg.PoolClient,
+  w: string,
+  input: Pick<
+    TaskInput,
+    'areaId' | 'goalId' | 'projectId' | 'milestoneId' | 'assigneeId'
+  >,
+  old: Task | null = null,
+) {
+  if (!old || old.areaId !== input.areaId) await activeArea(c, w, input.areaId);
+  await activeLink(c, w, 'goals', input.goalId, old?.goalId);
+  await activeLink(c, w, 'projects', input.projectId, old?.projectId);
+  await activeLink(c, w, 'milestones', input.milestoneId, old?.milestoneId);
+
+  return assignment(c, w, input.assigneeId, old);
+}
+export async function saveTaskInTransaction(
+  c: pg.PoolClient,
+  w: string,
+  input: TaskInput,
+  id?: string,
+  expected?: number,
+  archived = false,
+  now = () => new Date(),
+) {
+  await c.query('SELECT kompass.lock_content_workspace($1)', [w]);
+  const old = id ? await readTask(c, w, id) : null;
+  if (id) expectVersion(old, expected!);
+  if (input.parentId) {
+    const tasks = await readTasks(c, w);
+    const parent = tasks.find((t) => t.id === input.parentId);
+    if (
+      !parent ||
+      parent.id === id ||
+      parent.parentId ||
+      (parent.archived && old?.parentId !== parent.id) ||
+      (id && tasks.some((t) => t.parentId === id))
+    )
+      throw new Error('INVALID_INPUT');
+  }
+  const assigneeName = await validateTaskReferences(c, w, input, old),
+    completedAt =
+      input.status === 'completed'
+        ? (old?.completedAt ?? now().toISOString())
+        : null;
+  const saved = await write(
+    c,
+    w,
+    'tasks',
+    {
+      title: input.title,
+      description: input.description,
+      due_date: input.dueDate,
+      planned_date: input.plannedDate,
+      priority: input.priority,
+      assignee_id: input.assigneeId,
+      assignee_name: assigneeName,
+      area_id: input.areaId,
+      goal_id: input.goalId,
+      milestone_id: input.milestoneId,
+      project_id: input.projectId,
+      parent_id: input.parentId,
+      status: input.status,
+      completed_at: completedAt,
+      checklist: JSON.stringify(input.checklist),
+    },
+    id,
+    archived,
+  );
+  return (await readTask(c, w, saved))!;
 }

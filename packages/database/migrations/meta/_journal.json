@@ -92,6 +92,13 @@
       "when": 1797760009003,
       "tag": "0012_internal_calendar",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797760009004,
+      "tag": "0013_recurrence",
+      "breakpoints": true
     }
   ]
 }

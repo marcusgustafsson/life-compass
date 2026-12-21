@@ -1,3 +1,4 @@
+import { registerRecurrenceRoutes } from '../recurrence-routes';
 import { registerCalendarRoutes } from '../calendar-routes';
 import { registerEverydayRoutes } from '../everyday-routes';
 import { registerAnnualRoutes } from '../annual-routes';
@@ -243,6 +244,7 @@ export async function accountRoutes(
   registerAnnualRoutes(app, pool, actor);
   registerEverydayRoutes(app, pool, actor);
   registerCalendarRoutes(app, pool, actor);
+  registerRecurrenceRoutes(app, pool, actor);
   app.get(
     '/api/groups',
     { schema: { response: { 200: json(z.array(groupSchema)) } } },
