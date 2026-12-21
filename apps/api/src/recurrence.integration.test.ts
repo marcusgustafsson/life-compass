@@ -1,3 +1,6 @@
+import { createRecurrenceStore } from '@kompass/database/recurrence';
+import { recurrenceInput } from '@kompass/contracts/recurrence';
+import type { Task } from '@kompass/contracts/everyday';
 import { mkdtemp, cp, readFile, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -162,21 +165,31 @@ beforeAll(async () => {
   });
   expect(goal.statusCode).toBe(200);
   legacyGoal = goal.json().id;
-  const t = await post('alex', root('alex') + '/tasks', {
-    title: 'Befintlig klar uppgift',
-    goalId: legacyGoal,
-    status: 'completed',
-    plannedDate: '2026-01-01',
-    checklist: [{ id: randomUUID(), text: 'Redan gjort', done: true }],
+  await withActor(runtime, identities.alex!.id, async (c) => {
+    const w = identities.alex!.personalWorkspaceId;
+    legacyTask = (
+      await c.query(
+        "INSERT INTO kompass.tasks(workspace_id,title,description,priority,status,planned_date,goal_id,checklist,completed_at) VALUES($1,'Befintlig klar uppgift','','normal','completed','2026-01-01',$2,$3,'2026-01-01T12:00Z') RETURNING id",
+        [
+          w,
+          legacyGoal,
+          JSON.stringify([
+            { id: randomUUID(), text: 'Redan gjort', done: true },
+          ]),
+        ],
+      )
+    ).rows[0].id;
+    legacyEvent = (
+      await c.query(
+        "INSERT INTO kompass.calendar_events(workspace_id,title,description,location,category,kind,local_start,time_zone,duration_minutes,disambiguation,start_at,end_at) VALUES($1,'Gemensam stund','','Hemma','recovery','timed','2090-01-01T10:00','Europe/Stockholm',60,'reject','2090-01-01T09:00Z','2090-01-01T10:00Z') RETURNING id",
+        [w],
+      )
+    ).rows[0].id;
+    await c.query(
+      "INSERT INTO kompass.calendar_event_participants(workspace_id,event_id,user_id,recorded_name) VALUES($1,$2,$3,'alex')",
+      [w, legacyEvent, identities.alex!.id],
+    );
   });
-  expect(t.statusCode).toBe(200);
-  legacyTask = t.json().id;
-  const e = await post('alex', root('alex') + '/calendar/events', {
-    ...event().template,
-    participantIds: [identities.alex!.id],
-  });
-  expect(e.statusCode).toBe(200);
-  legacyEvent = e.json().id;
   beforeUpgrade = await withActor(runtime, identities.alex!.id, async (c) => ({
     goal: (
       await c.query(
@@ -535,4 +548,283 @@ it('rolls back the series, earlier children and retry record when later material
     );
     await owner.end();
   }
+});
+const tasks = async (p: string) =>
+  (await get('alex', p + '/tasks')).json().tasks as Task[];
+async function editTask(p: string, row: Task, changes: object) {
+  const r = await post('alex', p + '/tasks/' + row.id + '/edit', {
+    ...row,
+    expectedVersion: row.version,
+    ...changes,
+  });
+  expect(r.statusCode, r.body).toBe(200);
+  return r.json() as Task;
+}
+async function changePreview(
+  person: string,
+  p: string,
+  id: string,
+  value: object,
+) {
+  const r = await post(
+    person,
+    p + '/recurrence/' + id + '/preview-change',
+    value,
+  );
+  expect(r.statusCode, r.body).toBe(200);
+  return r.json();
+}
+async function change(person: string, p: string, id: string, value: object) {
+  const expectedPreview = await changePreview(person, p, id, value),
+    body = { ...value, requestId: randomUUID(), expectedPreview };
+  const r = await post(person, p + '/recurrence/' + id + '/change', body);
+  expect(r.statusCode, r.body).toBe(200);
+  return { row: r.json(), body, preview: expectedPreview };
+}
+it('changes and stops only untouched future tasks while preserving completion, moved/cancelled exceptions and restored history', async () => {
+  const w = await shared('Ändra framtiden'),
+    p = '/api/workspaces/' + w.id,
+    { row: series } = await create('alex', p, task('2090-01-01', '2090-01-07'));
+  const rows = await tasks(p),
+    on = (date: string) => rows.find((t) => t.plannedDate === date)!;
+  expect(on('2090-01-01')).toMatchObject({
+    seriesId: series.id,
+    occurrenceDate: '2090-01-01',
+  });
+  const completed = await editTask(p, on('2090-01-02'), {
+    status: 'completed',
+    checklist: on('2090-01-02').checklist.map((c) => ({ ...c, done: true })),
+  });
+  const moved = await editTask(p, on('2090-01-03'), {
+    title: 'Mitt undantag',
+    plannedDate: '2090-01-10',
+  });
+  const cancelled = await editTask(p, on('2090-01-04'), { archived: true });
+  const next = task('2090-01-02', '2090-01-08');
+  next.template.title = 'Ny rytm';
+  const result = await change('alex', p, series.id, {
+    expectedVersion: 1,
+    from: '2090-01-02',
+    input: next,
+  });
+  expect(result.preview.cancel.map((x: { id: string }) => x.id).sort()).toEqual(
+    [on('2090-01-05').id, on('2090-01-06').id, on('2090-01-07').id].sort(),
+  );
+  expect(
+    result.preview.occurrences.map((x: { date: string }) => x.date),
+  ).toEqual(['2090-01-05', '2090-01-06', '2090-01-07', '2090-01-08']);
+  const after = await tasks(p);
+  expect(after).toHaveLength(11);
+  for (const row of [completed, moved, cancelled])
+    expect(after.find((t) => t.id === row.id)).toEqual(row);
+  expect(after.find((t) => t.id === on('2090-01-01').id)).toEqual(
+    on('2090-01-01'),
+  );
+  expect(
+    (
+      await post(
+        'alex',
+        p + '/recurrence/' + series.id + '/change',
+        result.body,
+      )
+    ).statusCode,
+  ).toBe(200);
+  expect(await tasks(p)).toHaveLength(11);
+  const stopped = await change('alex', p, series.id, {
+    expectedVersion: 2,
+    from: '2090-01-02',
+    input: null,
+  });
+  expect(stopped.preview.cancel).toHaveLength(4);
+  expect(stopped.row).toMatchObject({ version: 3, stoppedFrom: '2090-01-02' });
+  const retired = (await tasks(p)).find((t) => t.id === on('2090-01-05').id)!;
+  const restored = await editTask(p, retired, { archived: false });
+  const resumed = await change('alex', p, series.id, {
+    expectedVersion: 3,
+    from: '2090-01-02',
+    input: next,
+  });
+  expect(resumed.preview.preserved.map((x: { id: string }) => x.id)).toContain(
+    restored.id,
+  );
+  expect(
+    resumed.preview.occurrences.map((x: { date: string }) => x.date),
+  ).toEqual(['2090-01-06', '2090-01-07', '2090-01-08']);
+  expect((await tasks(p)).find((t) => t.id === restored.id)).toEqual(restored);
+  expect(resumed.row).toMatchObject({ version: 4, stoppedFrom: null });
+});
+it('preserves timed appointments belonging to workspace today or already started across a midnight rollback', async () => {
+  for (const fixture of [
+    {
+      name: 'Datumsgräns',
+      zone: 'UTC',
+      source: 'Pacific/Kiritimati',
+      start: '2090-01-02T00:30',
+      until: '2090-01-03',
+      initial: '2089-12-31T12:00:00Z',
+      now: '2090-01-01T09:00:00Z',
+      from: '2090-01-02',
+      preserved: '2090-01-02',
+    },
+    {
+      name: 'Återvändande midnatt',
+      zone: 'America/St_Johns',
+      source: 'UTC',
+      start: '2009-11-01T02:30',
+      until: '2009-11-02',
+      initial: '2009-10-30T12:00:00Z',
+      now: '2009-11-01T02:45:00Z',
+      from: '2009-11-01',
+      preserved: '2009-11-01',
+    },
+  ]) {
+    const w = await shared(fixture.name),
+      p = '/api/workspaces/' + w.id;
+    expect(
+      (await post('alex', p + '/planning-settings', { timeZone: fixture.zone }))
+        .statusCode,
+    ).toBe(200);
+    let clock = new Date(fixture.initial);
+    const service = createRecurrenceStore(runtime, () => clock);
+    const seed = event(fixture.start, fixture.until);
+    seed.template.timeZone = fixture.source;
+    seed.template.durationMinutes = 1;
+    const input = recurrenceInput.parse(seed),
+      shown = await service.preview(identities.alex!.id, w.id, input);
+    const series = await service.create(identities.alex!.id, w.id, {
+      requestId: randomUUID(),
+      input,
+      expectedPreview: shown,
+    });
+    clock = new Date(fixture.now);
+    const preview = await service.previewChange(
+      identities.alex!.id,
+      w.id,
+      series.id,
+      { expectedVersion: 1, from: fixture.from, input },
+    );
+    expect(preview.preserved).toMatchObject([
+      { date: fixture.preserved, reason: 'past' },
+    ]);
+    expect(preview.cancel).toHaveLength(1);
+    expect(preview.occurrences).toHaveLength(1);
+  }
+});
+it('rejects a stale child snapshot after waiting behind a concurrent occurrence edit', async () => {
+  const w = await shared('Samtidig ändring'),
+    p = '/api/workspaces/' + w.id,
+    { row: series } = await create('alex', p, task());
+  const input = { expectedVersion: 1, from: '2090-01-01', input: null };
+  const expectedPreview = await changePreview('alex', p, series.id, input),
+    body = { ...input, requestId: randomUUID(), expectedPreview };
+  const row = (await tasks(p))[0]!;
+  let release!: () => void, started!: () => void;
+  const gate = new Promise<void>((r) => (release = r)),
+    arrived = new Promise<void>((r) => (started = r));
+  const held = withActor(runtime, identities.alex!.id, async (c) => {
+    await c.query('SELECT kompass.lock_content_workspace($1)', [w.id]);
+    await c.query(
+      "UPDATE kompass.tasks SET title='Samtidigt personligt val',version=version+1 WHERE id=$1",
+      [row.id],
+    );
+    started();
+    await gate;
+  });
+  await arrived;
+  const pending = post(
+    'alex',
+    p + '/recurrence/' + series.id + '/change',
+    body,
+  );
+  try {
+    let waiting = false;
+    for (let n = 0; n < 100; n++) {
+      waiting = (
+        await admin.query(
+          "SELECT EXISTS(SELECT 1 FROM pg_stat_activity WHERE datname=$1 AND wait_event_type='Lock') AS waiting",
+          [name],
+        )
+      ).rows[0].waiting;
+      if (waiting) break;
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    expect(waiting).toBe(true);
+  } finally {
+    release();
+    await held;
+  }
+  const response = await pending;
+  expect(response.statusCode).toBe(409);
+  expect(response.json().code).toBe('PREVIEW_CHANGED');
+  expect((await tasks(p)).find((t) => t.id === row.id)).toMatchObject({
+    title: 'Samtidigt personligt val',
+    archived: false,
+    version: 2,
+  });
+  expect(
+    (await get('alex', p + '/recurrence/' + series.id)).json().version,
+  ).toBe(1);
+});
+it('validates cutovers and series kind and checks membership before replaying a successful change', async () => {
+  const a = identities.alex!,
+    b = identities.bea!,
+    w = await shared('Behörig ändring'),
+    p = '/api/workspaces/' + w.id;
+  const token = randomUUID().replaceAll('-', '').repeat(2);
+  await store.createInvitation(a.id, w.group, 'bea@example.test', token);
+  await store.acceptInvitation(b.id, token);
+  const { row: series } = await create('alex', p, task());
+  for (const input of [
+    { expectedVersion: 1, from: '2000-01-01', input: null },
+    {
+      expectedVersion: 1,
+      from: '2090-01-02',
+      input: task('2090-01-01', '2090-01-03'),
+    },
+    { expectedVersion: 1, from: '2090-01-01', input: event() },
+  ])
+    expect(
+      (
+        await post(
+          'alex',
+          p + '/recurrence/' + series.id + '/preview-change',
+          input,
+        )
+      ).statusCode,
+    ).toBe(400);
+  const changed = await change('bea', p, series.id, {
+    expectedVersion: 1,
+    from: '2090-01-01',
+    input: null,
+  });
+  expect(
+    (
+      await post('alex', p + '/recurrence/' + series.id + '/preview-change', {
+        expectedVersion: 1,
+        from: '2090-01-01',
+        input: null,
+      })
+    ).statusCode,
+  ).toBe(409);
+  expect(
+    (
+      await post('alex', p + '/recurrence/' + series.id + '/change', {
+        ...changed.body,
+        from: '2090-01-02',
+      })
+    ).statusCode,
+  ).toBe(409);
+  await store.removeMember(a.id, w.group, b.id);
+  expect(
+    (
+      await post(
+        'bea',
+        p + '/recurrence/' + series.id + '/change',
+        changed.body,
+      )
+    ).statusCode,
+  ).toBe(404);
+  expect(
+    (await get('outsider', p + '/recurrence/' + series.id)).statusCode,
+  ).toBe(404);
 });

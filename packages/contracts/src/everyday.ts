@@ -101,6 +101,8 @@ export const taskUpdate = taskFields.extend({
   archived: z.boolean(),
 });
 export const taskSchema = taskFields.extend({
+  seriesId: z.uuid().nullable().optional(),
+  occurrenceDate: z.iso.date().nullable().optional(),
   id: z.uuid(),
   workspaceId: z.uuid(),
   assigneeName: z.string().nullable(),

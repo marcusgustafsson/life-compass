@@ -17,8 +17,7 @@ import { readMilestones } from './milestones';
 import { localDate } from './annual-metrics';
 const projectColumns =
   'id,workspace_id AS "workspaceId",title,description,outcome,area_id AS "areaId",goal_id AS "goalId",assignee_id AS "assigneeId",assignee_name AS "assigneeName",status,start_date::text AS "startDate",target_date::text AS "targetDate",archived,version';
-const taskColumns =
-  'id,workspace_id AS "workspaceId",title,description,due_date::text AS "dueDate",planned_date::text AS "plannedDate",priority,assignee_id AS "assigneeId",assignee_name AS "assigneeName",area_id AS "areaId",goal_id AS "goalId",milestone_id AS "milestoneId",project_id AS "projectId",parent_id AS "parentId",status,completed_at AS "completedAt",checklist,archived,version';
+const taskColumns = `(SELECT series_id FROM kompass.recurrence_occurrences o WHERE o.workspace_id=tasks.workspace_id AND o.task_id=tasks.id) AS "seriesId",(SELECT scheduled_date::text FROM kompass.recurrence_occurrences o WHERE o.workspace_id=tasks.workspace_id AND o.task_id=tasks.id) AS "occurrenceDate",id,workspace_id AS "workspaceId",title,description,due_date::text AS "dueDate",planned_date::text AS "plannedDate",priority,assignee_id AS "assigneeId",assignee_name AS "assigneeName",area_id AS "areaId",goal_id AS "goalId",milestone_id AS "milestoneId",project_id AS "projectId",parent_id AS "parentId",status,completed_at AS "completedAt",checklist,archived,version`;
 export async function readProjects(
   c: pg.PoolClient,
   w: string,

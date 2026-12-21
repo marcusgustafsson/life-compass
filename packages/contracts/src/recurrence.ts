@@ -127,3 +127,32 @@ export const recurrenceList = z.object({
 export type RecurrencePreview = z.infer<typeof recurrencePreview>;
 export type RecurrenceCreate = z.infer<typeof recurrenceCreate>;
 export type Series = z.infer<typeof seriesSchema>;
+
+export const recurrenceChangeInput = z.object({
+  expectedVersion: z.number().int().positive(),
+  from: calendarDate,
+  input: recurrenceInput.nullable(),
+});
+const childSnapshot = z.object({
+  id: z.uuid(),
+  date: calendarDate,
+  version: z.number().int().positive(),
+});
+export const recurrenceChangePreview = recurrencePreview.extend({
+  seriesId: z.uuid(),
+  version: z.number().int().positive(),
+  from: calendarDate,
+  cancel: z.array(childSnapshot).max(1000),
+  preserved: z
+    .array(
+      childSnapshot.extend({ reason: z.enum(['past', 'completed', 'edited']) }),
+    )
+    .max(1000),
+});
+export const recurrenceChange = recurrenceChangeInput.extend({
+  requestId: z.uuid().transform((v) => v.toLowerCase()),
+  expectedPreview: recurrenceChangePreview,
+});
+export type RecurrenceChangeInput = z.infer<typeof recurrenceChangeInput>;
+export type RecurrenceChangePreview = z.infer<typeof recurrenceChangePreview>;
+export type RecurrenceChange = z.infer<typeof recurrenceChange>;

@@ -79,12 +79,22 @@ beforeAll(async () => {
     ).json().user;
     identities[person] = { ...account, cookie: signed };
   }
-  legacyTask = (
-    await post('alex', root('alex') + '/tasks', {
-      title: 'Befintlig uppgift',
-      checklist: [{ id: randomUUID(), text: 'Behåll mig', done: true }],
-    })
-  ).json().id;
+  legacyTask = await withActor(
+    runtime,
+    identities.alex!.id,
+    async (c) =>
+      (
+        await c.query(
+          "INSERT INTO kompass.tasks(workspace_id,title,description,priority,status,checklist) VALUES($1,'Befintlig uppgift','','normal','inbox',$2) RETURNING id",
+          [
+            identities.alex!.personalWorkspaceId,
+            JSON.stringify([
+              { id: randomUUID(), text: 'Behåll mig', done: true },
+            ]),
+          ],
+        )
+      ).rows[0].id,
+  );
   await migrateDatabase(migrationUrl);
 });
 afterAll(async () => {

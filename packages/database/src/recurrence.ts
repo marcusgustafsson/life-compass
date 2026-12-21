@@ -2,6 +2,12 @@ import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import type pg from 'pg';
 import {
+  recurrenceChangeInput,
+  recurrenceChangePreview,
+  recurrenceChange,
+  type RecurrenceChangeInput,
+  type RecurrenceChange,
+  type RecurrenceChangePreview,
   recurrenceInput,
   recurrenceAnchor,
   recurrenceCreate,
@@ -115,6 +121,92 @@ async function materialize(
     );
   }
 }
+async function prepareChange(
+  c: pg.PoolClient,
+  w: string,
+  id: string,
+  value: RecurrenceChangeInput,
+  now: () => Date,
+) {
+  const request = recurrenceChangeInput.parse(value),
+    series = (await readSeries(c, w, id))[0];
+  if (!series) throw new Error('NOT_FOUND');
+  if (series.version !== request.expectedVersion) throw new Error('CONFLICT');
+  const instant = now(),
+    clock = () => instant,
+    settings = await context(c, w, clock);
+  if (request.from <= settings.asOf) throw new Error('INVALID_INPUT');
+  if (
+    request.input &&
+    (request.input.kind !== series.kind ||
+      recurrenceAnchor(request.input) < request.from)
+  )
+    throw new Error('INVALID_INPUT');
+  const rows = (
+    await c.query(
+      `SELECT coalesce(o.task_id,o.event_id) AS id,o.scheduled_date::text AS date,
+    o.baseline_version,o.withdrawn,coalesce(t.version,e.version) AS version,t.status,
+    coalesce(t.planned_date,e.start_date)::text AS day,e.start_at
+    FROM kompass.recurrence_occurrences o
+    LEFT JOIN kompass.tasks t ON t.workspace_id=o.workspace_id AND t.id=o.task_id
+    LEFT JOIN kompass.calendar_events e ON e.workspace_id=o.workspace_id AND e.id=o.event_id
+    WHERE o.workspace_id=$1 AND o.series_id=$2 AND o.scheduled_date >= $3::date
+    AND (NOT o.withdrawn OR NOT coalesce(t.archived,e.archived))
+    ORDER BY o.scheduled_date,o.generation LIMIT 1001`,
+      [w, series.id, request.from],
+    )
+  ).rows;
+  if (rows.length > 1000) throw new Error('RANGE_TOO_LARGE');
+  const cancel: RecurrenceChangePreview['cancel'] = [],
+    preserved: RecurrenceChangePreview['preserved'] = [];
+  for (const row of rows) {
+    const snapshot = {
+      id: row.id as string,
+      date: row.date as string,
+      version: row.version as number,
+    };
+    const day = row.start_at
+      ? localDate(row.start_at, settings.timeZone)
+      : row.day;
+    const reason =
+      (day && day <= settings.asOf) || (row.start_at && row.start_at <= instant)
+        ? 'past'
+        : row.status === 'completed'
+          ? 'completed'
+          : row.withdrawn || row.version !== row.baseline_version
+            ? 'edited'
+            : null;
+    if (reason) preserved.push({ ...snapshot, reason });
+    else cancel.push(snapshot);
+  }
+  const reserved = new Set(preserved.map((row) => row.date));
+  const prepared = request.input
+    ? await prepare(c, w, request.input, clock)
+    : null;
+  const expanded = prepared?.expanded ?? null;
+  if (expanded) {
+    expanded.occurrences = expanded.occurrences.filter(
+      (row) => !reserved.has(row.date),
+    ) as typeof expanded.occurrences;
+    if (!expanded.occurrences.length) throw new Error('INVALID_INPUT');
+  }
+  const preview = recurrenceChangePreview.parse({
+    ...settings,
+    seriesId: series.id,
+    version: series.version,
+    kind: series.kind,
+    from: request.from,
+    cancel,
+    preserved,
+    occurrences:
+      expanded?.occurrences.map((row) => ({
+        date: row.date,
+        time: row.resolvedTime ?? null,
+      })) ?? [],
+    skipped: expanded?.skipped ?? [],
+  });
+  return { request, series, expanded, preview };
+}
 export function createRecurrenceStore(pool: pg.Pool, now = () => new Date()) {
   return {
     list(actor: string, w: string) {
@@ -137,6 +229,83 @@ export function createRecurrenceStore(pool: pg.Pool, now = () => new Date()) {
       return withActor(pool, actor, async (c) => {
         await c.query('SELECT kompass.lock_content_workspace($1)', [w]);
         return (await prepare(c, w, input, now)).preview;
+      });
+    },
+    previewChange(
+      actor: string,
+      w: string,
+      id: string,
+      value: RecurrenceChangeInput,
+    ) {
+      return withActor(pool, actor, async (c) => {
+        await c.query('SELECT kompass.lock_content_workspace($1)', [w]);
+        return (await prepareChange(c, w, id, value, now)).preview;
+      });
+    },
+    change(actor: string, w: string, id: string, value: RecurrenceChange) {
+      return withActor(pool, actor, async (c) => {
+        await c.query('SELECT kompass.lock_content_workspace($1)', [w]);
+        const request = recurrenceChange.parse(value),
+          seriesId = id.toLowerCase(),
+          payload = { ...request, seriesId };
+        const previous = (
+          await c.query(
+            'SELECT series_id,payload FROM kompass.recurrence_requests WHERE workspace_id=$1 AND request_id=$2',
+            [w, request.requestId],
+          )
+        ).rows[0];
+        if (previous) {
+          if (!isDeepStrictEqual(previous.payload, payload))
+            throw new Error('CONFLICT');
+          return (await readSeries(c, w, previous.series_id))[0]!;
+        }
+        const plan = await prepareChange(c, w, seriesId, request, now);
+        if (!isDeepStrictEqual(plan.preview, request.expectedPreview))
+          throw new Error('PREVIEW_CHANGED');
+        const ids = plan.preview.cancel.map((row) => row.id),
+          table = plan.series.kind === 'task' ? 'tasks' : 'calendar_events',
+          column = plan.series.kind === 'task' ? 'task_id' : 'event_id';
+        await c.query(
+          `UPDATE kompass.${table} SET archived=true,version=version+1 WHERE workspace_id=$1 AND id=ANY($2::uuid[])`,
+          [w, ids],
+        );
+        await c.query(
+          `UPDATE kompass.recurrence_occurrences SET withdrawn=true WHERE workspace_id=$1 AND series_id=$2 AND ${column}=ANY($3::uuid[])`,
+          [w, seriesId, ids],
+        );
+        if (plan.expanded)
+          await materialize(
+            c,
+            w,
+            seriesId,
+            plan.series.generation + 1,
+            plan.expanded,
+            now,
+          );
+        const input = request.input;
+        if (input)
+          await c.query(
+            `UPDATE kompass.recurrence_series SET template=$3,frequency=$4,cadence_interval=$5,start_date=$6,until_date=$7,generation=generation+1,version=version+1,stopped_from=NULL WHERE workspace_id=$1 AND id=$2`,
+            [
+              w,
+              seriesId,
+              JSON.stringify(input.template),
+              input.rule.frequency,
+              input.rule.interval,
+              recurrenceAnchor(input),
+              input.rule.until,
+            ],
+          );
+        else
+          await c.query(
+            'UPDATE kompass.recurrence_series SET version=version+1,stopped_from=$3 WHERE workspace_id=$1 AND id=$2',
+            [w, seriesId, request.from],
+          );
+        await c.query(
+          'INSERT INTO kompass.recurrence_requests(workspace_id,request_id,series_id,payload) VALUES($1,$2,$3,$4)',
+          [w, request.requestId, seriesId, JSON.stringify(payload)],
+        );
+        return (await readSeries(c, w, seriesId))[0]!;
       });
     },
     create(actor: string, w: string, value: RecurrenceCreate) {

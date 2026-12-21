@@ -81,13 +81,22 @@ beforeAll(async () => {
     ).json().user;
     identities[person] = { ...account, cookie: signed };
   }
-  legacyTask = (
-    await post('alex', root('alex') + '/tasks', {
-      title: 'Befintlig uppgift',
-      plannedDate: '2027-01-04',
-      checklist: [{ id: randomUUID(), text: 'Behåll mig', done: true }],
-    })
-  ).json().id;
+  legacyTask = await withActor(
+    runtime,
+    identities.alex!.id,
+    async (c) =>
+      (
+        await c.query(
+          "INSERT INTO kompass.tasks(workspace_id,title,description,priority,status,planned_date,checklist) VALUES($1,'Befintlig uppgift','','normal','inbox','2027-01-04',$2) RETURNING id",
+          [
+            identities.alex!.personalWorkspaceId,
+            JSON.stringify([
+              { id: randomUUID(), text: 'Behåll mig', done: true },
+            ]),
+          ],
+        )
+      ).rows[0].id,
+  );
   legacyGoal = (
     await post('alex', root('alex') + '/goals', {
       type: 'qualitative',
@@ -108,7 +117,7 @@ beforeAll(async () => {
     entries: ['Behåll punkten'],
   });
   beforeUpgrade = {
-    tasks: (await get('alex', root('alex') + '/tasks')).json().tasks,
+    tasks: await legacyTaskRows(),
     templates: (
       await get('alex', root('alex') + '/checklist-templates')
     ).json(),
@@ -200,9 +209,7 @@ it('upgrades existing planning data and returns a usable calendar without an ann
   expect(response.json().tasks.map((t: { id: string }) => t.id)).toEqual([
     legacyTask,
   ]);
-  expect((await get('alex', p + '/tasks')).json().tasks).toEqual(
-    beforeUpgrade.tasks,
-  );
+  expect(await legacyTaskRows()).toEqual(beforeUpgrade.tasks);
   expect((await get('alex', p + '/checklist-templates')).json()).toEqual(
     beforeUpgrade.templates,
   );
@@ -616,3 +623,14 @@ it('selects only the actual civil date across a disjoint midnight rollback', asy
   );
   expect(november.events).toHaveLength(0);
 });
+
+async function legacyTaskRows() {
+  return withActor(runtime, identities.alex!.id, async (c) =>
+    (
+      await c.query(
+        'SELECT row_to_json(t) AS row FROM kompass.tasks t WHERE id=$1',
+        [legacyTask],
+      )
+    ).rows.map((r) => r.row),
+  );
+}

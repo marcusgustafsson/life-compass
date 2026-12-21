@@ -17,7 +17,7 @@ import {
   calendarDays,
   resolveEventTime,
 } from './calendar-time';
-const columns = `e.id,e.workspace_id AS "workspaceId",e.title,e.description,e.location,e.category,e.kind,e.start_date::text AS "startDate",e.end_date::text AS "endDate",to_char(e.local_start,'YYYY-MM-DD"T"HH24:MI') AS "localStart",e.time_zone AS "timeZone",e.duration_minutes AS "durationMinutes",e.disambiguation,e.start_at AS "startAt",e.end_at AS "endAt",e.archived,e.version,(SELECT time_zone FROM kompass.workspaces WHERE id=e.workspace_id) AS "displayZone",
+const columns = `(SELECT series_id FROM kompass.recurrence_occurrences o WHERE o.workspace_id=e.workspace_id AND o.event_id=e.id) AS "seriesId",(SELECT scheduled_date::text FROM kompass.recurrence_occurrences o WHERE o.workspace_id=e.workspace_id AND o.event_id=e.id) AS "occurrenceDate",e.id,e.workspace_id AS "workspaceId",e.title,e.description,e.location,e.category,e.kind,e.start_date::text AS "startDate",e.end_date::text AS "endDate",to_char(e.local_start,'YYYY-MM-DD"T"HH24:MI') AS "localStart",e.time_zone AS "timeZone",e.duration_minutes AS "durationMinutes",e.disambiguation,e.start_at AS "startAt",e.end_at AS "endAt",e.archived,e.version,(SELECT time_zone FROM kompass.workspaces WHERE id=e.workspace_id) AS "displayZone",
  coalesce((SELECT jsonb_agg(jsonb_build_object('id',p.user_id,'name',p.recorded_name) ORDER BY p.user_id) FROM kompass.calendar_event_participants p WHERE p.workspace_id=e.workspace_id AND p.event_id=e.id),'[]'::jsonb) AS participants`;
 async function readEvents(
   c: pg.PoolClient,

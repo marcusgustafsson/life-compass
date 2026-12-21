@@ -2,6 +2,9 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type pg from 'pg';
 import { z } from 'zod';
 import {
+  recurrenceChangeInput,
+  recurrenceChangePreview,
+  recurrenceChange,
   recurrenceInput,
   recurrenceCreate,
   recurrencePreview,
@@ -76,5 +79,43 @@ export function registerRecurrenceRoutes(
         workspaceParams.parse(req.params).id,
         recurrenceCreate.parse(req.body),
       ),
+  );
+  app.post(
+    root + '/:seriesId/preview-change',
+    {
+      schema: {
+        params: json(params),
+        body: json(recurrenceChangeInput),
+        response: { 200: json(recurrenceChangePreview) },
+      },
+    },
+    (req) => {
+      const p = params.parse(req.params);
+      return store.previewChange(
+        actor(req),
+        p.id,
+        p.seriesId,
+        recurrenceChangeInput.parse(req.body),
+      );
+    },
+  );
+  app.post(
+    root + '/:seriesId/change',
+    {
+      schema: {
+        params: json(params),
+        body: json(recurrenceChange),
+        response: { 200: json(seriesSchema) },
+      },
+    },
+    (req) => {
+      const p = params.parse(req.params);
+      return store.change(
+        actor(req),
+        p.id,
+        p.seriesId,
+        recurrenceChange.parse(req.body),
+      );
+    },
   );
 }

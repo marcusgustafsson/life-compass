@@ -91,6 +91,8 @@ export const eventUpdate = z.discriminatedUnion('kind', [
   timedInput.extend(edit),
 ]);
 const metadata = {
+  seriesId: z.uuid().nullable().optional(),
+  occurrenceDate: z.iso.date().nullable().optional(),
   ...content,
   id: z.uuid(),
   workspaceId: z.uuid(),

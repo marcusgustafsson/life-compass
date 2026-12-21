@@ -63,9 +63,9 @@ Interfaces: createRecurrenceStore(pool,now).list(actor,w), .get(actor,w,id), .pr
 Files: database/recurrence.ts+integrationtests, contracts recurrence mutations; task/event projections expose own-workspace seriesId/occurrenceDate where present.
 Interfaces: previewChange(actor,w,id,{expectedVersion,from,input|null}) and change(actor,w,id,{requestId,expectedVersion,from,input|null,expectedPreview}). Null input means stop. Preview returns child-version vector (all unwithdrawn relevant rows), wouldCancel IDs, preserved IDs/reasons and generated/skipped dates. Preserve past/currentday, completedtasks and childversion!=baseline. Exceptions reserveoriginaldate. Mark untouched cancelled rows withdrawn and archive/version them; generate replacement rows in a new series generation, versionseries, all under lock. Existing IDs and originaldate links never move. Stored request results make replay idempotent; stale changed input or childvector409. GET ordinary task/event includes optional series provenance, never private references.
 
-- [ ] RED completed/edited/cancelled/moved/past preservation, source-zone tomorrow already displayed today, repeated cutovers, stopped/resumed finite generations, explicit snapshot conflicts from held child edits, request retry and removal races.
-- [ ] GREEN minimal locked change plan and apply; UI-ready preserved/cancelled counts and explicit dates.
-- [ ] Verify full PG/unit/type/lint/build and commit.
+- [x] RED completed/edited/cancelled/moved/past preservation, source-zone tomorrow already displayed today, repeated cutovers, stopped/resumed finite generations, explicit snapshot conflicts from held child edits, request retry and removal races.
+- [x] GREEN minimal locked change plan and apply; UI-ready preserved/cancelled counts and explicit dates.
+- [x] Verify full PG/unit/type/lint/build and commit.
 
 ### Task 4: Complete recurrence journey
 
