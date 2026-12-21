@@ -8,7 +8,7 @@ Store one-shot schedules with the original local time, named or fixed-offset zon
 
 ForceRLS, column grants, state guards and group→workspace locks protect the database independently of HTTP handlers. Runtime cannot create deliveries or update attempt counters. A separate restricted worker produces an atomic inbox delivery and retries failures without exposing text in logs. The owner-scoped inbox uses50-entry cursor pages and one-way dismissal. A versioned application-only function authorizes manual retries without granting runtime access to attempt counters. No external notification provider or cloud scheduler is introduced.
 
-The implementation plan defines worker/inbox behavior and verification. The final review, additive migration application and actual local CLI-to-inbox verification pass. Both exact-HEAD CI runs remain the GitHub delivery gate. Hosted scheduling and operational retention/export/deletion remain release work.
+The implementation plan defines worker/inbox behavior and verification. The final review, additive migration application and actual local CLI-to-inbox verification pass. Both exact-HEAD GitHub CI runs passed; see the implementation log for the delivered commit. Hosted scheduling and operational retention/export/deletion remain release work.
 
 The local CLI rejects connection-string target overrides and audits the worker's role flags, memberships, ownership and effective application privileges at setup and on each tick. Non-callable trigger routines are excluded from EXECUTE checks; table writes and ownership remain forbidden. Idle pool errors produce generic counts and watch mode resumes at its next bounded tick. No raw database errors or account content are logged.
 

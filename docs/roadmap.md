@@ -216,7 +216,7 @@ Status: completed and independently reviewed/verified locally with **364 passing
 
 ### Epic 6.3: Weekly planning and reminders
 
-Status: independently reviewed and verified locally with **488 passing tests**. Weekly planning, individual contributions and immutable reviews are joined by private opt-in reminders, a paged inbox and bounded retryable local delivery. Reviewed migrations0014–0015 are applied locally. Actual authenticated frontend-proxy creation, real due-time CLI delivery, no duplicate on rerun, dismissal and opt-out cancellation pass. Both exact-HEAD GitHub checks remain the delivery gate; see the [reminder plan](superpowers/plans/2026-12-21-reminders.md) and [PR checks](https://github.com/marcusgustafsson/life-compass/pull/1/checks). Hosted scheduling and external channels are separate release work.
+Status: completed and independently reviewed/verified locally with **488 passing tests**. Weekly planning, individual contributions and immutable reviews are joined by private opt-in reminders, a paged inbox and bounded retryable local delivery. Reviewed migrations0014–0015 are applied locally. Actual authenticated frontend-proxy creation, real due-time CLI delivery, no duplicate on rerun, dismissal and opt-out cancellation pass. Both exact-HEAD GitHub checks50761809172/50761800222 passed fore1455eb; see the [reminder plan](superpowers/plans/2026-12-21-reminders.md) and [PR checks](https://github.com/marcusgustafsson/life-compass/pull/1/checks). Hosted scheduling and external channels are separate release work.
 
 - [x] Define acceptance and write/run failing behavior tests.
 - [x] Implement: Values-based priorities, timeboxing/recovery, weekly reviews, opt-in reminders and retryable background work.
@@ -350,7 +350,7 @@ Minor deferred: retry demo uses Storybook Reload story for reset; its check-agai
 
 2026-12-20: phases 4.1–4.3 passed local review and 164 tests (26 unit/API/component/contract, 39 PostgreSQL, 4 infrastructure, 34 app browser, 61 catalog). See the [execution record](implementation-log.md) for scope and deferred minor follow-ups.
 
-Next task after reminder GitHub delivery: phase7.1 manual assets/liabilities and immutable balance history; see the [financial balances plan](superpowers/plans/2026-12-21-financial-balances.md).
+Next task: phase7.1 manual assets/liabilities and immutable balance history; see the [financial balances plan](superpowers/plans/2026-12-21-financial-balances.md).
 
 2026-12-20: phase 5 local verification passes 209 tests (33 unit/API/component/contract, 49 PostgreSQL, 4 infrastructure, 62 app browser, 61 catalog), including independent-review regressions. Locked installation, typecheck, lint, formatting, application/catalog builds and credential-free synth passed. Additive migrations 0006–0008 are applied locally; hosted release gates remain open. See [PR checks](https://github.com/marcusgustafsson/life-compass/pull/1/checks) for GitHub delivery status.
 
