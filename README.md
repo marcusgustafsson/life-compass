@@ -2,7 +2,7 @@
 
 A personal and group life OS for family and friends connecting values, annual direction, everyday choices and reflection.
 
-**Status: local planning preview.** Independent accounts/groups, configurable Life Compasses, immutable Life Wheel history/comparison, selected read-sharing, annual plans/goals, milestones and recorded reviews are implemented. Epic 6.1 adds standalone goal history, projects, tasks, subtasks and reusable checklist templates; it is independently reviewed and verified locally. Use fictional `.test` accounts locally. The internal calendar and finite recurring task/event series are implemented, including explicit previews and future-only changes. Live Cognito and AWS hosting remain release work; weekly planning and immutable weekly reflections are independently reviewed and verified locally. Private opt-in in-app reminders and a restricted local delivery worker are independently reviewed and verified locally. Source is public; application data is authorization-controlled.
+**Status: local planning preview.** Independent accounts/groups, configurable Life Compasses, immutable Life Wheel history/comparison, selected read-sharing, annual plans/goals, milestones and recorded reviews are implemented. Epic 6.1 adds standalone goal history, projects, tasks, subtasks and reusable checklist templates; it is independently reviewed and verified locally. Use fictional `.test` accounts locally. The internal calendar and finite recurring task/event series are implemented, including explicit previews and future-only changes. Live Cognito and AWS hosting remain release work; weekly planning and immutable weekly reflections are independently reviewed and verified locally. Private opt-in in-app reminders and a restricted local delivery worker are independently reviewed and verified locally. Manual assets/liabilities and immutable balance history are independently reviewed and verified locally. Source is public; application data is authorization-controlled.
 
 ## Start here
 
@@ -14,7 +14,7 @@ A personal and group life OS for family and friends connecting values, annual di
 - [Security](docs/security.md) · [Testing](docs/testing-strategy.md)
 - [Design system](docs/design-system.md)
 - [AWS and GitHub deployment](docs/deployment.md)
-- [Latest implementation slice](docs/superpowers/plans/2026-12-21-reminders.md)
+- [Latest implementation slice](docs/superpowers/plans/2026-12-21-financial-balances.md)
 - [Agent instructions](AGENTS.md)
 
 ## Development
@@ -37,6 +37,8 @@ Readiness checks database access and the base account-schema migration floor thr
 Public technical endpoints: `/health/live`, `/health/ready`, `/openapi.json`. Account, group and planning routes are documented in OpenAPI. Open `/account` to use fictional `.test` accounts; `/groups` lists your groups; `/overview` lets you switch between Mitt liv, a group and Samlad översikt. Each overview card links to its compass, wheel, shared reflections, annual plans, standalone goals, tasks and projects. `/workspaces/:id/goals` includes financial/frequency metrics and immutable history. `/workspaces/:id/tasks` supports title-only inbox capture, dated/assigned tasks, one-level subtasks, checklists and templates; `/workspaces/:id/projects` groups related tasks. Templates create independent copies and task completion never silently completes a goal or another task. Annual plans have independent years, reusable goals, milestones with month navigation/timeline, and immutable period reviews with individual group contributions. Start by adding a life area, then record a reflection. Sharing previews only selected fields; recipients receive a read-only copy. Create an invitation for a second fictional address, then open its link in a separate browser profile/private window. The recipient signs in with that address and explicitly accepts. No email is sent.
 
 Weekly planning lives at `/workspaces/:id/week` and opens the current week in the workspace time zone. Choose a date to view its Monday-start week, add optional priorities/reasons/context links and recovery intentions, or follow the week's calendar link to schedule time. Each member writes their own contribution. An explicit review preview captures a stable historical snapshot; later edits do not rewrite it. Empty schedules and plans without an annual plan are supported. Group planning never includes a member's private workspace. Apply all committed migrations before trying the weekly flow.
+
+Manual finances live at `/workspaces/:id/finance`. Record assets and liabilities in SEK, EUR or USD; each currency keeps its own exact totals. Currency stays fixed on a record, while amount, title, type and note can be edited. Archive/restore keeps older records available. Preview and explicitly save a dated balance snapshot; later edits do not rewrite history. “Avser datum” is your chosen date, while “Sparad” shows when the manual figures were actually recorded. Existing financial goals retain separate progress and currencies. Savings, upcoming expenses and scenarios remain later work. Reviewed migration0016 is applied locally; run all committed migrations before using this flow.
 
 ```sh
 pnpm test

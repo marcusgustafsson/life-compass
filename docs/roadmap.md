@@ -229,7 +229,7 @@ Dependencies: 6. Exit criteria: Specialized planning is useful without external 
 
 ### Epic 7.1: Manual financial planning
 
-Status: in progress. Exact manual asset/debt contracts, authorized balance records, immutable currency and archive/restore APIs pass108 unit and135 PostgreSQL tests with static/build checks. Migration0016 remains unapplied persistently. Snapshot history, UI, independent review and delivery remain in the [financial balances plan](superpowers/plans/2026-12-21-financial-balances.md); savings/expenses/scenarios follow separately.
+Status: in progress. Manual assets/liabilities, exact currency-separated balances, archive/restore and immutable snapshot history are completed and verified locally after independent review:556 tests, static/build/synth checks and actual authenticated frontend-proxy verification pass. Reviewed migration0016 is applied locally. [Savings plans and upcoming expenses](superpowers/plans/2026-12-21-savings-expenses.md) are prepared next; configurable capital scenarios follow separately. GitHub delivery is checked through [PR1](https://github.com/marcusgustafsson/life-compass/pull/1/checks).
 
 - [ ] Define acceptance and write/run failing behavior tests.
 - [ ] Implement: Savings/assets/liabilities/history, financial milestones and scenario projections.
@@ -350,7 +350,7 @@ Minor deferred: retry demo uses Storybook Reload story for reset; its check-agai
 
 2026-12-20: phases 4.1–4.3 passed local review and 164 tests (26 unit/API/component/contract, 39 PostgreSQL, 4 infrastructure, 34 app browser, 61 catalog). See the [execution record](implementation-log.md) for scope and deferred minor follow-ups.
 
-Next task: phase7.1 manual assets/liabilities and immutable balance history; see the [financial balances plan](superpowers/plans/2026-12-21-financial-balances.md).
+Next task: phase7.1 monthly savings plans and upcoming expenses; see the [prepared implementation plan](superpowers/plans/2026-12-21-savings-expenses.md).
 
 2026-12-20: phase 5 local verification passes 209 tests (33 unit/API/component/contract, 49 PostgreSQL, 4 infrastructure, 62 app browser, 61 catalog), including independent-review regressions. Locked installation, typecheck, lint, formatting, application/catalog builds and credential-free synth passed. Additive migrations 0006–0008 are applied locally; hosted release gates remain open. See [PR checks](https://github.com/marcusgustafsson/life-compass/pull/1/checks) for GitHub delivery status.
 
