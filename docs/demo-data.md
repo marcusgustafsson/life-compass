@@ -1,0 +1,50 @@
+# Local demonstration data
+
+Status: implemented and verified locally. This is a fictional local account and group, created through the normal application API in development authentication mode. No new charts are part of this slice; the populated screens make the existing visualizations and their next improvements reviewable.
+
+Acceptance: populate all implemented product areas with connected examples; use current Stockholm dates; preserve personal/group boundaries; support repeated setup without duplicates or overwriting a completed demo; provide a convenient explicit demo sign-in; keep the script local-only and out of production authentication. No real data, messages, external integrations or database-owner bypass.
+
+## Open the demo
+
+Start the application using the README, with all migrations applied and development authentication enabled. In a separate terminal run:
+
+```sh
+pnpm demo:seed
+```
+
+The first setup takes about two minutes because it respects the real API rate limit. Keep the application running. Open [the local demo](http://localhost:5173/account?demo=1&returnTo=/overview) and choose **Öppna demokontot**. This explicitly signs in as **Alex Demo**, `alex.demo@kompass.test`, including when another local account is already signed in. No password is used by local development authentication. The shortcut is absent in Cognito mode.
+
+For another local port, set `DEMO_ORIGIN`, for example `DEMO_ORIGIN=http://localhost:5174 pnpm demo:seed`. Only loopback origins are accepted; redirects are disabled and the authentication mode is checked before any write. The tool uses normal authorized API operations and the restricted application database role. It does not create production accounts or require database-owner access.
+
+## Explore connected examples
+
+| Area              | Fictional examples                                                                                                   |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Personal compass  | Six life areas, values, a role, mission, vision, principles, boundaries and more/less intentions                     |
+| Life Wheel        | Three dated assessments with different ratings and private reflection text                                           |
+| Annual direction  | Current and next year, quarterly priorities, four milestones per year and a saved current-year review                |
+| Goals             | Six goals covering qualitative, numeric, financial, milestone and frequency progress, including a completed goal     |
+| Everyday planning | Three projects in different states, inbox/planned/active/completed/paused tasks, a checklist and a reusable template |
+| Calendar          | Timed and all-day events, two recurring series and dated tasks                                                       |
+| Weekly planning   | Current and previous weeks, priorities, contributions and a saved previous-week reflection                           |
+| Reminders         | One future, private, opt-in reminder per workspace; delivery still requires the separate local worker                |
+| Finance           | Five active accounts across SEK/EUR, one archived account and three dated balance snapshots                          |
+| Groups            | **Vardagslaget · Demo**, with Alex and Sam, a pending invitation for Kim and separate shared planning content        |
+
+Try following a goal into an annual plan, a project and the current week. Change a task, record progress, or compare the saved Life Wheel and financial snapshots. Older snapshots remain unchanged when current content changes. Financial currencies stay separate; the demo does not invent an exchange rate or combined life score.
+
+Switch the overview selector between **Mitt liv**, **Vardagslaget · Demo** and the combined overview. The group has its own planning data. Its shared reflection **Det jag vill dela med laget** is a read-only copy of two selected personal areas and only their satisfaction ratings and desired direction; private reflection text is excluded.
+
+To inspect the member perspective, use the normal local account form with **Sam Demo**, `sam.demo@kompass.test`, in a separate browser profile. Sam can read the group and the selected shared copy, but cannot read Alex's private workspace. All names, invitations and amounts are fictional. No invitation email is sent.
+
+## Persistence and limits
+
+Dates are relative to the first setup in Europe/Stockholm. Re-running the command preserves a completed demo, including your edits, and does not roll its dates forward. The compass principle **Det här är en demo** marks completed setup; leave it in place. Interrupted setup can resume using existing records. Run one setup at a time for the same database. There is no destructive reset command; ordinary edits are supported.
+
+The data lives in the existing local database and survives an application restart. The script does not read or populate other users' accounts. Planned monthly savings/expense, dreams/travel and external calendar/AI modules are not fabricated. A trip project illustrates existing planning, not an implemented travel module.
+
+## Verification and next steps
+
+The browser journey checks connected data, exact financial totals, private/group access, selected sharing and preservation of edits on a second setup. It signs in through the explicit demo action and checks populated overview, Life Wheel, annual plan and finance screens at 1280px and 320px with axe. The actual persistent local demo was also visited across thirteen routes. See the implementation log for executed checks.
+
+Next, refine the dashboard around current priorities and useful visual summaries: goal-specific progress, Life Wheel comparisons, annual milestones and financial history per currency. Keep underlying values and accessible text/table alternatives available. Then finish monthly savings/upcoming-expense persistence and UI. Real signup and an AWS test deployment follow the concrete hosting, cost and operational approval gates; development demo authentication must never be enabled there.

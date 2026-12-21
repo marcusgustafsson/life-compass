@@ -55,3 +55,28 @@ it('rejects external return paths and explains disabled account configuration', 
     '/auth/start?intent=login&returnTo=%2Fgroups',
   );
 });
+it('offers explicit demo sign-in only in development when requested', () => {
+  const { rerender } = render(
+    <MemoryRouter initialEntries={['/account?demo=1&returnTo=/overview']}>
+      <AccountPage
+        session={{ mode: 'development', user: null, csrfToken: 'test' }}
+      />
+    </MemoryRouter>,
+  );
+  expect(
+    screen.getByRole('button', { name: 'Öppna demokontot' }),
+  ).toBeVisible();
+  expect(
+    screen.getByText(/Allt innehåll i demokontot är påhittat/),
+  ).toBeVisible();
+  rerender(
+    <MemoryRouter initialEntries={['/account?demo=1&returnTo=/overview']}>
+      <AccountPage
+        session={{ mode: 'cognito', user: null, csrfToken: 'test' }}
+      />
+    </MemoryRouter>,
+  );
+  expect(
+    screen.queryByRole('button', { name: 'Öppna demokontot' }),
+  ).not.toBeInTheDocument();
+});

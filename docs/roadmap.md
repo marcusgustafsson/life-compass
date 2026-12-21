@@ -350,7 +350,7 @@ Minor deferred: retry demo uses Storybook Reload story for reset; its check-agai
 
 2026-12-20: phases 4.1–4.3 passed local review and 164 tests (26 unit/API/component/contract, 39 PostgreSQL, 4 infrastructure, 34 app browser, 61 catalog). See the [execution record](implementation-log.md) for scope and deferred minor follow-ups.
 
-Current priority: the latest warm glass refinement, [decision](adr/0018-warm-glass-interface.md). Monthly savings/expense contracts are verified; persistence and UI remain paused in the [savings plan](superpowers/plans/2026-12-21-savings-expenses.md).
+Current priority: the warm glass design is accepted and a connected [local demonstration](demo-data.md) is implemented and verified locally. The next proposed slice is a more compact dashboard and useful data visualizations using the populated examples. Monthly savings/expense contracts are verified; persistence and UI follow in the [savings plan](superpowers/plans/2026-12-21-savings-expenses.md). Hosted signup and an AWS test environment follow the concrete cost and operational approval gates.
 
 2026-12-20: phase 5 local verification passes 209 tests (33 unit/API/component/contract, 49 PostgreSQL, 4 infrastructure, 62 app browser, 61 catalog), including independent-review regressions. Locked installation, typecheck, lint, formatting, application/catalog builds and credential-free synth passed. Additive migrations 0006–0008 are applied locally; hosted release gates remain open. See [PR checks](https://github.com/marcusgustafsson/life-compass/pull/1/checks) for GitHub delivery status.
 
@@ -365,3 +365,5 @@ Current priority: the latest warm glass refinement, [decision](adr/0018-warm-gla
 CI follow-up: a reproduced finance render/focus race is fixed and all46 finance browser cases pass locally. The complete CI job now has20minutes after a run exhausted15minutes despite passing246 app and65 catalog cases. Per-test limits and assertions are unchanged; exact-commit full CI remains the delivery gate.
 
 2026-12-21: additional app references are implemented as a warm dark-glass presentation with compact summary cards. CSS-only scope; existing functions, permissions and grouped navigation are retained. Local verification passes74 app,65 catalog and118 unit checks, plus12 final redesign rechecks; full remote status is available in the PR checks.
+
+2026-12-21: warm glass commit `5626a2a` passed both GitHub checks. The user accepted the design and requested populated examples. The [local demo](demo-data.md) is now implemented and verified with123 unit tests and18 focused browser cases, plus an actual thirteen-route local tour. Alex and Sam demonstrate private versus group content, selected sharing and connected examples throughout implemented areas. New-commit remote CI remains pending. Improved data visualization is next proposed work; savings/expenses persistence and hosted release gates remain open.

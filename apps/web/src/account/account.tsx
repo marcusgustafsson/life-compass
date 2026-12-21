@@ -1,5 +1,8 @@
 import type { Session } from '@kompass/contracts/accounts';
-import { returnPath } from '@kompass/contracts/accounts';
+import {
+  returnPath,
+  developmentDemoAccount,
+} from '@kompass/contracts/accounts';
 import { Button, Field } from '@kompass/design-system';
 import { useLocation } from 'react-router';
 import { z } from 'zod';
@@ -17,6 +20,28 @@ export function AccountPage({ session }: { session: Session }) {
       <h1>{m.accountTitle}</h1>
       <p className={styles.lead}>{m.accountLead}</p>
       {params.has('error') && <p role="alert">{m.loginError}</p>}
+      {params.get('demo') === '1' && session.mode === 'development' && (
+        <section className={styles.card}>
+          <h2>{m.demoTitle}</h2>
+          <p>{m.demoNote}</p>
+          <ActionForm
+            label={m.demoOpen}
+            action={async () => {
+              const result = await api(
+                '/api/development/accounts',
+                z.object({ redirect: z.string() }),
+                {
+                  method: 'POST',
+                  csrf: session.csrfToken,
+                  body: { ...developmentDemoAccount, returnTo: '/overview' },
+                },
+              );
+              announceSessionChange();
+              location.assign(result.redirect);
+            }}
+          />
+        </section>
+      )}
       {session.user ? (
         <section className={styles.card}>
           <h2>{session.user.displayName}</h2>

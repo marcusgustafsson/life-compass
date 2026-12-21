@@ -23,7 +23,8 @@
     "build:storybook": "pnpm --filter @kompass/web build:storybook",
     "test:storybook": "playwright test --config playwright.storybook.config.ts",
     "db:local-roles": "tsx packages/database/src/local-roles-cli.ts",
-    "reminders:run": "tsx packages/database/src/reminder-worker-cli.ts"
+    "reminders:run": "tsx packages/database/src/reminder-worker-cli.ts",
+    "demo:seed": "tsx demo.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

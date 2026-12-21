@@ -9,6 +9,11 @@ export default defineConfig({
   use: { trace: 'retain-on-failure' },
   projects: [
     { name: 'desktop', use: { viewport: { width: 1280, height: 900 } } },
-    { name: 'mobile', use: { viewport: { width: 320, height: 740 } } },
+    {
+      name: 'mobile',
+      // Demo setup is API-heavy; its single case exercises both viewports.
+      testIgnore: '**/demo.spec.ts',
+      use: { viewport: { width: 320, height: 740 } },
+    },
   ],
 });

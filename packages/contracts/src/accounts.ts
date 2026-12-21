@@ -80,3 +80,9 @@ export type Session = z.infer<typeof sessionSchema>;
 export type Group = z.infer<typeof groupSchema>;
 export type GroupDetail = z.infer<typeof groupDetailSchema>;
 export type Invitation = z.infer<typeof invitationSchema>;
+
+// Public fictional identity for the local-only demonstration setup.
+export const developmentDemoAccount = {
+  email: 'alex.demo@kompass.test',
+  displayName: 'Alex Demo',
+};

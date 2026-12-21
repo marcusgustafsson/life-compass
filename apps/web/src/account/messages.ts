@@ -1,4 +1,8 @@
 export const m = {
+  demoTitle: 'Utforska Kompass med Alex Demo',
+  demoNote:
+    'Allt innehåll i demokontot är påhittat. Utforska ditt privata liv, en gemensam grupp och hur planerna hänger ihop. Du kan ändra och prova fritt.',
+  demoOpen: 'Öppna demokontot',
   account: 'Konto och grupper',
   groups: 'Dina grupper',
   personal: 'Ditt privata utrymme',
