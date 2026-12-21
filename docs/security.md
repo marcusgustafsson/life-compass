@@ -1,6 +1,6 @@
 # Security and privacy model
 
-Status: account sessions, group membership and personal/group workspace isolation are implemented and verified locally. Content-specific authorization, audit, hosted identity and operational controls remain release work. See [ADR 0008](adr/0008-accounts-groups-and-invitations.md).
+Status: account sessions, group membership and personal/group workspace isolation are implemented and verified locally. Content authorization through annual planning is verified locally; everyday planning is under final review. Audit, hosted identity and operational controls remain release work. See [ADR 0008](adr/0008-accounts-groups-and-invitations.md).
 
 ## Authorization matrix
 
@@ -55,3 +55,9 @@ Sharing reconstructs explicit selected fields from the owner's personal snapshot
 Migrations 0006–0008 force RLS on annual plans, goals, plan links, milestones, individual contributions and recorded reviews. Composite references constrain workspace and plan/year; runtime grants cannot move existing resources. New goal/area links require active authorized records. New assignments require an active workspace member; unchanged departed assignments retain attribution but confer no access.
 
 Every plan-affecting API write locks and reauthorizes the workspace before checking versions. Review capture uses the same lock, rejects stale plan versions and records coherent state. Runtime UPDATE/DELETE grants on recorded reviews are absent; contribution UPDATE policy restricts writes to the authenticated author. Authorization still applies to historical reads after group departure. Dashboard summaries omit reflection text. Export/deletion, retention and recovery remain mandatory hosted-beta gates.
+
+## Everyday planning boundaries (review pending)
+
+Migrations 0009–0011 preserve prior content and add immutable goal events, projects/tasks, workspace time-zone settings and checklist templates. Runtime grants prohibit editing goal events and moving resources. Composite resource references and current-member assignment checks apply to task/project links. One-level hierarchy changes and template application serialize under the content lock; expected task versions prevent duplicate/lost checklist updates. Runtime JSON input coercion is disabled: callers must supply the documented types. Protected URL filters are validated and contain no external redirects.
+
+Goal history and everyday summaries require current workspace authorization; group membership exposes no personal history/tasks/templates. New live goal fields remain optional in older immutable annual review snapshots. Hosted export/deletion/retention/recovery gates remain required before real data is accepted.

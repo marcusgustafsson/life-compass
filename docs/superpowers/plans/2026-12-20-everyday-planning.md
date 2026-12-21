@@ -49,9 +49,9 @@ Interfaces: Project {id,workspaceId,title,description,outcome,areaId,goalId,assi
 Files: migration0011_checklist_templates; everyday contracts/store/routes/UI; overview and project projections; tests/docs.
 Interfaces: Template {id,workspaceId,title,entries:string[1..30],archived,version}; GET/POST workspace/checklist-templates, POST /:id/edit. POST workspace/tasks/:taskId/apply-template {templateId,expectedVersion} appends independent fresh UUID checklist entries under workspace lock/version. GET workspace/everyday-summary returns real task inbox/open/attention counts and project links only from authorized resources; no task text leaked into foreign workspaces. Project filter includes real authorized tasks and non-paused/non-archived progress denominator.
 
-- [ ] RED template-copy independence, stale double application, entry bounds, cross-workspace and archived-template tests; expect absent paths.
-- [ ] GREEN template lifecycle/copy and projections; RED browser template application/edit independence and overview/project links then GREEN native UI.
-- [ ] Verify all phase 6.1 end-to-end/authorization/accessibility/upgrade/static/build tests; update ADR/domain/roadmap/evidence; commit.
+- [x] RED template-copy independence, stale double application, entry bounds, cross-workspace and archived-template tests; expect absent paths.
+- [x] GREEN template lifecycle/copy and projections; RED browser template application/edit independence and overview/project links then GREEN native UI.
+- [x] Verify all phase 6.1 end-to-end/authorization/accessibility/upgrade/static/build tests; update ADR/domain/roadmap/evidence; commit.
 
 ### Task 4: Independent review, delivery and continuation
 

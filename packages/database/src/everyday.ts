@@ -1,5 +1,6 @@
 import type pg from 'pg';
 import type {
+  Template,
   Project,
   Task,
   ProjectInput,
@@ -39,6 +40,30 @@ export async function readTasks(c: pg.PoolClient, w: string): Promise<Task[]> {
     ...t,
     completedAt: t.completedAt?.toISOString() ?? null,
   }));
+}
+export async function readTemplates(
+  c: pg.PoolClient,
+  w: string,
+): Promise<Template[]> {
+  return (
+    await c.query(
+      'SELECT id,workspace_id AS "workspaceId",title,entries,archived,version FROM kompass.checklist_templates WHERE workspace_id=$1 ORDER BY title,id',
+      [w],
+    )
+  ).rows;
+}
+function projectProgress(tasks: Task[], projects: Project[]) {
+  return projects.map((p) => {
+    const linked = tasks.filter((t) => t.projectId === p.id && !t.archived);
+    return {
+      id: p.id,
+      title: p.title,
+      status: p.status,
+      completed: linked.filter((t) => t.status === 'completed').length,
+      eligible: linked.filter((t) => t.status !== 'paused').length,
+      paused: linked.filter((t) => t.status === 'paused').length,
+    };
+  });
 }
 async function settings(c: pg.PoolClient, w: string) {
   await requireWorkspace(c, w);
@@ -129,13 +154,39 @@ export function createEverydayStore(pool: pg.Pool, now = () => new Date()) {
         };
       });
     },
+    summary(actor: string, w: string) {
+      return withActor(pool, actor, async (c) => {
+        await c.query('SELECT kompass.lock_content_workspace($1)', [w]);
+        const { timeZone } = await settings(c, w),
+          asOf = localDate(now(), timeZone),
+          tasks = (await readTasks(c, w)).filter((t) => !t.archived),
+          open = tasks.filter(
+            (t) => t.status !== 'completed' && t.status !== 'paused',
+          );
+        return {
+          timeZone,
+          asOf,
+          inbox: tasks.filter((t) => t.status === 'inbox').length,
+          open: open.length,
+          attention: open.filter((t) => t.dueDate && t.dueDate < asOf).length,
+          projects: projectProgress(
+            tasks,
+            (await readProjects(c, w)).filter((p) => !p.archived),
+          ),
+        };
+      });
+    },
     view(actor: string, w: string) {
       return withActor(pool, actor, async (c) => {
         await c.query('SELECT kompass.lock_content_workspace($1)', [w]);
-        const { timeZone } = await settings(c, w);
+        const { timeZone } = await settings(c, w),
+          tasks = await readTasks(c, w),
+          projects = await readProjects(c, w);
         return {
-          tasks: await readTasks(c, w),
-          projects: await readProjects(c, w),
+          tasks,
+          projects,
+          projectProgress: projectProgress(tasks, projects),
+          templates: await readTemplates(c, w),
           goals: await readGoals(c, w),
           areas: await readCompassItems(c, w),
           milestones: await readMilestones(c, w),

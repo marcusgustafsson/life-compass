@@ -1,3 +1,5 @@
+import { Link } from 'react-router';
+import { em } from '../everyday/messages';
 import { useState } from 'react';
 import type { Session } from '@kompass/contracts/accounts';
 import type { CompassItem } from '@kompass/contracts/planning';
@@ -113,6 +115,9 @@ export function GoalPanel({
                 <GoalMetrics goal={g} />
                 <div className={styles.page}>
                   <GoalHistory id={id} session={session} goalId={g.id} />
+                  <Link to={'/workspaces/' + id + '/tasks?goal=' + g.id}>
+                    {em.linkedTasks}
+                  </Link>
                   <Button onClick={() => setGoalEditor(g)}>{a.editGoal}</Button>
                   {plan && (!g.archived || linked) && (
                     <SaveForm

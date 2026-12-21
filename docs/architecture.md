@@ -1,6 +1,6 @@
 # Architecture
 
-Status: readiness, design system, accounts/sessions, group membership, workspace overview and core life planning are locally implemented and verified. Cognito hosting and annual planning remain unverified/planned. See [ADR 0001](adr/0001-initial-architecture.md).
+Status: readiness, design system, accounts/sessions, group membership, workspace overview and core life planning are locally implemented and verified. Annual planning is also verified locally; epic 6.1 everyday planning is awaiting final review. Cognito hosting remains unverified/planned. See [ADR 0001](adr/0001-initial-architecture.md).
 
 ## Boundaries
 
@@ -55,3 +55,9 @@ Annual plan, goal, milestone and review use cases extend the modular content bou
 The overview now adds a separate authorized annual-summary projection: real plan links, milestone counts and latest review period. It does not include contribution or conclusion text. A native month-button wheel, timeline and month detail share the same milestone records. Reviews copy explicit DTOs transactionally into immutable JSON; each period can have later recorded revisions. See [ADR 0010](adr/0010-annual-planning-and-recorded-reviews.md).
 
 The annual page consumes `/api/workspaces/:id/plans/:year/view`, a single locked projection containing all visible planning and review data. Its plan version and milestone time-zone/date projection are refreshed together before another capture can be accepted. Independent child caches cannot retain older milestones under a new capture version.
+
+## Everyday planning slice
+
+The standalone goal panel is reused by annual plans and records immutable explicit DTO events. Financial amounts retain exact decimal strings; frequency counts have explicit date intervals. Goal history has an authorized 50-event cursor protocol and refreshes on derived milestone events, not just metadata versions.
+
+Projects/tasks/checklist templates reuse workspace locks and optimistic versions. The single `/api/workspaces/:id/everyday/view` projection returns authorized resources, choices, template state, project counts and one workspace-zone date. Task/project deep links preserve only validated project/goal filters through sign-in. The overview reads a separate authorized count/projection endpoint, with no mixed metric scores. Templates append independent entries under the task version; recurrence and external calendars remain later work. See [ADR 0011](adr/0011-workspace-goals-and-everyday-planning.md).

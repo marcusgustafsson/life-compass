@@ -1,3 +1,4 @@
+import { Templates } from './templates';
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'react-router';
 import { Field } from '@kompass/design-system';
@@ -89,6 +90,14 @@ function Everyday({
           data={query.data}
           refresh={refresh}
           projectId={projectId}
+        />
+      )}
+      {mode === 'tasks' && (
+        <Templates
+          id={id}
+          session={session}
+          data={query.data}
+          refresh={refresh}
         />
       )}
       <section className={styles.card}>

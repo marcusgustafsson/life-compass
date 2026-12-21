@@ -69,3 +69,7 @@ Life Wheel uses interactive native-button bars as a responsive radar equivalent,
 ## Annual planning views
 
 Annual planning reuses owned Field, Select, Textarea, Button and feedback primitives. The twelve-month wheel uses native buttons in chronological DOM order, explicit selected state and accessible month/count labels; a timeline provides equivalent navigation context. Its narrow-screen geometry is regression-tested for overlapping controls. Qualitative goals show narrative, numeric goals show current/target/unit and progress, and milestone counts disclose paused exclusions. Recorded review comparisons preserve explicit period and capture dates.
+
+## Everyday planning views
+
+Goal, project, task and template editors reuse native labeled fields and submitted-editor handling. Checklist controls show their pending state and temporarily disable competing card actions; failures retain drafts and allow explicit reload. One-level subtasks identify their parent in text. Projects disclose completed/eligible/paused task counts rather than combining goal metrics. Template contents use an ordered list and copies retain independent checkbox identities. Standalone goals show typed amounts/count periods, dates/owners and immutable update history. Desktop/320px light/dark screenshots, keyboard capture and axe are included in app E2E; these remain distinct from a full manual screen-reader audit.

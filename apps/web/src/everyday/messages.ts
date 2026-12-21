@@ -1,4 +1,27 @@
 export const em = {
+  templates: 'Checklistmallar',
+  newTemplate: 'Ny checklistmall',
+  templateTitle: 'Mallens namn',
+  templateEntries: 'Punkter, en per rad',
+  templateHint:
+    'Skriv 1–30 punkter, högst 200 tecken per punkt. Varje användning skapar en egen kopia.',
+  saveTemplate: 'Spara mall',
+  editTemplate: 'Redigera mall',
+  archiveTemplate: 'Arkivera mall',
+  restoreTemplate: 'Återställ mall',
+  showArchivedTemplates: 'Visa arkiverade mallar',
+  emptyTemplates: 'Inga checklistmallar ännu.',
+  template: 'Checklistmall',
+  chooseTemplate: 'Välj mall',
+  applyTemplate: 'Lägg till från mall',
+  summary: 'Uppgifter och projekt',
+  inbox: 'Inkorg',
+  open: 'Öppna',
+  attention: 'Passerat datum',
+  linkedTasks: 'Visa kopplade uppgifter',
+  progress: (completed: number, eligible: number, paused: number) =>
+    `${completed} av ${eligible} uppgifter klara · ${paused} pausade`,
+
   tasks: 'Uppgifter',
   projects: 'Projekt',
   taskIntro: 'Fånga det du vill göra. Koppla ihop det senare, om det hjälper.',

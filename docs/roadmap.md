@@ -198,7 +198,7 @@ Dependencies: 5. Exit criteria: Direction connects to tasks, weekly plans and in
 
 ### Epic 6.1: Expanded goals and tasks
 
-Status: in progress. Expanded goal history and standalone views are under verification; projects/tasks/templates follow in the same plan.
+Status: implemented and verified locally with 245 passing tests; independent review and GitHub delivery are in progress. Standalone typed goals/history, projects, tasks, subtasks, checklist templates and overview links are present.
 
 - [ ] Define acceptance and write/run failing behavior tests.
 - [ ] Implement: Goal updates/history and remaining metrics; projects, inbox, tasks, subtasks, checklists/templates, ownership and links.

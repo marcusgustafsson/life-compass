@@ -1,3 +1,12 @@
+import {
+  templateInput,
+  templateUpdate,
+  templateSchema,
+  templatesRead,
+  applyTemplateInput,
+  everydaySummary,
+} from '@kompass/contracts/everyday';
+import { createChecklistStore } from '@kompass/database/checklists';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type pg from 'pg';
 import { z } from 'zod';
@@ -25,6 +34,86 @@ export function registerEverydayRoutes(
 ) {
   const store = createEverydayStore(pool),
     root = '/api/workspaces/:id';
+  const checklists = createChecklistStore(pool);
+  app.get(
+    root + '/checklist-templates',
+    {
+      schema: {
+        params: json(workspaceParams),
+        response: { 200: json(templatesRead) },
+      },
+    },
+    (req) => checklists.list(actor(req), workspaceParams.parse(req.params).id),
+  );
+  app.post(
+    root + '/checklist-templates',
+    {
+      schema: {
+        params: json(workspaceParams),
+        body: json(templateInput),
+        response: { 200: json(templateSchema) },
+      },
+    },
+    (req) =>
+      checklists.save(
+        actor(req),
+        workspaceParams.parse(req.params).id,
+        templateInput.parse(req.body),
+      ),
+  );
+  app.post(
+    root + '/checklist-templates/:resourceId/edit',
+    {
+      schema: {
+        params: json(resourceParams),
+        body: json(templateUpdate),
+        response: { 200: json(templateSchema) },
+      },
+    },
+    (req) => {
+      const p = resourceParams.parse(req.params),
+        i = templateUpdate.parse(req.body);
+      return checklists.save(
+        actor(req),
+        p.id,
+        i,
+        p.resourceId,
+        i.expectedVersion,
+        i.archived,
+      );
+    },
+  );
+  app.post(
+    root + '/tasks/:resourceId/apply-template',
+    {
+      schema: {
+        params: json(resourceParams),
+        body: json(applyTemplateInput),
+        response: { 200: json(taskSchema) },
+      },
+    },
+    (req) => {
+      const p = resourceParams.parse(req.params),
+        i = applyTemplateInput.parse(req.body);
+      return checklists.apply(
+        actor(req),
+        p.id,
+        p.resourceId,
+        i.templateId,
+        i.expectedVersion,
+      );
+    },
+  );
+  app.get(
+    root + '/everyday-summary',
+    {
+      schema: {
+        params: json(workspaceParams),
+        response: { 200: json(everydaySummary) },
+      },
+    },
+    (req) => store.summary(actor(req), workspaceParams.parse(req.params).id),
+  );
   app.get(
     root + '/planning-settings',
     {

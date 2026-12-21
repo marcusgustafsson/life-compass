@@ -102,7 +102,7 @@ test('captures, organizes and completes tasks with a project, subtask, checklist
   await page.getByRole('button', { name: 'Avbryt', exact: true }).click();
   await task.getByRole('button', { name: 'Arkivera uppgift' }).click();
   await expect(task).toHaveCount(0);
-  await page.getByLabel('Visa arkiverade').check();
+  await page.getByLabel('Visa arkiverade', { exact: true }).check();
   await task.getByRole('button', { name: 'Återställ uppgift' }).click();
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme });

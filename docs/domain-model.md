@@ -59,3 +59,11 @@ Shared assessment copies hold only selected values plus author/destination names
 `annual_plans` is unique by workspace/year and stores direction, quarterly text, time zone and optimistic version. `goals` stores type-specific qualitative/numeric/milestone state; `annual_plan_goals` links reusable goals to same-workspace plans. Decimal values remain exact strings at transport boundaries. `milestones` references a plan/year and optional goal/area, records target date, status, server completion time and historical assignee name. Paused and archived entries do not inflate progress denominators.
 
 `annual_contributions` is unique by workspace/plan/period/author, mutable only by that author. `annual_reviews` stores explicit period bounds, capture time, revision and schemaVersion=1 snapshot. Later resource edits and contribution changes cannot change previous revisions. See [ADR 0010](adr/0010-annual-planning-and-recorded-reviews.md).
+
+## Everyday planning implementation (epic 6.1, review pending)
+
+Goal events preserve typed financial/frequency/qualitative/numeric/milestone state, dates, assignee attribution and update reasons. Existing goals receive a migration baseline rather than fabricated historical updates. Task/project links do not automatically advance a goal; milestone-derived changes use their existing explicit goal calculation and event history.
+
+`projects` and `tasks` remain independently workspace-owned. Full writes use optimistic versions; tasks have a one-level parent relation, exact date-only due/planned fields, recorded assignees and bounded stable-ID checklists. Completion timestamps come from the server. `workspaces.time_zone` controls the returned task `asOf` date, independently of annual-plan zones. Cross-workspace resource references are denied by API checks and composite foreign keys.
+
+`checklist_templates` copy ordered entries into a task with fresh IDs, under the task version and a combined 30-entry maximum. Later edits never change a copy. Summary counts explicitly exclude archived tasks; open/overdue also exclude paused and completed. Project eligible counts exclude paused tasks and include explicit linked subtasks. No mixed metric or life score is produced. See [ADR 0011](adr/0011-workspace-goals-and-everyday-planning.md).

@@ -86,6 +86,13 @@ export function Projects({
         {rows.map((p) => (
           <article key={p.id} aria-label={p.title} className={styles.card}>
             <h2>{p.title}</h2>
+            {data.projectProgress
+              .filter((x) => x.id === p.id)
+              .map((x) => (
+                <p key={x.id}>
+                  {em.progress(x.completed, x.eligible, x.paused)}
+                </p>
+              ))}
             <p>
               {em.statuses[p.status]}
               {p.archived ? ' · ' + em.archived : ''}

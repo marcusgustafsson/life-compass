@@ -14,7 +14,8 @@
     "./annual-reviews": "./src/annual-reviews.ts",
     "./annual-view": "./src/annual-view.ts",
     "./goal-history": "./src/goal-history.ts",
-    "./everyday": "./src/everyday.ts"
+    "./everyday": "./src/everyday.ts",
+    "./checklists": "./src/checklists.ts"
   },
   "scripts": {
     "test": "vitest run --root ../.. packages/database/src",

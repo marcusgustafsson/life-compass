@@ -1,3 +1,4 @@
+import { TemplateApply } from './templates';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { Button, Field, Select } from '@kompass/design-system';
@@ -257,6 +258,34 @@ export function Tasks({
             )}
             <fieldset disabled={busy.has(t.id)} className={styles.controls}>
               <Checklist task={t} update={update} refresh={refresh} />
+              <TemplateApply
+                key={'template' + t.version}
+                templates={data.templates}
+                reload={async () => {
+                  await refresh();
+                }}
+                apply={async (templateId) => {
+                  setBusy((current) => new Set(current).add(t.id));
+                  try {
+                    await api(
+                      endpoint + '/' + t.id + '/apply-template',
+                      taskSchema,
+                      {
+                        method: 'POST',
+                        csrf: session.csrfToken,
+                        body: { templateId, expectedVersion: t.version },
+                      },
+                    );
+                    await refresh();
+                  } finally {
+                    setBusy((current) => {
+                      const next = new Set(current);
+                      next.delete(t.id);
+                      return next;
+                    });
+                  }
+                }}
+              />
               <Button onClick={() => editor.open({ task: t })}>
                 {em.editTask}
               </Button>

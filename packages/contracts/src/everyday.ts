@@ -115,7 +115,46 @@ export const tasksRead = z.object({
   asOf: z.iso.date(),
   timeZone: z.string(),
 });
+export const templateInput = z.object({
+  title,
+  entries: z.array(z.string().trim().min(1).max(200)).min(1).max(30),
+});
+export const templateUpdate = templateInput.extend({
+  expectedVersion: version,
+  archived: z.boolean(),
+});
+export const templateSchema = templateInput.extend({
+  id: z.uuid(),
+  workspaceId: z.uuid(),
+  archived: z.boolean(),
+  version,
+});
+export const templatesRead = z.object({ templates: z.array(templateSchema) });
+export const applyTemplateInput = z.object({
+  templateId: z.uuid(),
+  expectedVersion: version,
+});
+const projectProgress = z.object({
+  id: z.uuid(),
+  title: z.string(),
+  status: projectStatus,
+  completed: z.number().int().nonnegative(),
+  eligible: z.number().int().nonnegative(),
+  paused: z.number().int().nonnegative(),
+});
+export const everydaySummary = z.object({
+  timeZone: z.string(),
+  asOf: z.iso.date(),
+  inbox: z.number().int().nonnegative(),
+  open: z.number().int().nonnegative(),
+  attention: z.number().int().nonnegative(),
+  projects: z.array(projectProgress),
+});
+export type Template = z.infer<typeof templateSchema>;
+export type TemplateInput = z.infer<typeof templateInput>;
 export const everydayView = tasksRead.extend({
+  templates: z.array(templateSchema),
+  projectProgress: z.array(projectProgress),
   projects: z.array(projectSchema),
   goals: z.array(goalSchema),
   areas: z.array(compassItem),

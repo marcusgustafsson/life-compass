@@ -1,3 +1,4 @@
+import { EverydaySummary } from '../everyday/summary';
 import { em } from '../everyday/messages';
 import { gm } from '../planning/goal-messages';
 import { AnnualSummary } from '../planning/annual-summary';
@@ -84,6 +85,7 @@ function Card({
         )}
       </div>
       <AnnualSummary workspace={workspace.id} actor={actor} />
+      <EverydaySummary workspace={workspace.id} actor={actor} />
     </article>
   );
 }

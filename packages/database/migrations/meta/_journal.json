@@ -78,6 +78,13 @@
       "when": 1797760009001,
       "tag": "0010_projects_tasks",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797760009002,
+      "tag": "0011_checklist_templates",
+      "breakpoints": true
     }
   ]
 }
