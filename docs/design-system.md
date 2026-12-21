@@ -4,13 +4,13 @@ Implemented phase 2.1 baseline, based on the brief. Prototype interaction/visual
 
 ## Tokens and layout
 
-The latest reference uses warm cream, sand, peach and espresso brown. This supersedes the dark nature/glass iteration. See [ADR 0017](adr/0017-warm-editorial-interface.md). Both OS preferences receive the same intentional light presentation. System sans-serif headings have lighter weight; a local italic serif appears only in the overview's editorial subtitle. No font service or new dependency is introduced.
+The latest app references emphasize photographic depth, tinted glass, fine borders and light typography. The working palette is dark warm brown with champagne accents, carrying forward the previous warm direction. See [ADR 0018](adr/0018-warm-glass-interface.md). Both OS preferences receive this presentation; system sans-serif and the restrained italic overview subtitle remain local fonts.
 
-Semantic tokens define warm surfaces, stronger control borders, dark brown primary actions and readable muted text. Cards use 22px corners, fields 14px corners, and primary buttons retain a pill shape. White/cream panels sit on a subtle peach canvas; shadows and glass effects are restrained. Focus remains a 3px outline. Forced colors retain system surfaces and usable outlines.
+Semantic tokens define dark surfaces, stronger control borders, light primary actions and readable muted text. Cards use26px corners, fields14px and primary buttons retain a pill shape. Layered brown gradients and the existing decorative photograph sit behind tinted panels. Background blur enhances supported browsers; opaque base surfaces remain available without it. Focus remains a3px outline and forced colors use system surfaces.
 
-The overview uses a two-column text/photo composition on desktop and stacks on mobile. Existing authorized annual/task summaries precede the tool directory; three labelled groups organize the same destinations. Native selection, privacy/revalidation boundaries and keyboard focus behavior remain unchanged. The horizontal rail reveals active or focused links after navigation and resizing.
+The overview uses a photographic header with HTML text over a dark scrim. Existing authorized annual/task summaries precede the grouped tool directory, with existing task counts presented as separate compact cards. Native selection, privacy/revalidation boundaries, routes and keyboard focus behavior remain unchanged. The horizontal rail reveals active or focused links after navigation and resizing.
 
-The [new local photograph](design-asset-provenance.md) is decorative and JPEG-encoded at 377,667 bytes. All text is outside its pixels, so image failure does not hide content or affect contrast.
+The [local photograph](design-asset-provenance.md) is reused at377,667bytes without another asset or image service. A strong mobile scrim protects long headings; photography is hidden in forced-color mode. The base surface keeps content readable when imagery is unavailable.
 
 ## Build through real use
 
@@ -36,7 +36,7 @@ The web Shell uses a desktop sidebar, a mobile disclosure navigation below 760px
 
 Verification includes actual built-browser keyboard navigation, 320px layout, light/dark axe WCAG A/AA scans and screenshots. This is not a full manual screen-reader audit. No animation is introduced; reduced-motion mode remains usable.
 
-The warm reference palette is checked on actual app and catalog surfaces under both operating-system preferences. All text is outside photography, so readable contrast does not depend on image pixels. Status is always conveyed in text.
+The glass palette is checked on actual app and catalog surfaces under both operating-system preferences. Header text uses a dark scrim over decorative imagery; other content uses tinted or solid surfaces. Status is always conveyed in text.
 
 Review identified suppressed focus outlines on anchor destinations. A built-browser regression reproduced the missing outline before replacing it with token-based `:focus-visible` styles. Keyboard-only tests cover skip-to-content, the following Tab to retry, mobile disclosure, Escape focus return and section navigation. Axe also scans the expanded mobile navigation.
 

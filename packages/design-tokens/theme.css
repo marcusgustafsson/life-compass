@@ -1,4 +1,4 @@
-/* Warm editorial foundations. Semantic names are shared by every product module. */
+/* Warm glass foundations. Semantic names are shared by every product module. */
 :root {
   --font-body:
     Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI',
@@ -15,44 +15,45 @@
   --space-12: 48px;
   --space-16: 64px;
   --radius-control: 14px;
-  --radius-card: 22px;
+  --radius-card: 26px;
   --text-small: 0.875rem;
   --text-body: 1rem;
   --text-lead: 1.125rem;
   --line-body: 1.6;
   --focus-width: 3px;
   --control-height: 48px;
-  --sidebar-width: 224px;
+  --sidebar-width: 208px;
   --content-width: 1120px;
-  /* The latest reference uses warm light surfaces under either OS preference. */
-  color-scheme: light;
-  --canvas: #f4e4dc;
-  --surface: #fffaf6;
-  --surface-muted: #efddd2;
-  --surface-glass: rgba(255, 250, 246, 0.9);
-  --text: #392318;
-  --text-muted: #755d50;
-  --action: #6f4935;
-  --action-hover: #4c2b1c;
-  --action-text: #fffaf6;
-  --border: #decabe;
-  --control-border: #9c7d6a;
-  --focus: #834a2c;
-  --danger: #a2352a;
-  --success: #466344;
-  --accent-soft: #f3c4a8;
-  --accent-text: #77452f;
-  --shadow-card: 0 8px 30px rgba(80, 40, 20, 0.035);
+  /* Warm smoked glass follows the latest app references under both OS preferences. */
+  color-scheme: dark;
+  --canvas: #160f0c;
+  --surface: #2b1e17;
+  --surface-muted: #3c2b21;
+  --surface-glass: rgba(43, 30, 23, 0.78);
+  --text: #faf4eb;
+  --text-muted: #d0bfae;
+  --action: #ebd69f;
+  --action-hover: #f7e9c3;
+  --action-text: #25190e;
+  --border: rgba(227, 203, 172, 0.24);
+  --control-border: #a48d75;
+  --focus: #f4db9c;
+  --danger: #ffb1a3;
+  --success: #b7d1b3;
+  --accent-soft: #473b27;
+  --accent-text: #ebd69f;
+  --shadow-card:
+    inset 0 1px 0 rgba(255, 239, 213, 0.07), 0 18px 60px rgba(0, 0, 0, 0.16);
   --ambient:
     radial-gradient(
-      ellipse at 25% 0%,
-      rgba(255, 255, 255, 0.75),
-      transparent 55%
+      ellipse at 82% 4%,
+      rgba(166, 96, 48, 0.29),
+      transparent 50%
     ),
     radial-gradient(
-      ellipse at 95% 85%,
-      rgba(232, 164, 135, 0.18),
-      transparent 60%
+      ellipse at 12% 65%,
+      rgba(123, 108, 79, 0.15),
+      transparent 55%
     );
-  --glass-navigation: rgba(255, 248, 241, 0.88);
+  --glass-navigation: rgba(33, 23, 18, 0.82);
 }

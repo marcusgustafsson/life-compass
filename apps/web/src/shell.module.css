@@ -5,7 +5,11 @@ body {
   margin: 0;
   font-family: var(--font-body);
   color: var(--text);
-  background: var(--ambient), var(--canvas);
+  background:
+    var(--ambient),
+    linear-gradient(110deg, rgba(22, 15, 12, 0.96), rgba(32, 21, 14, 0.88)),
+    url('./assets/warm-journal.jpg') center / cover,
+    var(--canvas);
   background-attachment: fixed;
   line-height: var(--line-body);
   -webkit-font-smoothing: antialiased;
@@ -23,7 +27,7 @@ a {
   background: var(--glass-navigation);
   padding: var(--space-8) var(--space-4);
   margin: var(--space-4) 0 var(--space-4) var(--space-4);
-  border: 1px solid var(--surface);
+  border: 1px solid var(--border);
   border-radius: var(--radius-card);
   align-self: start;
   position: sticky;
@@ -31,7 +35,8 @@ a {
   min-height: calc(100svh - 32px);
   display: flex;
   flex-direction: column;
-  gap: var(--space-12);
+  gap: var(--space-8);
+  box-shadow: var(--shadow-card);
 }
 .brand {
   padding: 0 var(--space-3);
@@ -203,6 +208,9 @@ a {
   }
 }
 @media (forced-colors: active) {
+  body {
+    background: Canvas;
+  }
   .sidebar {
     background: Canvas;
     backdrop-filter: none;

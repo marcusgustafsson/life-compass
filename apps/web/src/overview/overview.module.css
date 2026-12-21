@@ -6,7 +6,7 @@
 .page h1 {
   margin: 0;
   font-family: var(--font-heading);
-  font-weight: 500;
+  font-weight: 400;
   letter-spacing: -0.055em;
   font-size: clamp(2.5rem, 4vw, 3.8rem);
   line-height: 1.08;
@@ -15,7 +15,7 @@
 .page h2 {
   margin: 0;
   font-size: 1.4rem;
-  font-weight: 500;
+  font-weight: 400;
   letter-spacing: -0.035em;
   overflow-wrap: anywhere;
 }
@@ -39,18 +39,34 @@
 }
 .hero {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 340px;
   align-items: center;
-  gap: var(--space-8);
-  padding: var(--space-8);
+  padding: var(--space-12);
+  border: 1px solid var(--border);
   background: var(--surface);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
+}
+.hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    90deg,
+    rgba(29, 19, 13, 0.98) 0%,
+    rgba(29, 19, 13, 0.9) 42%,
+    rgba(29, 19, 13, 0.15) 100%
+  );
 }
 .heroContent {
   display: grid;
   gap: var(--space-5);
   justify-items: start;
+  max-width: 620px;
   min-width: 0;
 }
 .kicker {
@@ -75,10 +91,13 @@
   line-height: 1.7;
 }
 .scene {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
   width: 100%;
-  height: 350px;
+  height: 100%;
   object-fit: cover;
-  border-radius: 16px;
+  object-position: center 58%;
   background: var(--surface-muted);
 }
 .primaryLink {
@@ -117,8 +136,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: var(--space-8);
-  border: 1px solid var(--surface);
+  padding: var(--space-6);
+  border: 1px solid var(--border);
   border-radius: var(--radius-card);
   min-width: 0;
   background: var(--surface);
@@ -176,12 +195,12 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-3);
-  min-height: 88px;
+  min-height: 76px;
   padding: var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--radius-control);
   color: var(--text);
-  background: var(--surface);
+  background: rgba(14, 10, 8, 0.22);
   text-decoration: none;
   font-size: 0.8rem;
 }
@@ -215,7 +234,7 @@
 .next {
   background: var(--surface-muted);
   border-radius: var(--radius-card);
-  padding: var(--space-8);
+  padding: var(--space-6);
   display: grid;
   gap: var(--space-3);
 }
@@ -233,8 +252,17 @@
   .heroContent {
     gap: var(--space-4);
   }
-  .scene {
-    height: 220px;
+  .hero {
+    min-height: 380px;
+    align-items: end;
+  }
+  .hero::after {
+    background: linear-gradient(
+      0deg,
+      rgba(29, 19, 13, 0.99),
+      rgba(29, 19, 13, 0.86) 70%,
+      rgba(29, 19, 13, 0.74)
+    );
   }
   .card,
   .next {
@@ -244,11 +272,25 @@
     width: 100%;
   }
 }
+@supports (backdrop-filter: blur(24px)) {
+  .card,
+  .next {
+    background: var(--surface-glass);
+    backdrop-filter: blur(24px) saturate(115%);
+  }
+}
 @media (forced-colors: active) {
+  .hero::after {
+    display: none;
+  }
+  .scene {
+    visibility: hidden;
+  }
   .hero,
   .card,
   .next {
     border: 1px solid CanvasText;
     background: Canvas;
+    backdrop-filter: none;
   }
 }
