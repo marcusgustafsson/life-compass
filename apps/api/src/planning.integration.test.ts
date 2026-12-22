@@ -1211,3 +1211,156 @@ it('shares only selected fields per area, rejects ambiguous requests and isolate
   ).toBe(200);
   expect((await get('alex', copies)).json().copies).toEqual([]);
 });
+
+const exerciseDraft = {
+  kind: 'value',
+  step: 2,
+  questions: [],
+  reflection: 'Privat tanke',
+  nextAction: 'Mitt nästa steg',
+  entries: [
+    {
+      title: 'Närvaro',
+      important: true,
+      meaning: 'Min privata förklaring',
+      action: 'Lägg bort mobilen',
+    },
+    { title: 'Glädje', important: false },
+  ],
+  expectedVersion: 0,
+  complete: false,
+};
+it('resumes versioned exercises, rejects competing edits and freezes history independently of the compass', async () => {
+  const a = identities.alex!,
+    root = '/api/workspaces/' + a.personalWorkspaceId,
+    path = root + '/exercises';
+  const before = (await get('alex', root + '/compass')).json();
+  const initial = await post('alex', path, exerciseDraft);
+  expect(initial.statusCode).toBe(200);
+  const draft = initial.json();
+  expect(draft).toMatchObject({ version: 1, step: 2, completedAt: null });
+  expect((await get('alex', path)).json().sessions).toContainEqual(draft);
+  expect((await get('bea', path)).statusCode).toBe(404);
+  expect((await post('bea', path, exerciseDraft)).statusCode).toBe(404);
+  expect((await post('alex', path, exerciseDraft)).statusCode).toBe(409);
+  const complete = {
+    ...exerciseDraft,
+    id: draft.id,
+    expectedVersion: 1,
+    step: 3,
+    complete: true,
+  };
+  const attempts = await Promise.all([
+    post('alex', path, complete),
+    post('alex', path, complete),
+  ]);
+  expect(attempts.map((r) => r.statusCode).sort()).toEqual([200, 409]);
+  const saved = attempts.find((r) => r.statusCode === 200)!.json();
+  expect(saved.completedAt).toBeTruthy();
+  expect(
+    (await post('alex', path, { ...complete, expectedVersion: 2 })).statusCode,
+  ).toBe(409);
+  expect(
+    (await post('alex', path, { ...exerciseDraft, reflection: 'Senare' }))
+      .statusCode,
+  ).toBe(200);
+  expect((await get('alex', path)).json().sessions).toContainEqual(saved);
+  expect((await get('alex', root + '/compass')).json()).toEqual(before);
+  await expect(
+    withActor(runtime, a.id, (c) =>
+      c
+        .query('UPDATE kompass.exercise_sessions SET step=1 WHERE id=$1', [
+          saved.id,
+        ])
+        .then((r) => r.rowCount),
+    ),
+  ).resolves.toBe(0);
+  for (const bad of [
+    { entries: [], step: 3, complete: true },
+    { entries: [{ title: 'Hej' }, { title: ' hej ' }] },
+    { step: 4 },
+    { kind: 'other' },
+    { kind: 'mission', entries: exerciseDraft.entries },
+  ])
+    expect(
+      (await post('alex', path, { ...exerciseDraft, ...bad })).statusCode,
+    ).toBe(400);
+});
+it('projects only chosen completed results, isolates shared drafts and permits author revocation after leaving', async () => {
+  const a = identities.alex!,
+    b = identities.bea!;
+  const g = await store.create(b.id, 'Samtal');
+  const token = randomUUID().replaceAll('-', '').repeat(2);
+  await store.createInvitation(b.id, g, 'alex@example.test', token);
+  await store.acceptInvitation(a.id, token);
+  const dest = (await store.detail(b.id, g))!.workspaceId;
+  const path = (w: string) => '/api/workspaces/' + w + '/exercises';
+  const mine = path(a.personalWorkspaceId),
+    group = path(dest);
+  const draft = await post('alex', mine, {
+    ...exerciseDraft,
+    kind: 'role',
+    entries: [{ title: 'Mentor' }],
+  });
+  expect(draft.statusCode).toBe(200);
+  const share = {
+    destinationWorkspaceId: dest,
+    expectedAuthorName: 'alex',
+    indexes: [0],
+  };
+  expect(
+    (await post('alex', mine + '/' + draft.json().id + '/share', share))
+      .statusCode,
+  ).toBe(404);
+  const saved = await post('alex', mine, {
+    ...exerciseDraft,
+    kind: 'mission',
+    questions: ['Hemligt'],
+    entries: [{ title: 'Lyssna', meaning: 'Var nyfiken' }],
+    complete: true,
+    step: 3,
+  });
+  const publish = mine + '/' + saved.json().id + '/share';
+  expect((await post('bea', publish, share)).statusCode).toBe(404);
+  expect(
+    (await post('alex', publish, { ...share, indexes: [1] })).statusCode,
+  ).toBe(400);
+  expect(
+    (await post('alex', publish, { ...share, expectedAuthorName: 'annan' }))
+      .statusCode,
+  ).toBe(409);
+  const r = await post('alex', publish, share);
+  expect(r.statusCode).toBe(200);
+  expect(r.json().results).toEqual(['Lyssna\nVar nyfiken']);
+  const received = await get('bea', group);
+  expect(received.json().copies).toEqual([r.json()]);
+  for (const secret of [
+    'Hemligt',
+    'Privat tanke',
+    'Mitt nästa steg',
+    saved.json().id,
+  ])
+    expect(received.body).not.toContain(secret);
+  const shared = await post('alex', group, exerciseDraft);
+  expect(shared.statusCode).toBe(200);
+  const resume = {
+    ...exerciseDraft,
+    id: shared.json().id,
+    expectedVersion: 1,
+    step: 3,
+    complete: true,
+  };
+  expect((await post('bea', group, resume)).statusCode).toBe(200);
+  expect(
+    (await post('bea', group + '/' + resume.id + '/share', share)).statusCode,
+  ).toBe(400);
+  const revoke = '/api/published-exercises/' + r.json().id + '/revoke';
+  expect((await post('bea', revoke, {})).statusCode).toBe(404);
+  await store.removeMember(b.id, g, a.id);
+  expect((await get('alex', group)).statusCode).toBe(404);
+  expect((await post('alex', group, exerciseDraft)).statusCode).toBe(404);
+  expect((await post('alex', publish, share)).statusCode).toBe(404);
+  expect((await get('alex', mine)).json().copies).toContainEqual(r.json());
+  expect((await post('alex', revoke, {})).statusCode).toBe(200);
+  expect((await get('bea', group)).json().copies).toEqual([]);
+});

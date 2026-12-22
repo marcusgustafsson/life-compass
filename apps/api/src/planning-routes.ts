@@ -1,3 +1,11 @@
+import { createExerciseStore } from '@kompass/database/exercises';
+import {
+  exerciseList,
+  exerciseSession,
+  exerciseInput,
+  exerciseCopy,
+  exerciseShare,
+} from '@kompass/contracts/exercises';
 import { createSharingStore } from '@kompass/database/sharing';
 import {
   sharedCopies,
@@ -104,6 +112,66 @@ export function registerPlanningRoutes(
     },
     async (req) =>
       sharing.revoke(actor(req), workspaceParams.parse(req.params).id),
+  );
+  const exercises = createExerciseStore(pool);
+  const root = '/api/workspaces/:id/exercises';
+  app.get(
+    root,
+    {
+      schema: {
+        params: json(workspaceParams),
+        response: { 200: json(exerciseList) },
+      },
+    },
+    async (req) =>
+      exercises.list(actor(req), workspaceParams.parse(req.params).id),
+  );
+  app.post(
+    root,
+    {
+      schema: {
+        params: json(workspaceParams),
+        body: json(exerciseInput),
+        response: { 200: json(exerciseSession) },
+      },
+    },
+    async (req) =>
+      exercises.save(
+        actor(req),
+        workspaceParams.parse(req.params).id,
+        exerciseInput.parse(req.body),
+      ),
+  );
+  app.post(
+    root + '/:itemId/share',
+    {
+      schema: {
+        params: json(itemParams),
+        body: json(exerciseShare),
+        response: { 200: json(exerciseCopy) },
+      },
+    },
+    async (req) => {
+      const p = itemParams.parse(req.params);
+      return exercises.share(
+        actor(req),
+        p.id,
+        p.itemId,
+        exerciseShare.parse(req.body),
+      );
+    },
+  );
+  app.post(
+    '/api/published-exercises/:id/revoke',
+    {
+      schema: {
+        params: json(workspaceParams),
+        body: json(z.object({})),
+        response: { 200: json(z.object({ ok: z.boolean() })) },
+      },
+    },
+    async (req) =>
+      exercises.revoke(actor(req), workspaceParams.parse(req.params).id),
   );
   const assessments = createAssessmentStore(pool);
   const ok = json(z.object({ ok: z.boolean() }));

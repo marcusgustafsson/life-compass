@@ -7,6 +7,7 @@
     "./accounts": "./src/accounts.ts",
     "./overview": "./src/overview.ts",
     "./planning": "./src/planning.ts",
+    "./exercises": "./src/exercises.ts",
     "./annual": "./src/annual.ts",
     "./goal-history": "./src/goal-history.ts",
     "./everyday": "./src/everyday.ts",
