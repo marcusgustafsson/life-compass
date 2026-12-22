@@ -2,7 +2,9 @@ export const m = {
   overview: 'Översikt',
   kicker: 'Utrymme för det som är viktigt',
   planWeek: 'Planera veckan',
-  heroAccent: 'med plats för det viktiga.',
+  heroAccent: 'Vad vill du ge mer plats åt?',
+  exerciseMenu: 'Övningar',
+  groupExercises: 'Gruppens övningar',
   direction: 'Riktning',
   everyday: 'Vardag',
   balance: 'Balans och eftertanke',
@@ -15,11 +17,10 @@ export const m = {
   selectorHint: 'Välj en personlig eller gemensam arbetsyta.',
   loadingChoices: 'Hämtar arbetsytor…',
   combinedLead:
-    'Ditt eget utrymme och grupperna du valt att vara del av. Varje arbetsyta är fristående.',
+    'Börja med en privat övning här. Vill ni göra den tillsammans? Välj gruppen under Visa arbetsyta.',
   personalLead:
-    'Här får din egen riktning ta plats. Din personliga arbetsyta är bara din.',
-  groupLead:
-    'Ett gemensamt utrymme för er grupp. Personliga arbetsytor delas inte automatiskt.',
+    'Utforska din tid, energi och riktning i tre steg. Dina svar är privata.',
+  groupLead: 'Gör en övning tillsammans. Alla i gruppen kan läsa era svar.',
   privateLabel: 'Bara du',
   groupLabel: 'Gemensam arbetsyta',
   owner: 'Ägare',

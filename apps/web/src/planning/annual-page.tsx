@@ -129,6 +129,7 @@ function Annual({
       </form>
       {planEditor !== undefined ? (
         <PlanForm
+          scope={{ actor: session.user!.id, workspace: id }}
           key={planEditor?.version ?? 'new'}
           plan={planEditor}
           cancel={() => setPlanEditor(undefined)}

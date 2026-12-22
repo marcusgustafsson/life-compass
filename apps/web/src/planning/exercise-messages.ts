@@ -1,19 +1,39 @@
 export const x = {
   heading: 'Guidade övningar',
+  onlyYou: 'Bara du',
+  wholeGroup: 'Hela gruppen',
   back: 'Till Livskompassen',
   all: 'Till övningarna',
-  lead: 'Välj en fråga att börja med. Du kan hoppa över frågor och spara för att fortsätta senare.',
   private:
     'Bara du kan läsa dina svar. Efteråt väljer du själv om du vill dela ett resultat.',
   group:
     'Alla i gruppen kan läsa och fortsätta på utkastet och se hela historiken. Välj Mitt liv om du vill skriva privat.',
-  names: { mission: 'Livsuppdrag', value: 'Värderingar', role: 'Roller' },
+  names: {
+    mission: 'Livsuppdrag',
+    value: 'Värderingar',
+    role: 'Roller',
+    time: 'Tidskollen',
+    energy: 'Energikollen',
+    ideal: 'En bra vardag',
+    future: 'Framtidsbilden',
+  },
   intro: {
+    time: 'Jämför en vanlig vecka med den tid du vill ge det som är viktigt.',
+    energy:
+      'Se vilka aktiviteter som ger eller tar energi och vad du kan ändra.',
+    ideal: 'Beskriv en vardag eller helg som du skulle trivas med.',
+    future:
+      'Föreställ dig livet om ett, fem eller tio år och välj en önskan att arbeta mot.',
     mission: 'Sätt ord på vem du vill vara och vad du vill stå för.',
     value: 'Välj det som betyder mest och beskriv hur det märks i vardagen.',
     role: 'Utforska dina olika roller och hitta en liten förändring att prova.',
   },
   groupIntro: {
+    time: 'Jämför hur ni använder er tid med det ni vill prioritera tillsammans.',
+    energy: 'Upptäck vad som ger och tar energi i er vardag.',
+    ideal: 'Beskriv hur ni vill att en vardag eller en helg ska kännas.',
+    future:
+      'Utforska ert liv om ett, fem eller tio år och välj en önskan att planera för.',
     mission: 'Sätt ord på vad ni vill stå för tillsammans.',
     value: 'Jämför vad som är viktigt för er och hur det syns i vardagen.',
     role: 'Utforska era roller och hur ni kan stötta varandra.',
@@ -23,7 +43,6 @@ export const x = {
   show: 'Visa ',
   history: 'Avslutade övningar',
   empty: 'Här hittar du dina övningar när du har slutfört dem.',
-  steps: ['Utforska', 'Fördjupa', 'Reflektera'],
   step: (n: number) => 'Steg ' + n + ' av 3',
   questions: [
     'Vilken människa vill jag vara?',
@@ -59,13 +78,110 @@ export const x = {
     'Rättvisa',
   ],
   role: ['Förälder', 'Partner', 'Vän', 'Jag själv', 'Yrkesperson', 'Ledare'],
-  custom: { value: 'Egen värdering', role: 'Egen roll' },
+  custom: {
+    value: 'Egen värdering',
+    role: 'Egen roll',
+    time: 'Eget område',
+    energy: 'Egen aktivitet',
+  },
+  energy: ['Promenad', 'Möten', 'Skärmtid', 'Matlagning', 'Umgänge', 'Egentid'],
+  ideal: ['Vardag', 'Helg'],
+  future: ['Om 1 år', 'Om 5 år', 'Om 10 år'],
+  time: [],
+  energyFields: {
+    more: 'Vad vill du ha mer av?',
+    less: 'Vad vill du ha mindre av?',
+    action: 'Vad skulle göra vardagen lättare?',
+  },
+  groupEnergyFields: {
+    more: 'Vad vill ni ha mer av?',
+    less: 'Vad vill ni ha mindre av?',
+    action: 'Vad skulle göra vardagen lättare?',
+  },
+  timeFields: {
+    meaning: 'Vad får för lite tid?',
+    less: 'Vad kan få mindre tid?',
+    action: 'Vad är du beredd att välja bort eller flytta?',
+  },
+  groupTimeFields: {
+    meaning: 'Vad får för lite tid?',
+    less: 'Vad kan få mindre tid?',
+    action: 'Vad är ni beredda att välja bort eller flytta?',
+  },
+  idealFields: {
+    today: 'Hur ser dagen ut nu?',
+    meaning: 'Hur skulle en bra dag se ut?',
+    work: 'Hur kan arbete och fritid få plats?',
+    family: 'När finns tid för familjen?',
+    relationships: 'Hur får nära relationer plats?',
+    identity: 'När finns tid för dig själv?',
+    rest: 'Hur vill du få tid för vila?',
+    action: 'Vilken förändring känns möjlig redan nu?',
+  },
+  futureFields: {
+    family: 'Vilka vill du ha nära dig?',
+    relationships: 'Hur vill du ta hand om relationerna?',
+    location: 'Var vill du bo?',
+    work: 'Hur vill du arbeta?',
+    finances: 'Vad skulle ekonomisk frihet betyda?',
+    experiences: 'Vad vill du uppleva?',
+    meaning: 'Hur ser en vanlig dag ut?',
+    aspiration: 'Önskan att ta med i planeringen',
+  },
+  effect: 'Hur påverkar aktiviteten energin?',
+  effects: { gain: 'Ger energi', drain: 'Tar energi', mixed: 'Både och' },
+  unknown: 'Inte valt',
+  hours: 'Timmar per vecka nu',
+  idealHours: 'Önskade timmar per vecka',
+  invalidHours:
+    'Ange mellan 0 och 168 timmar, med högst två decimaler. Du kan också lämna fältet tomt.',
+  now: 'Nu',
+  wish: 'Önskat',
+  hourUnit: 'h',
+  importance: 'Betydelse i Livshjulet',
+  unrated: 'Ej skattad',
+  ofTen: ' av 10',
+  fromWheel: 'Från senaste livshjulet',
+  noWheel:
+    'Inget livshjul sparat här än. Lägg till egna områden nedan så kan du börja direkt.',
+  futureShare:
+    'Välj vilka tidsperspektiv och tillhörande önskningar du vill dela. Övriga svar stannar hos dig.',
+  import: 'Hämta från framtidsbild',
+  noIdeas: 'Inga önskningar har sparats i en avslutad framtidsbild här ännu.',
+  importHint:
+    'Välj en önskan från den här arbetsytan. Du kan ändra texten innan du sparar.',
+  planning:
+    'Vill du gå vidare? Välj Hämta från framtidsbild i årsplanen eller i ett nytt mål. Inget skapas automatiskt.',
+  year: 'Öppna årsplanen',
+  goals: 'Öppna mål',
+  guide: 'Övningens tre steg',
+  example: 'Exempel',
+  savingHint:
+    'Nästa steg byter sida. Välj Spara och pausa innan du lämnar övningen om du vill fortsätta senare.',
+  stepsHint:
+    'Varje övning har tre steg. Börja med det som känns mest relevant. Du kan pausa efter varje steg.',
+  topics: 'Välj minst ett alternativ. Du kan välja flera.',
+  timeHelp:
+    'Tänk på en vanlig vecka. Skriv till exempel 1,5 för en och en halv timme. Hög betydelse behöver inte innebära fler timmar.',
+  completeHint:
+    'När du slutför sparas svaren i historiken. Du kan läsa dem igen men inte ändra dem. Inga mål eller uppgifter skapas.',
+  summaryHint:
+    'Skriv gärna en konkret önskan på högst 80 tecken. Den kan användas i årsplanen eller ett nytt mål.',
+  startArea: 'Vardag och framtid',
+  foundation: 'Din riktning',
+  groupFoundation: 'Er riktning',
+  jumpHistory: 'Visa historik',
+  jumpShared: 'Visa delningar',
+  notSelected: 'Välj något att utgå från innan du går vidare.',
+  transferHint:
+    'Välj vad du vill lägga till. Resten finns kvar här i historiken.',
+  importantHint:
+    'Markera gärna en eller två värderingar som betyder särskilt mycket.',
   add: 'Lägg till',
   remove: 'Ta bort ',
   chosen: 'Valda',
   choose: 'Välj upp till tolv förslag eller skriv egna.',
   invalid: 'Skriv ett nytt namn. Du kan välja högst tolv.',
-  need: 'Välj minst ett område eller skriv ett eget för att gå vidare.',
   needTitle: 'Ge livsuppdraget en rubrik för att gå vidare.',
   important: 'Extra viktig för mig',
   ourImportant: 'Extra viktig för oss',
@@ -79,6 +195,16 @@ export const x = {
     today: 'Hur upplever jag rollen i dag?',
     progress: 'Vad skulle vara ett meningsfullt framsteg?',
     action: 'Vilken liten handling kan jag prova?',
+  },
+  pauseHint: 'Vill du ändra svaren senare? Välj Spara och pausa.',
+  ourSpace: 'Hur får var och en tid för sig själv?',
+  ourRest: 'Hur vill ni få tid för vila?',
+  ourFuture: {
+    family: 'Vilka vill ni ha nära er?',
+    relationships: 'Hur vill ni ta hand om relationerna?',
+    location: 'Var vill ni bo?',
+    work: 'Hur vill ni arbeta?',
+    experiences: 'Vad vill ni uppleva?',
   },
   groupRoleFields: {
     meaning: 'Varför är rollen viktig?',
@@ -94,8 +220,6 @@ export const x = {
   prev: 'Föregående steg',
   pause: 'Spara och pausa',
   complete: 'Slutför övningen',
-  finalHint:
-    'När du slutför sparas en oföränderlig version i historiken. Du väljer sedan vad du vill föra över till Livskompassen.',
   saved: 'Utkastet är sparat.',
   conflict:
     'Utkastet har ändrats. Kopiera gärna dina svar innan du hämtar den senaste versionen.',
@@ -133,4 +257,126 @@ export const x = {
   discussion:
     'Vilka värderingar har ni gemensamt? När ni prioriterar olika, hur kan bådas perspektiv få plats?',
   refresh: 'Uppdatera delningar',
+} as const;
+
+export const guides = {
+  mission: [
+    [
+      'Hitta din riktning',
+      'Välj frågor som hjälper dig att sätta ord på vad som är viktigt.',
+      'Jag vill vara någon som lyssnar först.',
+    ],
+    [
+      'Formulera uppdraget',
+      'Ge tankarna en rubrik och skriv gärna en mening att återkomma till.',
+      'Närvaro i vardagen',
+    ],
+    [
+      'Gör det konkret',
+      'Välj en situation där uppdraget kan märkas redan i veckan.',
+      'Lägg undan mobilen vid middagen.',
+    ],
+  ],
+  value: [
+    [
+      'Välj värderingar',
+      'Välj ord som känns viktiga eller lägg till egna.',
+      'Mod, närvaro eller frihet',
+    ],
+    [
+      'Beskriv beteenden',
+      'Markera det viktigaste och beskriv hur det syns i vardagen.',
+      'Mod kan vara att be om hjälp.',
+    ],
+    [
+      'Prova i vardagen',
+      'Välj ett beteende och en tid att prova det.',
+      'Be om hjälp på måndagens möte.',
+    ],
+  ],
+  role: [
+    [
+      'Välj roller',
+      'Tänk på de olika sammanhang där du vill göra skillnad.',
+      'Vän, förälder eller körledare',
+    ],
+    [
+      'Beskriv rollen',
+      'Jämför hur rollen känns i dag med hur du vill vara.',
+      'Som vän vill jag ta initiativ oftare.',
+    ],
+    [
+      'Välj en handling',
+      'Välj en liten handling som får plats i veckan.',
+      'Bjud en vän på en promenad.',
+    ],
+  ],
+  time: [
+    [
+      'Välj områden',
+      'Välj från Livshjulet eller lägg till ett eget område.',
+      'Vila, vänner eller arbete',
+    ],
+    [
+      'Jämför timmar',
+      'Uppskatta tiden nu och hur mycket tid du skulle vilja ha.',
+      'Från 1,5 till 3 timmar i veckan',
+    ],
+    [
+      'Välj ett försök',
+      'Titta på skillnaderna och välj ett byte som känns rimligt.',
+      'Byt en halvtimmes skärmtid mot vila.',
+    ],
+  ],
+  energy: [
+    [
+      'Välj aktiviteter',
+      'Tänk tillbaka på en vanlig vecka och välj det som påverkade din energi.',
+      'Möten eller en promenad',
+    ],
+    [
+      'Känn efter',
+      'Beskriv vad som ger eller tar energi och vad som skulle hjälpa.',
+      'Korta möten ger mer tid för pauser.',
+    ],
+    [
+      'Planera en ändring',
+      'Välj ett litet försök och fundera på hur du vill följa upp det.',
+      'Ta en kort promenad efter lunch.',
+    ],
+  ],
+  ideal: [
+    [
+      'Välj typ av dag',
+      'Välj vardag, helg eller båda för att jämföra.',
+      'En vanlig tisdag',
+    ],
+    [
+      'Beskriv dagen',
+      'Jämför nuläget med en önskad dag från morgon till kväll.',
+      'En lugn morgon och tid för vänner.',
+    ],
+    [
+      'Börja i liten skala',
+      'Välj en skillnad som går att testa nästa vecka.',
+      'Förbered frukosten kvällen före.',
+    ],
+  ],
+  future: [
+    [
+      'Välj tidsperspektiv',
+      'Välj hur långt fram i tiden du vill tänka.',
+      'Om 5 år',
+    ],
+    [
+      'Måla upp framtiden',
+      'Beskriv livet då och formulera gärna en önskan att ta vidare.',
+      'Bo närmare skogen',
+    ],
+    [
+      'Ta första steget',
+      'Välj något som går att göra snart, även om drömmen ligger långt fram.',
+      'Besök ett område där ni kan tänka er att bo.',
+    ],
+  ],
 } as const;

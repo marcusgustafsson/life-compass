@@ -1,3 +1,8 @@
+import { useQuery } from '@tanstack/react-query';
+import { aspirations } from '@kompass/contracts/exercises';
+import { x } from './exercise-messages';
+import { api } from '../account/api';
+import { Loading } from '../account/shared';
 import { gm } from './goal-messages';
 import { useState } from 'react';
 import { Button, Field, Select, Textarea } from '@kompass/design-system';
@@ -10,20 +15,76 @@ import {
   type GoalInput,
 } from '@kompass/contracts/annual';
 import type { CompassItem } from '@kompass/contracts/planning';
-import { SaveForm, styles } from './shared';
+import { SaveForm, styles, ReadError } from './shared';
 import { a } from './annual-messages';
 const value = (d: FormData, k: string) => String(d.get(k) ?? '');
+type Scope = { actor: string; workspace: string };
+function AspirationPicker({
+  scope,
+  pick,
+}: {
+  scope: Scope;
+  pick: (text: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const query = useQuery({
+    queryKey: ['aspirations', scope.actor, scope.workspace],
+    queryFn: ({ signal }) =>
+      api(
+        '/api/workspaces/' + scope.workspace + '/exercises/aspirations',
+        aspirations,
+        undefined,
+        signal,
+      ),
+    enabled: open,
+    retry: false,
+    gcTime: 0,
+    networkMode: 'always',
+    refetchOnReconnect: 'always',
+  });
+  if (!open) return <Button onClick={() => setOpen(true)}>{x.import}</Button>;
+  return (
+    <div className={styles.form}>
+      {query.isFetching ? (
+        <Loading />
+      ) : query.error ? (
+        <ReadError error={query.error} retry={() => void query.refetch()} />
+      ) : !query.data?.length ? (
+        <p>{x.noIdeas}</p>
+      ) : (
+        <>
+          <p>{x.importHint}</p>
+          {query.data.map(({ title, aspiration }, i) => (
+            <Button
+              key={i}
+              onClick={() => {
+                pick(aspiration);
+                setOpen(false);
+              }}
+            >
+              {title} · {aspiration}
+            </Button>
+          ))}
+        </>
+      )}
+      <Button onClick={() => setOpen(false)}>{x.cancel}</Button>
+    </div>
+  );
+}
 export function PlanForm({
+  scope,
   plan,
   save,
   reload,
   cancel,
 }: {
+  scope: Scope;
   plan: AnnualPlan | null;
   save: (input: PlanInput) => Promise<void>;
   reload: () => Promise<void>;
   cancel: () => void;
 }) {
+  const [vision, setVision] = useState(plan?.vision ?? '');
   return (
     <section className={styles.card}>
       <p>{a.guide}</p>
@@ -51,17 +112,28 @@ export function PlanForm({
           </Button>
         }
       >
-        {(['vision', 'theme', 'priorities', 'more', 'less'] as const).map(
-          (k) => (
-            <Textarea
-              key={k}
-              label={a[k]}
-              name={k}
-              maxLength={4000}
-              defaultValue={plan?.[k] ?? ''}
-            />
-          ),
+        <Textarea
+          label={a.vision}
+          name="vision"
+          maxLength={4000}
+          value={vision}
+          onChange={(e) => setVision(e.target.value)}
+        />
+        {vision.length <= 3919 && (
+          <AspirationPicker
+            scope={scope}
+            pick={(text) => setVision(vision ? vision + '\n' + text : text)}
+          />
         )}
+        {(['theme', 'priorities', 'more', 'less'] as const).map((k) => (
+          <Textarea
+            key={k}
+            label={a[k]}
+            name={k}
+            maxLength={4000}
+            defaultValue={plan?.[k] ?? ''}
+          />
+        ))}
         <Field
           label={a.timeZone}
           name="timeZone"
@@ -95,6 +167,7 @@ export function PlanForm({
   );
 }
 export function GoalForm({
+  scope,
   goal,
   areas,
   assignees,
@@ -102,6 +175,7 @@ export function GoalForm({
   reload,
   cancel,
 }: {
+  scope: Scope;
   goal: Goal | null;
   areas: CompassItem[];
   assignees: { id: string; name: string }[];
@@ -109,6 +183,7 @@ export function GoalForm({
   reload: () => Promise<void>;
   cancel: () => void;
 }) {
+  const [name, setName] = useState(goal?.title ?? '');
   const [type, setType] = useState(goal?.type ?? 'qualitative');
   const [startDate, setStartDate] = useState(goal?.startDate ?? ''),
     [periodStart, setPeriodStart] = useState(goal?.periodStart ?? '');
@@ -166,8 +241,10 @@ export function GoalForm({
           name="title"
           required
           maxLength={80}
-          defaultValue={goal?.title ?? ''}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
         />
+        {!goal && !name && <AspirationPicker scope={scope} pick={setName} />}
         {(['description', 'motivation', 'progressNote'] as const).map((k) => (
           <Textarea
             key={k}

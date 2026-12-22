@@ -78,3 +78,13 @@ Capital results now group thousands in the assumption summary, result cards, gra
 Choose **Guidade övningar** in a workspace overview or in **Livskompassen**. The personal and group versions use separate drafts. In a fresh demo, try a suggested value and one custom value, then mark the most important one and describe how to put it into practice. Choose **Spara och pausa**, reload, and resume the second step. Complete the exercise to see it in **Avslutade övningar**. Select individual results to transfer to the compass. A mission replacement requires confirmation.
 
 To try a group discussion, open a completed personal exercise and choose **Dela resultat**. Select the demo group and a value, then preview and confirm. Open the group exercise for values to see the selected name and the discussion prompt. Return to your personal exercise list to revoke. The standard demo seed does not republish exercises or replace local drafts.
+
+### Everyday exercises
+
+Open **Guidade övningar** at the top of **Samlad översikt** or use **Övningar** in the menu. The main shortcut starts in your personal workspace. For a shared exercise choose **Gruppens övningar** on the group card.
+
+1. Open **Tidskollen**. Select a Life Wheel area or type a new one. Enter 2,5 hours now and 4 desired. **Nästa steg** changes steps locally. **Spara och pausa** saves your place. Return to the exercise and check the bars and the original importance for a linked area.
+2. In **Energikollen**, choose a walk and describe how it affects your energy. In **En bra vardag**, compare a weekday and a weekend.
+3. In **Framtidsbilden**, choose **Om 5 år**, write a short aspiration and finish. In the same workspace open **Nytt mål** and choose **Hämta från framtidsbild** before typing a name. The same choice is available in the annual plan when there is space. Review the text and save the form to keep it.
+
+These steps also work in a fresh demo. The standard seed leaves existing drafts alone. A local demo may already offer **Fortsätt med tidskollen**.

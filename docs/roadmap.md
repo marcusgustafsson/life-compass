@@ -118,18 +118,22 @@ Acceptance covers all three flows in the compass, a version-checked draft per wo
 - [x] EXERCISES-01.08 Implement explicit sharing controls.
 - [x] EXERCISES-01.09 Add end-to-end tests.
 
-Completed and verified locally. See [ADR 0028](adr/0028-guided-compass-exercises.md) and [the verification record](implementation-log.md#2026-12-22--exercises-01--guided-compass-exercises). Next is EXERCISES-02, starting with a manual time audit.
+Completed and verified locally. See [ADR 0028](adr/0028-guided-compass-exercises.md) and [the verification record](implementation-log.md#2026-12-22--exercises-01--guided-compass-exercises).
 
 ### EXERCISES-02 – Everyday alignment exercises
 
 After validating the foundation, test manual time estimates alongside importance, non-clinical energy reflection, ideal weekdays and weekends, and one-, five- and ten-year shared aspirations. Avoid automatic calendar access or target allocations.
 
-- [ ] EXERCISES-02.01 Implement Time Audit.
-- [ ] EXERCISES-02.02 Implement Energy Audit.
-- [ ] EXERCISES-02.03 Implement Ideal Everyday Life.
-- [ ] EXERCISES-02.04 Implement Shared Future Vision.
-- [ ] EXERCISES-02.05 Establish connections to Life Wheel insights.
-- [ ] EXERCISES-02.06 Add automated tests.
+Acceptance includes a visible exercise shortcut from the first dashboard screen and a plain-language guide for each step of all seven exercises. Verify keyboard use and mobile layouts, workspace isolation, explicit publication, resumed answers, historical ratings and optional transfer of a future aspiration into planning.
+
+- [x] EXERCISES-02.01 Implement Time Audit.
+- [x] EXERCISES-02.02 Implement Energy Audit.
+- [x] EXERCISES-02.03 Implement Ideal Everyday Life.
+- [x] EXERCISES-02.04 Implement Shared Future Vision.
+- [x] EXERCISES-02.05 Establish connections to Life Wheel insights.
+- [x] EXERCISES-02.06 Add automated tests.
+
+Completed and verified locally. See [ADR 0029](adr/0029-everyday-exercises.md) and [the verification record](implementation-log.md#2026-12-22--exercises-02--everyday-exercises). Next is INTEGRATION-01, starting with authorized dashboard insights and explicit choices for turning a reflection into a goal, priority or task.
 
 ### INTEGRATION-01 – Consolidated experience
 

@@ -1,5 +1,6 @@
 export const m = {
   compass: 'Livskompass',
+  exerciseMenu: 'Övningar',
   wheel: 'Livshjul',
   shared: 'Delade reflektioner',
   overview: 'Byt arbetsyta',

@@ -34,3 +34,27 @@ it('publishes labels without practice notes, except for an explicitly chosen mis
   expect(publishedResult('role', entry)).toBe('Närvaro');
   expect(publishedResult('mission', entry)).toBe('Närvaro\nJag lyssnar.');
 });
+
+it('accepts zero, decimal or omitted weekly estimates without allowing invalid hours', () => {
+  const attempt = (hours: string) =>
+    exerciseInput.safeParse({
+      ...draft,
+      kind: 'time',
+      entries: [{ title: 'Vila', hours }],
+    }).success;
+  for (const n of ['0', '168', '1,5', '2.25', ''])
+    expect(attempt(n)).toBe(true);
+  for (const n of ['-2', '169', '168.01', 'måndag', '1e2'])
+    expect(attempt(n)).toBe(false);
+});
+it('keeps new notes private and publishes a future headline only with its selected horizon', () => {
+  const entry = exerciseEntry.parse({
+    title: 'Om 5 år',
+    aspiration: 'Nära skogen',
+    action: 'Hemligt steg',
+    meaning: 'Privat',
+  });
+  expect(publishedResult('future', entry)).toBe('Om 5 år\nNära skogen');
+  for (const kind of ['time', 'energy', 'ideal'] as const)
+    expect(publishedResult(kind, entry)).toBe('Om 5 år');
+});

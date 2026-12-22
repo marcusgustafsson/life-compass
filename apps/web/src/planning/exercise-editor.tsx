@@ -1,7 +1,11 @@
-import { useState, useRef } from 'react';
-import { Button, Field, Textarea } from '@kompass/design-system';
+import { Hours, TimeComparison } from './exercise-time';
+import { ExerciseGuide } from './exercise-guide';
+import { useState, useRef, useEffect } from 'react';
+import { Button, Field, Textarea, Select } from '@kompass/design-system';
 import {
   exerciseEntry,
+  weeklyHours,
+  type TimeArea,
   type ExerciseEntry,
   type ExerciseInput,
   type ExerciseKind,
@@ -17,13 +21,21 @@ export function questions(personal: boolean) {
   return personal ? x.questions : x.groupQuestions;
 }
 export function fields(kind: ExerciseKind, personal: boolean) {
-  return Object.entries(
-    kind === 'value'
-      ? x.valueFields
-      : personal
-        ? x.roleFields
-        : x.groupRoleFields,
-  ) as [keyof Omit<ExerciseEntry, 'important' | 'title'>, string][];
+  const prompts = {
+    mission: {},
+    value: x.valueFields,
+    role: personal ? x.roleFields : x.groupRoleFields,
+    time: personal ? x.timeFields : x.groupTimeFields,
+    energy: personal ? x.energyFields : x.groupEnergyFields,
+    ideal: personal
+      ? x.idealFields
+      : { ...x.idealFields, identity: x.ourSpace, rest: x.ourRest },
+    future: personal ? x.futureFields : { ...x.futureFields, ...x.ourFuture },
+  };
+  return Object.entries(prompts[kind]) as [
+    keyof Omit<ExerciseEntry, 'important' | 'title' | 'wheel' | 'effect'>,
+    string,
+  ][];
 }
 function newEntry(title: string) {
   return exerciseEntry.parse({ title });
@@ -58,6 +70,7 @@ function begin(
 export function ExerciseEditor({
   kind,
   draft,
+  timeAreas,
   personal,
   save,
   close,
@@ -65,6 +78,7 @@ export function ExerciseEditor({
 }: {
   kind: ExerciseKind;
   draft: ExerciseSession | undefined;
+  timeAreas: TimeArea[];
   personal: boolean;
   save: (input: ExerciseInput) => Promise<void>;
   close: () => void;
@@ -75,7 +89,24 @@ export function ExerciseEditor({
   const [custom, setCustom] = useState('');
   const [warning, setWarning] = useState('');
   const [pending, setPending] = useState(false);
-  const heading = useRef<HTMLHeadingElement>(null);
+  const controls = useRef<HTMLFieldSetElement>(null);
+  const [checkHours, setCheckHours] = useState(false);
+  const invalidHours =
+    kind === 'time' &&
+    entries.some(
+      (e) =>
+        !weeklyHours.safeParse(e.hours ?? '').success ||
+        !weeklyHours.safeParse(e.idealHours ?? '').success,
+    );
+  const heading = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const target =
+      step === 1
+        ? document.getElementById('exercise-heading')
+        : heading.current;
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: 'start' });
+  }, [step]);
   const update = (i: number, patch: Partial<ExerciseEntry>) =>
     setData({
       ...data,
@@ -90,18 +121,35 @@ export function ExerciseEditor({
       (e) =>
         e.title.toLocaleLowerCase('sv-SE') === name.toLocaleLowerCase('sv-SE'),
     );
-  function add(name: string) {
+  function add(name: string, area?: TimeArea) {
     const title = name.trim();
     if (!title || position(title) >= 0 || entries.length >= 12) {
       setWarning(x.invalid);
       return;
     }
     setWarning('');
-    const next = { ...data, entries: [...entries, newEntry(title)] };
+    const item = newEntry(title);
+    if (area)
+      item.wheel = {
+        assessmentId: area.assessmentId,
+        areaId: area.areaId,
+        importance: area.importance,
+        assessedOn: area.assessedOn,
+      };
+    const next = { ...data, entries: [...entries, item] };
     setData(next);
     return next;
   }
   function pendingEntry() {
+    if (invalidHours) {
+      setCheckHours(true);
+      requestAnimationFrame(() =>
+        controls.current
+          ?.querySelector<HTMLInputElement>('input[aria-invalid="true"]')
+          ?.focus(),
+      );
+      return;
+    }
     if (!custom.trim()) return data;
     const next = add(custom);
     if (next) setCustom('');
@@ -111,7 +159,7 @@ export function ExerciseEditor({
     const next = pendingEntry();
     if (!next) return;
     if (delta > 0 && !next.entries.length) {
-      setWarning(x.need);
+      setWarning(x.notSelected);
       return;
     }
     if (step === 2 && delta > 0 && !next.entries[0]?.title.trim()) {
@@ -120,7 +168,6 @@ export function ExerciseEditor({
     }
     setWarning('');
     setData({ ...next, step: step + delta });
-    heading.current?.focus();
   }
   async function submit(complete: boolean) {
     const next = pendingEntry();
@@ -141,14 +188,19 @@ export function ExerciseEditor({
   }
   return (
     <section className={css.panel}>
-      <div className={css.meter}>
+      <div className={css.meter} tabIndex={-1} ref={heading}>
+        {step > 1 && (
+          <strong className={css.audience}>
+            {x.names[kind]} · {personal ? x.onlyYou : x.wholeGroup}
+          </strong>
+        )}
         <span>{x.step(step)}</span>
         <progress max={3} value={step} aria-label={x.step(step)} />
       </div>
-      <h2 tabIndex={-1} ref={heading}>
-        {x.steps[step - 1]} · {x.names[kind]}
-      </h2>
-      <fieldset disabled={pending} className={css.controls}>
+      <ExerciseGuide kind={kind} step={step} />
+      {kind === 'time' && step === 2 && <p>{x.timeHelp}</p>}
+      {kind === 'value' && step === 2 && <p>{x.importantHint}</p>}
+      <fieldset ref={controls} disabled={pending} className={css.controls}>
         {step === 1 &&
           (kind === 'mission' ? (
             questions(personal).map((question, i) => (
@@ -170,8 +222,36 @@ export function ExerciseEditor({
             ))
           ) : (
             <>
-              <p>{x.choose}</p>
+              <p>
+                {kind === 'time'
+                  ? timeAreas.length
+                    ? x.fromWheel
+                    : x.noWheel
+                  : kind === 'ideal' || kind === 'future'
+                    ? x.topics
+                    : x.choose}
+              </p>
               <div className={css.chips}>
+                {kind === 'time' &&
+                  timeAreas.map((area) => {
+                    const i = position(area.title);
+                    return (
+                      <Button
+                        key={area.areaId}
+                        aria-pressed={
+                          i !== -1 && entries[i]?.wheel?.areaId === area.areaId
+                        }
+                        disabled={
+                          i !== -1 && entries[i]?.wheel?.areaId !== area.areaId
+                        }
+                        onClick={() =>
+                          i !== -1 ? remove(i) : add(area.title, area)
+                        }
+                      >
+                        {area.title}
+                      </Button>
+                    );
+                  })}
                 {x[kind].map((name) => {
                   const i = position(name);
                   return (
@@ -185,21 +265,23 @@ export function ExerciseEditor({
                   );
                 })}
               </div>
-              <form
-                className={css.add}
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (add(custom)) setCustom('');
-                }}
-              >
-                <Field
-                  label={x.custom[kind]}
-                  maxLength={80}
-                  value={custom}
-                  onChange={(e) => setCustom(e.target.value)}
-                />
-                <Button type="submit">{x.add}</Button>
-              </form>
+              {kind !== 'ideal' && kind !== 'future' && (
+                <form
+                  className={css.add}
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (add(custom)) setCustom('');
+                  }}
+                >
+                  <Field
+                    label={x.custom[kind]}
+                    maxLength={80}
+                    value={custom}
+                    onChange={(e) => setCustom(e.target.value)}
+                  />
+                  <Button type="submit">{x.add}</Button>
+                </form>
+              )}
               {entries.length > 0 && (
                 <div>
                   <h3>
@@ -241,6 +323,38 @@ export function ExerciseEditor({
             entries.map((entry, i) => (
               <fieldset key={entry.title} className={styles.fieldset}>
                 <legend>{entry.title}</legend>
+                {kind === 'time' && (
+                  <>
+                    <Hours
+                      check={checkHours}
+                      entry={entry}
+                      patch={(patch) => update(i, patch)}
+                    />
+                    {weeklyHours.safeParse(entry.hours ?? '').success &&
+                      weeklyHours.safeParse(entry.idealHours ?? '').success && (
+                        <TimeComparison entry={entry} />
+                      )}
+                  </>
+                )}
+                {kind === 'energy' && (
+                  <Select
+                    label={x.effect}
+                    value={entry.effect ?? ''}
+                    onChange={(e) =>
+                      update(i, {
+                        effect: (e.target.value ||
+                          undefined) as ExerciseEntry['effect'],
+                      })
+                    }
+                  >
+                    <option value="">{x.unknown}</option>
+                    {Object.entries(x.effects).map(([v, label]) => (
+                      <option key={v} value={v}>
+                        {label}
+                      </option>
+                    ))}
+                  </Select>
+                )}
                 {kind === 'value' && (
                   <label className={styles.check}>
                     <input
@@ -253,24 +367,46 @@ export function ExerciseEditor({
                     {personal ? x.important : x.ourImportant}
                   </label>
                 )}
-                {fields(kind, personal).map(([field, label]) => (
-                  <Textarea
-                    key={field}
-                    label={label}
-                    maxLength={1500}
-                    rows={2}
-                    value={entry[field]}
-                    onChange={(e) => update(i, { [field]: e.target.value })}
-                  />
-                ))}
+                {fields(kind, personal).map(([field, label]) =>
+                  field === 'aspiration' ? (
+                    <Field
+                      key={field}
+                      label={label}
+                      hint={x.summaryHint}
+                      maxLength={80}
+                      value={entry.aspiration ?? ''}
+                      onChange={(e) =>
+                        update(i, { aspiration: e.target.value })
+                      }
+                    />
+                  ) : (
+                    <Textarea
+                      key={field}
+                      label={label}
+                      maxLength={1500}
+                      rows={2}
+                      value={entry[field] ?? ''}
+                      onChange={(e) => update(i, { [field]: e.target.value })}
+                    />
+                  ),
+                )}
               </fieldset>
             ))
           ))}
         {step === 3 && (
           <>
-            <p className={css.summary}>
-              {entries.map((e) => e.title).join(' · ')}
-            </p>
+            {kind === 'time' ? (
+              entries.map((e) => (
+                <div key={e.title}>
+                  <strong>{e.title}</strong>
+                  <TimeComparison entry={e} />
+                </div>
+              ))
+            ) : (
+              <p className={css.summary}>
+                {entries.map((e) => e.title).join(' · ')}
+              </p>
+            )}
             <Textarea
               label={personal ? x.reflect : x.groupReflect}
               maxLength={1500}
@@ -283,9 +419,11 @@ export function ExerciseEditor({
               value={data.nextAction}
               onChange={(e) => setData({ ...data, nextAction: e.target.value })}
             />
-            <p className={styles.meta}>{x.finalHint}</p>
+            <p className={styles.meta}>{x.completeHint}</p>
           </>
         )}
+        <p className={styles.meta}>{step === 3 ? x.pauseHint : x.savingHint}</p>
+        {checkHours && invalidHours && <p role="alert">{x.invalidHours}</p>}
         {warning && (
           <div role="alert">
             <p>{warning}</p>

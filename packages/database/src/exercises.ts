@@ -26,6 +26,22 @@ function copy(row: pg.QueryResultRow) {
 }
 export function createExerciseStore(pool: pg.Pool) {
   return {
+    aspirations(actor: string, w: string) {
+      return withActor(pool, actor, async (c) => {
+        await requireWorkspace(c, w);
+        return (
+          await c.query(
+            `
+          SELECT item->>'title' AS title, item->>'aspiration' AS aspiration
+          FROM kompass.exercise_sessions s
+          CROSS JOIN LATERAL jsonb_array_elements(s.answers->'entries') WITH ORDINALITY AS ideas(item,position)
+          WHERE s.workspace_id=$1 AND s.kind='future' AND s.completed_at IS NOT NULL AND length(trim(item->>'aspiration'))>0
+          ORDER BY s.completed_at DESC,position`,
+            [w],
+          )
+        ).rows;
+      });
+    },
     list(actor: string, w: string) {
       return withActor(pool, actor, async (c) => {
         await requireWorkspace(c, w);
@@ -45,6 +61,20 @@ export function createExerciseStore(pool: pg.Pool) {
         );
         return {
           sessions: sessions.rows.map(session),
+          timeAreas: (
+            await c.query(
+              `
+            WITH latest AS (
+              SELECT id,assessed_on FROM kompass.assessments WHERE workspace_id=$1
+              ORDER BY assessed_on DESC,recorded_at DESC,id LIMIT 1
+            )
+            SELECT a.id AS "assessmentId",a.assessed_on::text AS "assessedOn",e.area_id AS "areaId",
+                   e.area_title AS title,e.importance
+            FROM latest a JOIN kompass.assessment_entries e ON e.assessment_id=a.id
+            WHERE e.workspace_id=$1 ORDER BY e.area_position NULLS LAST,e.area_title,e.area_id`,
+              [w],
+            )
+          ).rows,
           copies: copies.rows.map(copy),
         };
       });
@@ -53,6 +83,27 @@ export function createExerciseStore(pool: pg.Pool) {
       return withActor(pool, actor, async (c) => {
         await c.query('SELECT kompass.lock_content_workspace($1)', [w]);
         const { id, kind, step, expectedVersion, complete, ...answers } = input;
+        // A resumed draft may refer to a previous immutable wheel. Never join by title.
+        for (const entry of answers.entries) {
+          const ref = entry.wheel;
+          if (!ref) continue;
+          const match = await c.query(
+            `
+           SELECT 1 FROM kompass.assessment_entries e JOIN kompass.assessments a
+           ON a.workspace_id=e.workspace_id AND a.id=e.assessment_id
+           WHERE e.workspace_id=$1 AND e.assessment_id=$2 AND e.area_id=$3 AND e.area_title=$4
+           AND e.importance IS NOT DISTINCT FROM $5 AND a.assessed_on=$6`,
+            [
+              w,
+              ref.assessmentId,
+              ref.areaId,
+              entry.title,
+              ref.importance,
+              ref.assessedOn,
+            ],
+          );
+          if (!match.rowCount) throw new Error('INVALID_INPUT');
+        }
         const params = [w, kind, step, JSON.stringify(answers), complete];
         const result = id
           ? await c.query(

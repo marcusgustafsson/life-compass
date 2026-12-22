@@ -54,7 +54,7 @@ export function WorkspaceFrame({
     const observer = new ResizeObserver(reveal);
     observer.observe(rail);
     return () => observer.disconnect();
-  }, [location.pathname, query.isFetching]);
+  }, [location.pathname, location.search, query.isFetching]);
   if (query.error && !query.data)
     return <ReadError error={query.error} retry={() => void query.refetch()} />;
   if (!query.data) return <Loading />;
@@ -84,7 +84,28 @@ export function WorkspaceFrame({
           className={styles.workspaceNavigation}
         >
           <NavLink to={'/overview/' + id}>{m.overview}</NavLink>
-          <NavLink to={'/workspaces/' + id + '/compass'}>{m.compass}</NavLink>
+          <Link
+            to={'/workspaces/' + id + '/compass'}
+            aria-current={
+              location.pathname.endsWith('/compass') &&
+              new URLSearchParams(location.search).get('exercises') !== '1'
+                ? 'page'
+                : undefined
+            }
+          >
+            {m.compass}
+          </Link>
+          <Link
+            to={'/workspaces/' + id + '/compass?exercises=1'}
+            aria-current={
+              location.pathname.endsWith('/compass') &&
+              new URLSearchParams(location.search).get('exercises') === '1'
+                ? 'page'
+                : undefined
+            }
+          >
+            {m.exerciseMenu}
+          </Link>
           <NavLink to={'/workspaces/' + id + '/wheel'}>{m.wheel}</NavLink>
           <NavLink
             to={

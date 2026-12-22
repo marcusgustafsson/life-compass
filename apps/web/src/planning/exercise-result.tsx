@@ -1,3 +1,5 @@
+import { TimeComparison } from './exercise-time';
+import { Link } from 'react-router';
 import { useState } from 'react';
 import { Button, Select } from '@kompass/design-system';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -50,6 +52,7 @@ function Transfer({ saved, session, id }: Props) {
   return (
     <section className={css.panel}>
       <h2>{x.transfer}</h2>
+      <p>{x.transferHint}</p>
       {saved.entries.map((entry, i) => {
         const applied = mission
           ? mission.title === entry.title &&
@@ -200,7 +203,13 @@ function Share({
           </option>
         ))}
       </Select>
-      <p>{saved.kind === 'mission' ? x.missionShare : x.shareHint}</p>
+      <p>
+        {saved.kind === 'mission'
+          ? x.missionShare
+          : saved.kind === 'future'
+            ? x.futureShare
+            : x.shareHint}
+      </p>
       {saved.entries.map((entry, i) => (
         <label className={styles.check} key={entry.title}>
           <input
@@ -259,6 +268,10 @@ export function ExerciseResult(
         {saved.entries.map((entry) => (
           <div key={entry.title} className={styles.row}>
             <h3 className={css.summary}>{entry.title}</h3>
+            {saved.kind === 'time' && <TimeComparison entry={entry} />}
+            {saved.kind === 'energy' && entry.effect && (
+              <Answer label={x.effect} value={x.effects[entry.effect]} />
+            )}
             {entry.important && (
               <p>{personal ? x.important : x.ourImportant}</p>
             )}
@@ -266,7 +279,7 @@ export function ExerciseResult(
               <p className={styles.text}>{entry.meaning}</p>
             ) : (
               fields(saved.kind, personal).map(([field, label]) => (
-                <Answer key={field} label={label} value={entry[field]} />
+                <Answer key={field} label={label} value={entry[field] ?? ''} />
               ))
             )}
           </div>
@@ -277,7 +290,22 @@ export function ExerciseResult(
         />
         <Answer label={x.nextAction} value={saved.nextAction} />
       </section>
-      <Transfer {...props} />
+      {['mission', 'role', 'value'].includes(saved.kind) && (
+        <Transfer {...props} />
+      )}
+      {saved.kind === 'future' && saved.entries.some((e) => e.aspiration) && (
+        <section className={css.panel}>
+          <p>{x.planning}</p>
+          <div className={styles.actions}>
+            <Link
+              to={'/workspaces/' + id + '/year/' + new Date().getFullYear()}
+            >
+              {x.year}
+            </Link>
+            <Link to={'/workspaces/' + id + '/goals'}>{x.goals}</Link>
+          </div>
+        </section>
+      )}
       {personal && <Share {...props} />}
       <Button onClick={props.close}>{x.all}</Button>
     </>

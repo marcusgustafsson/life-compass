@@ -250,3 +250,137 @@ test('keeps unsaved answers on a stale draft and offers an explicit reload', asy
     await other.close();
   }
 });
+
+test('starts from the first screen, explains steps, resumes a time estimate and keeps the chosen wheel rating', async ({
+  page,
+  system,
+}, info) => {
+  const u = await login(page, system.url, 'time@example.test');
+  const root = '/workspaces/' + u.personalWorkspaceId;
+  const area = await command(page, system.url, '/api' + root + '/compass', {
+    kind: 'area',
+    title: 'Vila',
+  });
+  await command(page, system.url, '/api' + root + '/assessments', {
+    title: 'Privat',
+    assessedOn: '2026-12-01',
+    entries: [
+      { areaId: area.id, importance: 9, reflection: 'Dold anteckning' },
+    ],
+  });
+  await page.goto(system.url + '/overview');
+  const link = page.getByRole('link', {
+    name: 'Guidade övningar',
+    exact: true,
+  });
+  await expect(link).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: info.outputPath('entry.png') });
+  await link.press('Enter');
+  await expect(
+    page.getByRole('heading', { name: 'Guidade övningar' }),
+  ).toBeVisible();
+  await expect(button(page, 'Utforska tidskollen')).toBeInViewport();
+  await button(page, 'Utforska tidskollen').click();
+  const guide = page.getByRole('list', { name: 'Övningens tre steg' });
+  await expect(guide.getByRole('listitem')).toHaveCount(3);
+  await expect(guide.locator('[aria-current=step]')).toContainText(
+    'Välj områden',
+  );
+  await expect(page.locator('main')).not.toContainText('Dold anteckning');
+  await button(page, 'Vila').click();
+  await button(page, 'Nästa steg').click();
+  await expect(guide.locator('[aria-current=step]')).toContainText(
+    'Jämför timmar',
+  );
+  await page.getByLabel('Timmar per vecka nu').fill('169');
+  await button(page, 'Spara och pausa').click();
+  await expect(page.getByRole('alert')).toContainText('168');
+  await expect(page.getByLabel('Timmar per vecka nu')).toHaveAttribute(
+    'aria-invalid',
+    'true',
+  );
+  await expect(page.getByLabel('Timmar per vecka nu')).toBeFocused();
+  await expect(
+    page.getByLabel('Timmar per vecka nu'),
+  ).toHaveAccessibleDescription(/168/);
+  await page.getByLabel('Timmar per vecka nu').fill('1,5');
+  await page.getByLabel('Önskade timmar per vecka').fill('3');
+  await page.getByLabel('Vad kan få mindre tid?').fill('Mindre skärmtid');
+  await button(page, 'Spara och pausa').click();
+  await expect(button(page, 'Fortsätt med tidskollen')).toBeVisible();
+  await page.reload();
+  await button(page, 'Fortsätt med tidskollen').click();
+  await expect(
+    page.getByText('Tidskollen · Bara du', { exact: true }),
+  ).toBeInViewport({ ratio: 1 });
+  await expect(page.getByLabel('Timmar per vecka nu')).toHaveValue('1,5');
+  await button(page, 'Nästa steg').click();
+  await expect(guide.locator('[aria-current=step]')).toContainText(
+    'Välj ett försök',
+  );
+  await expect(page.locator('main')).toContainText('9 av 10');
+  await page.screenshot({ path: info.outputPath('time.png') });
+  await checkPage(page);
+  await button(page, 'Slutför övningen').click();
+  await expect(button(page, 'Till övningarna')).toBeVisible();
+  await expect(page.locator('main')).toContainText('Mindre skärmtid');
+  await expect(page.locator('main')).toContainText('1,5 h');
+  await expect(page.locator('main')).toContainText('9 av 10');
+  await expect(
+    page.getByRole('button', { name: /Lägg till .* i Livskompassen/ }),
+  ).toHaveCount(0);
+});
+test('distinguishes energy, ordinary days and shared future horizons, then imports only the chosen idea into planning', async ({
+  page,
+  system,
+}) => {
+  const u = await login(page, system.url, 'future@example.test');
+  const group = await command(page, system.url, '/api/groups', { name: 'Vi' });
+  const { workspaceId } = await (
+    await page.request.get(system.url + '/api/groups/' + group.id)
+  ).json();
+  const root = system.url + '/workspaces/' + workspaceId;
+  await page.goto(root + '/compass?exercises=1');
+  for (const [kind, choice, prompt, answer] of [
+    ['energikollen', 'Promenad', 'Vad vill ni ha mer av?', 'Tid utomhus'],
+    ['en bra vardag', 'Helg', 'Hur vill ni få tid för vila?', 'Ledig söndag'],
+    [
+      'framtidsbilden',
+      'Om 5 år',
+      'Önskan att ta med i planeringen',
+      'Bo nära skogen',
+    ],
+  ] as const) {
+    await button(page, 'Utforska ' + kind).click();
+    await button(page, choice).click();
+    await button(page, 'Nästa steg').click();
+    await expect(page.getByText(/ · Hela gruppen$/)).toBeInViewport({
+      ratio: 1,
+    });
+    await page.getByLabel(prompt).fill(answer);
+    await button(page, 'Nästa steg').click();
+    await button(page, 'Slutför övningen').click();
+    await expect(page.getByText(answer, { exact: true })).toBeVisible();
+    await button(page, 'Till övningarna').click();
+  }
+  await page.goto(root + '/goals');
+  await button(page, 'Nytt mål').click();
+  await button(page, 'Hämta från framtidsbild').click();
+  await button(page, 'Om 5 år · Bo nära skogen').click();
+  await expect(page.getByLabel('Målets namn')).toHaveValue('Bo nära skogen');
+  await page.goto(root + '/year/2027');
+  await button(page, 'Skapa årsplan').click();
+  await page.getByLabel('Vision för året').fill('Redan skrivet');
+  await button(page, 'Hämta från framtidsbild').click();
+  await button(page, 'Om 5 år · Bo nära skogen').click();
+  await expect(page.getByLabel('Vision för året')).toHaveValue(
+    'Redan skrivet\nBo nära skogen',
+  );
+  await page.goto(
+    system.url + '/workspaces/' + u.personalWorkspaceId + '/goals',
+  );
+  await button(page, 'Nytt mål').click();
+  await button(page, 'Hämta från framtidsbild').click();
+  await expect(page.locator('main')).toContainText('Inga önskningar');
+  await expect(page.locator('main')).not.toContainText('Bo nära skogen');
+});

@@ -1,5 +1,6 @@
 import { createExerciseStore } from '@kompass/database/exercises';
 import {
+  aspirations,
   exerciseList,
   exerciseSession,
   exerciseInput,
@@ -115,6 +116,17 @@ export function registerPlanningRoutes(
   );
   const exercises = createExerciseStore(pool);
   const root = '/api/workspaces/:id/exercises';
+  app.get(
+    root + '/aspirations',
+    {
+      schema: {
+        params: json(workspaceParams),
+        response: { 200: json(aspirations) },
+      },
+    },
+    async (req) =>
+      exercises.aspirations(actor(req), workspaceParams.parse(req.params).id),
+  );
   app.get(
     root,
     {

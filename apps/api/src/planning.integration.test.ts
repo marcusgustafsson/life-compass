@@ -1364,3 +1364,96 @@ it('projects only chosen completed results, isolates shared drafts and permits a
   expect((await post('alex', revoke, {})).statusCode).toBe(200);
   expect((await get('bea', group)).json().copies).toEqual([]);
 });
+
+it('checks time references against the workspace, preserves historical importance and limits publications', async () => {
+  const a = identities.alex!,
+    mine = '/api/workspaces/' + a.personalWorkspaceId;
+  const area = (
+    await post('alex', mine + '/compass', item('Återhämtning'))
+  ).json();
+  const wheel = (
+    await post('alex', mine + '/assessments', {
+      title: 'Inte publik',
+      assessedOn: '2099-12-01',
+      entries: [{ areaId: area.id, importance: 9, reflection: 'Dagbok' }],
+    })
+  ).json();
+  const path = mine + '/exercises';
+  const list = await get('alex', path);
+  const reference = {
+    assessmentId: wheel.id,
+    areaId: area.id,
+    assessedOn: '2099-12-01',
+    importance: 9,
+  };
+  expect(list.json().timeAreas).toEqual([
+    { title: 'Återhämtning', ...reference },
+  ]);
+  expect(list.body).not.toContain('Dagbok');
+  const data = {
+    ...exerciseDraft,
+    kind: 'time',
+    complete: true,
+    step: 3,
+    entries: [
+      {
+        title: 'Återhämtning',
+        hours: '1,5',
+        idealHours: '3',
+        wheel: reference,
+      },
+    ],
+  };
+  const group = '/api/workspaces/' + legacyWorkspace + '/exercises';
+  expect((await post('alex', group, data)).statusCode).toBe(400);
+  expect(
+    (
+      await post('alex', path, {
+        ...data,
+        entries: [
+          { title: 'Återhämtning', wheel: { ...reference, importance: 1 } },
+        ],
+      })
+    ).statusCode,
+  ).toBe(400);
+  const saved = await post('alex', path, data);
+  expect(saved.statusCode).toBe(200);
+  await post('alex', mine + '/assessments', {
+    title: 'Senare',
+    assessedOn: '2099-12-02',
+    entries: [{ areaId: area.id, importance: 4 }],
+  });
+  const updated = (await get('alex', path)).json();
+  expect(updated.timeAreas[0].importance).toBe(4);
+  expect(updated.sessions).toContainEqual(saved.json());
+  const copy = await post('alex', path + '/' + saved.json().id + '/share', {
+    destinationWorkspaceId: legacyWorkspace,
+    expectedAuthorName: 'alex',
+    indexes: [0],
+  });
+  expect(copy.json().results).toEqual(['Återhämtning']);
+  expect(copy.body).not.toContain(wheel.id);
+  expect(copy.body).not.toContain('1,5');
+  for (const kind of ['energy', 'ideal', 'future']) {
+    const res = await post('alex', group, {
+      ...data,
+      kind,
+      entries: [
+        {
+          title: kind === 'future' ? 'Om 5 år' : 'Vardag',
+          aspiration: 'Börja odla',
+          action: 'Plantera',
+        },
+      ],
+    });
+    expect(res.statusCode).toBe(200);
+    expect((await get('alex', group)).json().sessions).toContainEqual(
+      res.json(),
+    );
+  }
+  expect((await get('alex', group + '/aspirations')).json()).toEqual([
+    { title: 'Om 5 år', aspiration: 'Börja odla' },
+  ]);
+  expect((await get('bea', group + '/aspirations')).statusCode).toBe(404);
+  expect((await get('alex', path + '/aspirations')).json()).toEqual([]);
+});
