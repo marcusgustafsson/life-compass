@@ -96,3 +96,9 @@ In the combined demo overview, choose **Planera tillsammans** and **Starta kompa
 Try a shared wish for more time outside. Pause after giving it a heading. Resume to add one priority, what can wait, who will take the first step and a time to check in. Finish and review the result. Updating the group mission and saving a goal are separate choices. The demo has fictional data and should only be used for testing.
 
 For travel, open `/kompassamtal.html` and choose **Hämta för resan**. Open the downloaded file in a browser with JavaScript enabled. Save answers as a text file before closing or reloading. The sheet does not connect to the demo or import answers.
+
+### Overview checklist
+
+Open **Överblick** and find **Checklista** below the welcome panel. In the combined overview start in **Mitt liv**. Use **Lista för** to select a group. The privacy line shows who can edit the list. A specific workspace overview always uses that workspace.
+
+Enter a task and press Enter. Use the arrow on its row to add a description, dates or priority. Try the demo packing task to check an individual item. Check or uncheck the task title to complete or reopen it. **Visa klara** also reveals older completed tasks. **Hantera uppgifter** opens the full task page for assignments, links, subtasks, checklist structure and paused or archived items.

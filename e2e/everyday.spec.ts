@@ -464,3 +464,171 @@ test('keeps a drafted project when another group member archives it and requires
     await context.close();
   }
 });
+
+test('overview checklist captures, edits and checks items without changing the other workspace', async ({
+  page,
+  system,
+}, info) => {
+  const base = system.url;
+  const u = await login(page, base, 'alex@example.test');
+  const g = await command(page, base, '/api/groups', { name: 'Hemma' });
+  const { workspaceId } = await (
+    await page.request.get(base + '/api/groups/' + g.id)
+  ).json();
+  const root = '/api/workspaces/' + u.personalWorkspaceId;
+  const project = await command(page, base, root + '/projects', {
+    title: 'Vår resa',
+  });
+  await command(page, base, root + '/tasks', {
+    title: 'Packa',
+    projectId: project.id,
+    description: 'Ta med solskydd',
+    dueDate: '2020-01-01',
+    status: 'in_progress',
+    checklist: [
+      { id: '00000000-0000-4000-8000-000000000001', text: 'Pass', done: false },
+    ],
+  });
+  await command(page, base, root + '/tasks', {
+    title: 'Vilande',
+    status: 'paused',
+  });
+  const hidden = await command(page, base, root + '/tasks', {
+    title: 'Arkiverad',
+  });
+  await command(page, base, root + '/tasks/' + hidden.id + '/edit', {
+    ...hidden,
+    archived: true,
+    expectedVersion: hidden.version,
+  });
+  await page.goto(base + '/overview');
+  const list = page.getByRole('region', { name: 'Checklista', exact: true });
+  await expect(list).toBeVisible();
+  const task = list.getByRole('checkbox', { name: 'Packa', exact: true });
+  await expect(task).toBeVisible();
+  await expect(list).not.toContainText('Vilande');
+  await expect(list).not.toContainText('Arkiverad');
+  await expect(list).toContainText('Datumet har passerat');
+  await list.getByRole('button', { name: 'Detaljer för Packa' }).click();
+  await expect(list).toContainText('Ta med solskydd');
+  const entry = list.getByRole('checkbox', { name: 'Pass', exact: true });
+  await entry.check();
+  await expect(entry).toBeChecked();
+  await expect(task).not.toBeChecked();
+  await list.getByRole('button', { name: 'Redigera uppgift' }).click();
+  await list.getByLabel('Beskrivning').fill('Solskydd och hatt');
+  await list.getByRole('button', { name: 'Spara uppgift' }).click();
+  await expect(
+    list.getByText('Solskydd och hatt', { exact: true }),
+  ).toBeVisible();
+  await task.press('Space');
+  await expect(task).toBeChecked();
+  await expect(page.getByText(/1 av 1 uppgifter klara/)).toBeVisible();
+  await task.press('Space');
+  await expect(task).not.toBeChecked();
+  await expect(page.getByText(/0 av 1 uppgifter klara/)).toBeVisible();
+  const tasks = async (path: string) =>
+    (await (await page.request.get(base + path + '/tasks')).json()).tasks;
+  expect(
+    (await tasks(root)).find((t: { title: string }) => t.title === 'Packa'),
+  ).toMatchObject({
+    status: 'in_progress',
+    description: 'Solskydd och hatt',
+    projectId: project.id,
+    checklist: [{ text: 'Pass', done: true }],
+  });
+  await list.getByLabel('Ny uppgift').fill('Köpa bok');
+  await list.getByLabel('Ny uppgift').press('Enter');
+  await expect(list.getByRole('checkbox', { name: 'Köpa bok' })).toBeVisible();
+  await list.getByLabel('Lista för').selectOption(workspaceId);
+  await expect(list).not.toContainText('Packa');
+  await expect(list).toContainText('Alla i gruppen');
+  await list.getByLabel('Ny uppgift').fill('Boka boende');
+  await list.getByRole('button', { name: 'Lägg till', exact: true }).click();
+  const shared = list.getByRole('checkbox', { name: 'Boka boende' });
+  await shared.check();
+  await expect(shared).toBeChecked();
+  await page.goto(base + '/overview/' + workspaceId);
+  await expect(list.getByLabel('Ny uppgift')).toBeVisible();
+  await expect(list).not.toContainText('Köpa bok');
+  await list.getByRole('button', { name: /Visa klara/ }).click();
+  await expect(shared).toBeChecked();
+  await shared.uncheck();
+  await expect(shared).not.toBeChecked();
+  await page.reload();
+  await expect(shared).not.toBeChecked();
+  await expect(list.getByLabel('Lista för')).toHaveCount(0);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await list.screenshot({ path: info.outputPath('list.png') });
+  expect(
+    (
+      await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+        .analyze()
+    ).violations,
+  ).toEqual([]);
+});
+
+test('overview checklist expands and recovers from another editor without overwriting', async ({
+  page,
+  system,
+}) => {
+  const base = system.url;
+  const user = await login(page, base, 'items@example.test');
+  const path = '/api/workspaces/' + user.personalWorkspaceId + '/tasks';
+  const task = await command(page, base, path, {
+    title: 'Prioriterad',
+    priority: 'high',
+  });
+  await command(page, base, path, {
+    title: 'Tidigare klar',
+    status: 'completed',
+  });
+  for (let i = 0; i < 6; i++)
+    await command(page, base, path, { title: 'A' + i });
+  await page.goto(base + '/overview');
+  const list = page.getByRole('region', { name: 'Checklista', exact: true });
+  await expect(list.getByRole('checkbox')).toHaveCount(5);
+  await expect(list.getByRole('checkbox').first()).toHaveAccessibleName(
+    'Prioriterad',
+  );
+  await list.getByRole('button', { name: /Visa klara/ }).click();
+  await expect(
+    list.getByRole('checkbox', { name: 'Tidigare klar' }),
+  ).toBeChecked();
+  await list.getByRole('button', { name: 'Dölj klara' }).click();
+  await expect(list.getByRole('checkbox')).toHaveCount(5);
+  await list.getByRole('button', { name: /Visa alla 7/ }).click();
+  await expect(list.getByRole('checkbox')).toHaveCount(7);
+  await command(page, base, path + '/' + task.id + '/edit', {
+    ...task,
+    title: 'Ändrad i annan flik',
+    expectedVersion: task.version,
+  });
+  const box = list.getByRole('checkbox', { name: 'Prioriterad' });
+  await box.press('Space');
+  await expect(list.getByRole('alert')).toContainText('ändrats');
+  await expect(box).not.toBeChecked();
+  await list.getByRole('button', { name: 'Hämta senaste version' }).click();
+  await expect(
+    list.getByRole('checkbox', { name: 'Ändrad i annan flik' }),
+  ).not.toBeChecked();
+  await expect(list).not.toContainText('Prioriterad');
+  const current = list.getByRole('checkbox', { name: 'Ändrad i annan flik' });
+  await current.check();
+  await expect(
+    list.getByRole('button', { name: 'Visa klara (2)' }),
+  ).toBeVisible();
+  await list.getByRole('button', { name: /Visa klara/ }).click();
+  await list.getByRole('button', { name: 'Dölj klara' }).click();
+  await expect(current).toHaveCount(0);
+  await page.route('**' + path + '/*/edit', (r) => r.abort(), { times: 1 });
+  const another = list.getByRole('checkbox', { name: 'A0' });
+  await another.press('Space');
+  await expect(list.getByRole('alert')).toContainText('inte att spara');
+  await expect(another).not.toBeChecked();
+});

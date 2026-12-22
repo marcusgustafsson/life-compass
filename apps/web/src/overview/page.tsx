@@ -1,3 +1,4 @@
+import { TaskChecklist } from './task-checklist';
 import { x as exerciseMessages } from '../planning/exercise-messages';
 import { WheelSummary } from '../planning/wheel-summary';
 import { MissionSummary } from '../planning/mission';
@@ -234,6 +235,14 @@ export function OverviewPage({
               height="1024"
             />
           </header>
+          {target && (
+            <TaskChecklist
+              key={actor + context}
+              session={session}
+              initial={target}
+              workspaces={workspaces}
+            />
+          )}
           <section aria-label={m.workspaces} className={styles.cards}>
             {workspaces.map((workspace) => (
               <Card
