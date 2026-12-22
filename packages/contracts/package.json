@@ -16,7 +16,8 @@
     "./reminders": "./src/reminders.ts",
     "./finance": "./src/finance.ts",
     "./finance-planning": "./src/finance-planning.ts",
-    "./food": "./src/food.ts"
+    "./food": "./src/food.ts",
+    "./capital-scenarios": "./src/capital-scenarios.ts"
   },
   "scripts": {
     "test": "vitest run --root ../.. packages/contracts/src"

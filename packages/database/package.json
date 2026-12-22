@@ -24,7 +24,8 @@
     "./finance": "./src/finance.ts",
     "./finance-snapshots": "./src/finance-snapshots.ts",
     "./finance-planning": "./src/finance-planning.ts",
-    "./food": "./src/food.ts"
+    "./food": "./src/food.ts",
+    "./capital-scenarios": "./src/capital-scenarios.ts"
   },
   "scripts": {
     "test": "vitest run --root ../.. packages/database/src",
