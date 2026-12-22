@@ -470,9 +470,9 @@ Dependencies: 1; move required gates before hosted beta. Exit criteria: Approved
 
 ### Epic 8.1: Deployment decision
 
-Status: planned.
+Status: in progress. The two-person [local capacity and restore exercise](../infrastructure/pilot/README.md) and [recurring cost scenarios](deployment.md#two-person-stockholm-pilot) are verified locally. Hosted measurements, account-specific estimate, budget approval, network and trust review and backend infrastructure remain open.
 
-- [ ] Define acceptance and write/run failing behavior tests.
+- [x] Define local pilot acceptance and write/run failing budget and recovery checks.
 - [ ] Implement: Exact Stockholm estimate, account/budget, compute spike, networking/IAM/OIDC and CDK assertions.
 - [ ] Verify: Reviewed cost/diff/trust model; synth and assertions pass; no provisioning before approval.
 - [ ] Update documentation and record actual results.

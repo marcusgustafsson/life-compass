@@ -18,6 +18,8 @@
     "build": "pnpm --filter @kompass/web build && tsup",
     "db:migrate": "tsx packages/database/src/migrate-cli.ts",
     "test:infra": "vitest run --config vitest.infrastructure.config.ts",
+    "pilot:budget": "node infrastructure/pilot/budget.ts",
+    "pilot:check": "bash infrastructure/pilot/drill.sh",
     "infra:synth": "cdk synth '*' --no-lookups --no-telemetry --quiet",
     "storybook": "pnpm --filter @kompass/web storybook",
     "build:storybook": "pnpm --filter @kompass/web build:storybook",
