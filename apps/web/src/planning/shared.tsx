@@ -1,3 +1,4 @@
+import { f } from '../food/messages';
 import { fm } from '../finance/messages';
 import { nm } from '../reminders/messages';
 import { wm } from '../weekly/messages';
@@ -70,7 +71,12 @@ export function WorkspaceFrame({
     >
       <div className={styles.page} key={id}>
         <p className={styles.context}>
-          {workspace.kind === 'personal' ? m.personal : workspace.name}
+          <span>
+            {workspace.kind === 'personal' ? m.personal : workspace.name}
+          </span>
+          <Link className={styles.changeWorkspace} to={'/overview/' + id}>
+            {m.overview}
+          </Link>
         </p>
         <nav
           ref={navigation}
@@ -97,6 +103,7 @@ export function WorkspaceFrame({
           </NavLink>
           <NavLink to={'/workspaces/' + id + '/calendar'}>{cm.title}</NavLink>
           <NavLink to={'/workspaces/' + id + '/week'}>{wm.title}</NavLink>
+          <NavLink to={'/workspaces/' + id + '/food'}>{f.title}</NavLink>
           <NavLink to={'/workspaces/' + id + '/reminders'}>{nm.title}</NavLink>
           <NavLink to={'/workspaces/' + id + '/finance'}>{fm.title}</NavLink>
           <NavLink to={'/workspaces/' + id + '/recurrence'}>{rm.title}</NavLink>

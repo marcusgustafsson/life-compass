@@ -1,0 +1,235 @@
+.header,
+.week,
+.week > div,
+.progress,
+.actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+}
+.header p {
+  margin-block: var(--space-2) 0;
+}
+.header a,
+.week a,
+.link,
+.day a {
+  color: var(--action);
+  text-underline-offset: 0.2em;
+}
+.header a,
+.link,
+.week a {
+  min-height: var(--control-height);
+  display: inline-flex;
+  align-items: center;
+}
+.week {
+  border-block: 1px solid var(--border);
+  padding-block: var(--space-3);
+}
+.week > div {
+  justify-content: start;
+}
+.week strong {
+  font: 500 1.65rem var(--font-heading);
+}
+.week span {
+  color: var(--text-muted);
+}
+.week a {
+  justify-content: center;
+  min-width: var(--control-height);
+  text-decoration: none;
+  padding-inline: var(--space-3);
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  background: var(--surface-glass);
+}
+.week a[aria-label] {
+  font-size: 1.55rem;
+}
+.week a:hover,
+.total summary:hover {
+  background: var(--surface-muted);
+}
+.layout,
+.days,
+.main,
+.editor,
+.cooking {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-4);
+}
+.layout {
+  grid-template-columns: minmax(0, 2.4fr) minmax(16rem, 1fr);
+  align-items: start;
+  gap: var(--space-6);
+  overflow-wrap: anywhere;
+}
+.days {
+  gap: var(--space-3);
+}
+.day,
+.summary {
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  min-width: 0;
+}
+.day[data-today='true'] {
+  border-color: var(--action);
+}
+.main {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) auto;
+  align-items: center;
+}
+.day .main h2 {
+  margin: 0;
+  font: 600 1rem var(--font-body, sans-serif);
+}
+.day .main h2::first-letter {
+  text-transform: uppercase;
+}
+.day a {
+  color: inherit;
+  text-decoration: none;
+  display: inline-block;
+  padding-block: var(--space-2);
+}
+.day a:hover {
+  text-decoration: underline;
+}
+.day small,
+.today {
+  display: block;
+  color: var(--action);
+  font-size: var(--text-small);
+}
+.name {
+  display: block;
+  font: 500 1.25rem/1.3 var(--font-heading);
+}
+.events,
+.total ul {
+  color: var(--text-muted);
+  font-size: var(--text-small);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.events li,
+.total li {
+  margin-block: var(--space-1);
+}
+.events li span:first-child {
+  color: var(--action);
+}
+.actions {
+  flex-direction: column;
+  gap: 0;
+  justify-content: center;
+}
+.actions:empty {
+  display: none;
+}
+.actions button {
+  font-size: var(--text-small);
+  padding-inline: var(--space-3);
+  max-width: 100%;
+}
+.link {
+  cursor: pointer;
+  background: transparent;
+  font: inherit;
+  border: 0;
+  text-decoration: underline;
+}
+.link:focus-visible,
+.total summary:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: var(--space-1);
+}
+.editor,
+.cooking {
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-4);
+  margin-top: var(--space-4);
+}
+.cooking > div:last-child {
+  grid-template-columns: minmax(0, 1fr);
+}
+.cooking section {
+  background: var(--surface-muted);
+  padding: var(--space-3);
+}
+.progress span {
+  font-size: var(--text-small);
+  color: var(--text-muted);
+}
+.track {
+  display: flex;
+  gap: var(--space-1);
+  margin-block: var(--space-3) var(--space-6);
+}
+.track span {
+  background: var(--surface-muted);
+  flex: 1;
+  height: 6px;
+  border-radius: 99px;
+}
+.track span[data-filled='true'] {
+  background: var(--action);
+}
+.total {
+  border-top: 1px solid var(--border);
+}
+.total summary {
+  cursor: pointer;
+  padding-block: var(--space-3);
+  min-height: var(--control-height);
+}
+.total strong {
+  float: right;
+  color: var(--action);
+  margin-left: var(--space-1);
+}
+.total summary::after {
+  content: '';
+  display: block;
+  clear: both;
+}
+.total ul {
+  padding-bottom: var(--space-3);
+}
+@media (max-width: 1100px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .summary {
+    grid-row: 1;
+  }
+}
+@media (max-width: 760px) {
+  .summary {
+    grid-row: auto;
+  }
+  .main {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+  .actions {
+    flex-direction: row;
+    justify-content: start;
+    gap: var(--space-2);
+  }
+  .week > div {
+    gap: var(--space-2);
+  }
+}

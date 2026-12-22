@@ -586,3 +586,297 @@ test('renders a midnight rollback appointment on its actual civil date', async (
     page.getByRole('button', { name: 'Redigera Sen oktober', exact: true }),
   ).toHaveCount(0);
 });
+
+test('compares the week by hour with scoped planning and mobile day selection', async ({
+  page,
+  system,
+}, info) => {
+  const user = await login(page, system.url, 'grid@example.test'),
+    id = user.personalWorkspaceId,
+    p = '/api/workspaces/' + id;
+  await command(page, system.url, p + '/weekly/2027-01-04', {
+    expectedVersion: 0,
+    focus: '',
+    reflection: '',
+    recovery: '',
+    priorities: [
+      {
+        id: crypto.randomUUID(),
+        title: 'Vara ute',
+        why: '',
+        areaId: null,
+        valueId: null,
+        roleId: null,
+        goalId: null,
+      },
+    ],
+  });
+  await command(page, system.url, p + '/tasks', { title: 'Boka bord' });
+  await command(page, system.url, p + '/tasks', {
+    title: 'Hämta paket',
+    plannedDate: '2027-01-05',
+  });
+  await command(page, system.url, p + '/tasks', {
+    title: 'Pausad',
+    status: 'paused',
+  });
+  for (const [title, start] of [
+    ['Löpning', '08:00'],
+    ['Frukost', '08:30'],
+  ] as const)
+    await command(page, system.url, p + '/calendar/events', {
+      ...event(title),
+      kind: 'timed',
+      localStart: '2027-01-04T' + start,
+      timeZone: 'Europe/Stockholm',
+      durationMinutes: 60,
+      disambiguation: 'reject',
+    });
+  for (const [title, localStart, category] of [
+    ['Läsning', '2027-01-05T10:00', 'recovery'],
+    ['Avstämning', '2027-01-06T09:00', 'review'],
+    ['Fokus', '2027-01-07T08:30', 'activity'],
+    ['Promenad', '2027-01-09T11:00', 'recovery'],
+  ] as const)
+    await command(page, system.url, p + '/calendar/events', {
+      ...event(title),
+      kind: 'timed',
+      category,
+      localStart,
+      timeZone: 'Europe/Stockholm',
+      durationMinutes: 90,
+      disambiguation: 'reject',
+    });
+  await page.goto(system.url + path(id, '2027-01-04', 'week'));
+  await expect(
+    page.getByRole('heading', { name: 'Vecka 1', exact: true }),
+  ).toBeVisible();
+  const toggle = page.getByRole('button', { name: 'Planering', exact: true });
+  const mobile = info.project.name === 'mobile';
+  await expect(toggle).toHaveAttribute('aria-expanded', String(!mobile));
+  if (mobile) await toggle.click();
+  const panel = page.getByRole('complementary', { name: 'Planering' });
+  await expect(panel).toContainText('Vara ute');
+  await expect(panel).toContainText('Boka bord');
+  await expect(panel).not.toContainText('Hämta paket');
+  await expect(panel).not.toContainText('Pausad');
+  const grid = page.getByRole('region', { name: 'Veckoschema' });
+  const run = grid.getByRole('button', { name: 'Redigera Löpning' });
+  const breakfast = grid.getByRole('button', { name: 'Redigera Frukost' });
+  await expect(run).toBeVisible();
+  const a = (await run.boundingBox())!,
+    b = (await breakfast.boundingBox())!;
+  expect(b.y).toBeGreaterThan(a.y);
+  expect(b.x).toBeGreaterThanOrEqual(a.x + a.width - 1);
+  await run.focus();
+  await expect
+    .soft(grid.getByText('Löpning · 08:00–09:00', { exact: false }))
+    .toBeVisible({ timeout: 800 });
+  await toggle.focus();
+  await page.screenshot({ path: info.outputPath('week.png'), fullPage: true });
+  expect(
+    (
+      await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+        .analyze()
+    ).violations,
+  ).toEqual([]);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await toggle.click();
+  await expect(panel).toHaveCount(0);
+  await page.screenshot({
+    path: info.outputPath('collapsed.png'),
+    fullPage: true,
+  });
+  await run.press('Enter');
+  await expect(page.getByLabel('Händelsens namn')).toBeFocused();
+  await page.getByRole('button', { name: 'Avbryt' }).click();
+  await expect(run).toBeFocused();
+  if (mobile) {
+    await page
+      .getByRole('link', { name: /tisdag 5 januari/ })
+      .first()
+      .click();
+    await expect(grid).toContainText('Hämta paket');
+  }
+  await page.getByRole('link', { name: 'Nästa vecka' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Vecka 2', exact: true }),
+  ).toBeVisible();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await toggle.click();
+  await expect(panel).toContainText('Inga prioriteringar');
+  await expect(panel).not.toContainText('Vara ute');
+  await page.emulateMedia({ forcedColors: 'active' });
+  await expect(grid).toBeVisible();
+});
+test('compares the week safely after panel retries, late reads and denial', async ({
+  page,
+  system,
+}) => {
+  const user = await login(page, system.url, 'panel@example.test'),
+    id = user.personalWorkspaceId,
+    p = '/api/workspaces/' + id;
+  await command(page, system.url, p + '/tasks', { title: 'Bara här' });
+  await command(page, system.url, p + '/weekly/2027-01-04', {
+    expectedVersion: 0,
+    focus: '',
+    reflection: '',
+    recovery: '',
+    priorities: [
+      {
+        id: crypto.randomUUID(),
+        title: 'Tidigare veckas mål',
+        why: '',
+        areaId: null,
+        valueId: null,
+        roleId: null,
+        goalId: null,
+      },
+    ],
+  });
+  let attempts = 0;
+  await page.route('**' + p + '/everyday/view', async (r) => {
+    if (++attempts === 1)
+      await r.fulfill({ status: 503, json: { code: 'UNAVAILABLE' } });
+    else await r.continue();
+  });
+  let release!: () => void;
+  const wait = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let done!: () => void;
+  const released = new Promise<void>((resolve) => {
+    done = resolve;
+  });
+  await page.route('**' + p + '/weekly/2027-01-04', async (r) => {
+    const response = await r.fetch();
+    await wait;
+    await r.fulfill({ response }).catch(() => {});
+    done();
+  });
+  await page.goto(system.url + path(id, '2027-01-04', 'week'));
+  const toggle = page.getByRole('button', { name: 'Planering', exact: true });
+  await expect(toggle).toBeVisible();
+  if ((await toggle.getAttribute('aria-expanded')) === 'false')
+    await toggle.click();
+  const panel = page.getByRole('complementary', { name: 'Planering' });
+  await panel.getByRole('button', { name: 'Försök igen' }).click();
+  await expect(panel).toContainText('Bara här');
+  await page.getByRole('link', { name: 'Nästa vecka' }).click();
+  await expect(
+    panel.getByRole('link', { name: 'Veckoplanering' }),
+  ).toHaveAttribute('href', '/workspaces/' + id + '/week/2027-01-11');
+  release();
+  await released;
+  await expect(panel).toContainText('Inga prioriteringar');
+  await expect(panel).not.toContainText('Tidigare veckas mål');
+  await page.route('**' + p + '/weekly/2027-01-18', async (r) => {
+    await page.route('**/api/overview/' + id, (deny) =>
+      deny.fulfill({ status: 403, json: { code: 'FORBIDDEN' } }),
+    );
+    await r.fulfill({ status: 403, json: { code: 'FORBIDDEN' } });
+  });
+  await page.getByRole('link', { name: 'Nästa vecka' }).click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.getByText('Bara här')).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Veckoschema' })).toHaveCount(
+    0,
+  );
+});
+test('compares the week with accessible dates, focus recovery and overnight times', async ({
+  page,
+  system,
+}, info) => {
+  const user = await login(page, system.url, 'night@example.test'),
+    id = user.personalWorkspaceId,
+    p = '/api/workspaces/' + id;
+  await command(page, system.url, p + '/tasks', {
+    title: 'Boka tid',
+    plannedDate: '2027-01-04',
+  });
+  await command(page, system.url, p + '/calendar/events', {
+    ...event('Nattåg'),
+    kind: 'timed',
+    localStart: '2027-01-04T23:30',
+    timeZone: 'Europe/Stockholm',
+    durationMinutes: 90,
+    disambiguation: 'reject',
+  });
+  await page.goto(system.url + path(id, '2027-01-04', 'week'));
+  const create = page.getByRole('button', { name: 'Ny händelse' });
+  await create.press('Enter');
+  await page.getByRole('button', { name: 'Avbryt' }).click();
+  await expect.soft(create).toBeFocused({ timeout: 1000 });
+  const group = page.getByRole('group', { name: 'måndag 4 januari' });
+  await expect
+    .soft(group.getByRole('link', { name: 'Uppgift: Boka tid' }))
+    .toBeVisible({ timeout: 1000 });
+  if (info.project.name === 'mobile')
+    await expect
+      .soft(page.getByRole('button', { name: 'Redigera Nattåg' }).last())
+      .toContainText('00:00–01:00', { timeout: 1000 });
+  const appointment = page
+    .getByRole('button', { name: 'Redigera Nattåg' })
+    .first();
+  await appointment.press('Enter');
+  await page.getByRole('button', { name: 'Spara händelse' }).click();
+  await expect(appointment).toBeFocused({ timeout: 2000 });
+});
+test('compares the week through a clock change and a crowded day without losing details', async ({
+  page,
+  system,
+}, info) => {
+  const user = await login(page, system.url, 'fall@example.test'),
+    id = user.personalWorkspaceId,
+    p = '/api/workspaces/' + id;
+  await command(page, system.url, p + '/calendar/events', {
+    ...event('Omställning'),
+    kind: 'timed',
+    localStart: '2027-10-31T02:30',
+    timeZone: 'Europe/Stockholm',
+    durationMinutes: 60,
+    disambiguation: 'earlier',
+  });
+  await command(page, system.url, p + '/calendar/events', {
+    ...event('Kort möte'),
+    kind: 'timed',
+    localStart: '2027-10-30T12:30',
+    timeZone: 'Europe/Stockholm',
+    durationMinutes: 5,
+    disambiguation: 'reject',
+  });
+  for (const title of ['A'.repeat(80), 'Andra', 'Tredje'])
+    await command(page, system.url, p + '/tasks', {
+      title,
+      plannedDate: '2027-10-31',
+    });
+  await page.goto(system.url + path(id, '2027-10-31', 'week'));
+  const toggle = page.getByRole('button', { name: 'Planering', exact: true });
+  await expect(toggle).toBeVisible();
+  if ((await toggle.getAttribute('aria-expanded')) === 'true')
+    await toggle.click();
+  const grid = page.getByRole('region', { name: 'Veckoschema' });
+  await expect(grid).toContainText('UTC+02:00');
+  await expect(grid).toContainText('UTC+01:00');
+  await grid.getByRole('button', { name: 'Visa 1 till' }).click();
+  await expect(
+    grid.getByRole('link', { name: 'Uppgift: Tredje' }),
+  ).toBeVisible();
+  await expect(
+    grid.getByRole('button', { name: 'Redigera Kort möte' }),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await page.screenshot({
+    path: info.outputPath('clock-change.png'),
+    fullPage: true,
+  });
+});

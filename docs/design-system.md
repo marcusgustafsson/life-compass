@@ -32,7 +32,7 @@ PWA installability and offline behavior are separate. Cache static assets only i
 
 `@kompass/design-system` exports Button (native props, disabled behavior and ref preserved) and StatusMessage (polite live status with a decorative state indicator). Domain fetching remains in the web feature; the design-system package contains no business logic. Storybook documents these components in epic 2.2.
 
-The web Shell uses a desktop sidebar, a mobile disclosure navigation below 760px, a keyboard skip link and a preview-context header. Start and Anslutning point to real page sections. Escape closes mobile navigation and returns focus; choosing a destination closes it and focuses content. The authenticated Översikt destination now includes a native workspace selector backed by current authorization. The menu is an ordinary disclosure, not a modal or ARIA menu widget.
+The authenticated shell uses a scrollable desktop sidebar and an inline disclosure at widths up to 760px. An always-visible native workspace selector sits above the grouped links. The active page has a filled surface, a dot and aria-current. Nested pages retain the parent highlight. The mobile workspace rail keeps contextual shortcuts available with the menu closed. Escape restores the menu button, selecting a destination closes the disclosure, and direct entry leaves the skip link first in the tab order. The public readiness screen retains its Start and Anslutning anchors.
 
 Verification includes actual built-browser keyboard navigation, 320px layout, light/dark axe WCAG A/AA scans and screenshots. This is not a full manual screen-reader audit. No animation is introduced; reduced-motion mode remains usable.
 

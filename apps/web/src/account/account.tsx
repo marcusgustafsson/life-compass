@@ -4,14 +4,26 @@ import {
   developmentDemoAccount,
 } from '@kompass/contracts/accounts';
 import { Button, Field } from '@kompass/design-system';
-import { useLocation } from 'react-router';
+import { useState } from 'react';
+import { Link, useLocation } from 'react-router';
 import { z } from 'zod';
 import { api } from './api';
 import { announceSessionChange } from './privacy';
 import { m } from './messages';
 import { ActionForm } from './shared';
 import styles from './pages.module.css';
-export function AccountPage({ session }: { session: Session }) {
+export function AccountPage({
+  session,
+  compact,
+  changeDensity,
+  refresh,
+}: {
+  session: Session;
+  compact: boolean;
+  changeDensity: (value: boolean) => void;
+  refresh: () => Promise<unknown>;
+}) {
+  const [saved, setSaved] = useState(false);
   const params = new URLSearchParams(useLocation().search);
   const parsed = returnPath.safeParse(params.get('returnTo'));
   const next = parsed.success ? parsed.data : '/groups';
@@ -43,14 +55,62 @@ export function AccountPage({ session }: { session: Session }) {
         </section>
       )}
       {session.user ? (
-        <section className={styles.card}>
-          <h2>{session.user.displayName}</h2>
-          <p>{session.user.email}</p>
-          <p>{m.personalNote}</p>
-          <a className={styles.link} href={next}>
-            {m.groups}
-          </a>
-        </section>
+        <>
+          <section className={styles.card}>
+            <h2>{session.user.displayName}</h2>
+            <p>{session.user.email}</p>
+            <ActionForm
+              label={m.saveName}
+              action={async (data) => {
+                setSaved(false);
+                await api('/api/onboarding', z.object({ ok: z.boolean() }), {
+                  method: 'POST',
+                  csrf: session.csrfToken,
+                  body: { displayName: data.get('displayName') },
+                });
+                await refresh();
+                setSaved(true);
+              }}
+            >
+              <Field
+                label={m.name}
+                name="displayName"
+                key={session.user.displayName}
+                required
+                maxLength={80}
+                defaultValue={session.user.displayName}
+                onChange={() => setSaved(false)}
+              />
+            </ActionForm>
+            {saved && <p role="status">{m.nameSaved}</p>}
+            <a className={styles.link} href={next}>
+              {m.groups}
+            </a>
+          </section>
+          <section className={styles.card}>
+            <h2>{m.privacy}</h2>
+            <p>{m.personalNote}</p>
+            <p>{m.privacyNote}</p>
+            <Link
+              className={styles.link}
+              to={'/workspaces/' + session.user.personalWorkspaceId + '/shared'}
+            >
+              {m.privacy}
+            </Link>
+          </section>
+          <section className={styles.card}>
+            <h2>{m.preferences}</h2>
+            <label className={styles.preference}>
+              <input
+                type="checkbox"
+                checked={compact}
+                onChange={(event) => changeDensity(event.target.checked)}
+              />
+              {m.compact}
+            </label>
+            <p className={styles.meta}>{m.device}</p>
+          </section>
+        </>
       ) : session.mode === 'disabled' ? (
         <p>{m.disabled}</p>
       ) : session.mode === 'development' ? (

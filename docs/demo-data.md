@@ -33,7 +33,7 @@ For another local port, set `DEMO_ORIGIN`, for example `DEMO_ORIGIN=http://local
 
 Try following a goal into an annual plan, a project and the current week. Change a task, record progress, or compare the saved Life Wheel and financial snapshots. Older snapshots remain unchanged when current content changes. Financial currencies stay separate; the demo does not invent an exchange rate or combined life score.
 
-Switch the overview selector between **Mitt liv**, **Vardagslaget · Demo** and the combined overview. The group has its own planning data. Its shared reflection **Det jag vill dela med laget** is a read-only copy of two selected personal areas and only their satisfaction ratings and desired direction; private reflection text is excluded.
+Use **Visa arbetsyta** above the menu to switch between **Mitt liv**, **Vårt liv · Vardagslaget · Demo** and **Samlad vy**. Try changing workspace from Årshjulet to keep the displayed year, then use Back to return. The group has its own planning data. Its shared reflection **Det jag vill dela med laget** is a read-only copy of two selected personal areas and only their satisfaction ratings and desired direction; private reflection text is excluded.
 
 To inspect the member perspective, use the normal local account form with **Sam Demo**, `sam.demo@kompass.test`, in a separate browser profile. Sam can read the group and the selected shared copy, but cannot read Alex's private workspace. All names, invitations and amounts are fictional. No invitation email is sent.
 

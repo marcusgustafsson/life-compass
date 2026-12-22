@@ -1,3 +1,4 @@
+import { registerFoodRoutes } from '../food-routes';
 import { registerCapitalScenarioRoutes } from '../capital-scenarios-routes';
 import { registerFinancePlanningRoutes } from '../finance-planning-routes';
 import { registerFinanceRoutes } from '../finance-routes';
@@ -254,6 +255,7 @@ export async function accountRoutes(
   registerReminderRoutes(app, pool, actor);
   registerFinanceRoutes(app, pool, actor);
   registerFinancePlanningRoutes(app, pool, actor);
+  registerFoodRoutes(app, pool, actor);
   registerCapitalScenarioRoutes(app, pool, actor);
   app.get(
     '/api/groups',

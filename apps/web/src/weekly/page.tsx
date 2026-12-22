@@ -1,3 +1,4 @@
+import { mm } from '../food/meal-messages';
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
@@ -281,6 +282,7 @@ function WeekPage({
         <p className={styles.lead}>{wm.intro}</p>
         <p>{caption}</p>
       </header>
+      <Link to={'/workspaces/' + id + '/food/week/' + week}>{mm.title}</Link>
       <WeekNavigation id={id} week={week} currentWeek={currentWeek} />
       <Revalidation
         pending={query.isFetching || history.isFetching}

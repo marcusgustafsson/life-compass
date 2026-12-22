@@ -42,7 +42,7 @@ test('shows the nature-led overview with a decorative image, accessible themes a
   if (info.project.name === 'mobile')
     await page.getByRole('button', { name: 'Meny', exact: true }).click();
   await expect(
-    global.getByRole('link', { name: 'Översikt', exact: true }),
+    global.getByRole('link', { name: 'Överblick', exact: true }),
   ).toHaveAttribute('aria-current', 'page');
   if (info.project.name === 'mobile') {
     await global.getByRole('link', { name: 'Start', exact: true }).focus();

@@ -1,0 +1,498 @@
+import AxeBuilder from '@axe-core/playwright';
+import type { Page } from '@playwright/test';
+import { test, expect } from './fixtures';
+async function command(
+  page: Page,
+  base: string,
+  path: string,
+  body: object,
+  method = 'POST',
+) {
+  const session = await (await page.request.get(base + '/api/session')).json();
+  const r = await page.request.fetch(base + path, {
+    method,
+    headers: { origin: base, 'x-csrf-token': session.csrfToken },
+    data: body,
+  });
+  expect(r.ok()).toBe(true);
+  return r.json();
+}
+async function login(page: Page, base: string, email: string) {
+  await command(page, base, '/api/development/accounts', {
+    email,
+    displayName: email.split('@')[0],
+  });
+  await command(page, base, '/api/onboarding', {});
+  return (await (await page.request.get(base + '/api/session')).json()).user;
+}
+const work = (id: string) => '/workspaces/' + id + '/food';
+const button = (page: Page, name: string) =>
+  page.getByRole('button', { name, exact: true });
+async function check(page: Page) {
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  expect(
+    (
+      await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+        .analyze()
+    ).violations,
+  ).toEqual([]);
+}
+async function draft(page: Page, name: string) {
+  await button(page, 'Nytt recept').press('Enter');
+  await expect(page.getByLabel('Receptnamn')).toBeFocused();
+  await page.getByLabel('Receptnamn').fill(name);
+  await page.getByLabel('Ingrediens 1', { exact: true }).fill('Pasta');
+  await page.getByLabel('Mängd 1').fill('400');
+  await page.getByLabel('Enhet 1').selectOption('g');
+  await button(page, 'Lägg till ingrediens').click();
+  await page.getByLabel('Ingrediens 2', { exact: true }).fill('Salt');
+  await page.getByLabel('Gör så här').fill('Koka pastan.\nSmaka av.');
+  await page.getByLabel('Kategorier').fill('Vardag, Lunch');
+  await page.getByLabel('Taggar').fill('Snabb');
+  await page.getByLabel('Förberedelse (min)').fill('10');
+}
+const openRecipe = (page: Page, title: string) => button(page, title).click();
+test('distinguishes the repeated hour, identifies event source zones and returns keyboard focus after editing', async ({
+  page,
+  system,
+}) => {
+  const u = await login(page, system.url, 'clockmeal@example.test');
+  const url = '/api/workspaces/' + u.personalWorkspaceId + '/calendar/events';
+  for (const [title, zone, disambiguation] of [
+    ['Tidigt', 'Europe/Stockholm', 'earlier'],
+    ['Sent', 'Europe/Stockholm', 'later'],
+    ['Resa', 'Europe/London', 'later'],
+  ]) {
+    await command(page, system.url, url, {
+      title,
+      kind: 'timed',
+      localStart: '2027-10-31T02:30',
+      timeZone: zone,
+      disambiguation,
+      durationMinutes: 15,
+      description: '',
+      location: '',
+      category: 'other',
+      participantIds: [],
+    });
+  }
+  await page.goto(
+    system.url + work(u.personalWorkspaceId) + '/week/2027-10-25',
+  );
+  const day = page.getByRole('article', { name: 'söndag 31 oktober' });
+  await expect(day.getByText('Tidigt')).toBeVisible();
+  await expect(day.getByRole('listitem').first()).toContainText('Tidigt', {
+    timeout: 1000,
+  });
+  await expect.soft(day).toContainText('UTC+02:00', { timeout: 1000 });
+  await expect.soft(day).toContainText('UTC+01:00', { timeout: 1000 });
+  await expect.soft(day).toContainText('Europe/London', { timeout: 1000 });
+  await day.getByRole('button', { name: 'Planera middag' }).press('Enter');
+  await page.getByLabel('Typ av middag').selectOption('leftovers');
+  await button(page, 'Spara middag').press('Enter');
+  await expect(day.getByText('Rester')).toBeVisible();
+  await expect(day.getByRole('button', { name: 'Ändra middag' })).toBeFocused();
+});
+test('saves a personal recipe from overview and cooks scaled servings without overwriting it', async ({
+  page,
+  system,
+}, info) => {
+  const u = await login(page, system.url, 'chef@example.test');
+  await page.goto(system.url + '/overview/' + u.personalWorkspaceId);
+  await page
+    .locator('article')
+    .getByRole('link', { name: 'Mat & inköp' })
+    .click();
+  await draft(page, 'Pasta med tomat');
+  await check(page);
+  await button(page, 'Spara recept').click();
+  await expect(page.getByText('400 g', { exact: true })).toBeVisible();
+  await page.getByLabel('Portioner').fill('2');
+  await expect(page.getByText('200 g', { exact: true })).toBeVisible();
+  await page.getByLabel('Portioner').fill('6');
+  await expect(page.getByText('600 g', { exact: true })).toBeVisible();
+  await page.getByRole('checkbox', { name: /Pasta/ }).check();
+  await check(page);
+  await page.screenshot({
+    path: info.outputPath('cooking.png'),
+    fullPage: true,
+  });
+  await button(page, 'Lägg till i favoriter').click();
+  await expect(button(page, 'Ta bort från favoriter')).toBeEnabled();
+  await page.reload();
+  await button(page, 'Favoriter').click();
+  await page.getByLabel('Sök recept').fill('xyz');
+  await expect(button(page, 'Pasta med tomat')).toHaveCount(0);
+  await page.getByLabel('Sök recept').fill('tomat');
+  await expect(page.getByLabel('Kategori', { exact: true })).toBeHidden();
+  await button(page, 'Fler filter').press('Enter');
+  await page.getByLabel('Kategori', { exact: true }).selectOption('Lunch');
+  await page.getByLabel('Tagg', { exact: true }).selectOption('Snabb');
+  await page.getByLabel('Högst antal minuter för förberedelse').fill('5');
+  await expect(button(page, 'Pasta med tomat')).toHaveCount(0);
+  await page.getByLabel('Högst antal minuter för förberedelse').fill('10');
+  await expect(button(page, 'Pasta med tomat')).toBeVisible();
+  await check(page);
+  await page.screenshot({
+    path: info.outputPath('recipes.png'),
+    fullPage: true,
+  });
+  await button(page, 'Lista').click();
+  await openRecipe(page, 'Pasta med tomat');
+  await expect(
+    page.getByRole('heading', { name: 'Pasta med tomat' }),
+  ).toBeFocused();
+  await expect(page.getByLabel('Portioner')).toHaveValue('4');
+  await button(page, 'Duplicera').click();
+  await page.getByLabel('Receptnamn').fill('Kopia');
+  await button(page, 'Spara recept').click();
+  await expect(page.getByRole('heading', { name: 'Kopia' })).toBeVisible();
+  await button(page, 'Arkivera').click();
+  await button(page, 'Arkiv').click();
+  await openRecipe(page, 'Kopia');
+  await button(page, 'Återställ').click();
+  await expect(button(page, 'Kopia')).toBeVisible();
+});
+test('defaults to the only group, rejects personal access and handles concurrent drafts', async ({
+  page,
+  browser,
+  system,
+}) => {
+  const u = await login(page, system.url, 'alva@example.test');
+  const other = await browser.newContext();
+  try {
+    const b = await other.newPage();
+    const kim = await login(b, system.url, 'kim@example.test');
+    const g = await command(page, system.url, '/api/groups', {
+      name: 'Vänner',
+    });
+    const invite = await command(
+      page,
+      system.url,
+      '/api/groups/' + g.id + '/invitations',
+      { email: 'kim@example.test' },
+    );
+    await command(
+      b,
+      system.url,
+      '/api/invitations/' +
+        new URL(invite.url).pathname.split('/').pop() +
+        '/accept',
+      {},
+    );
+    const privatePath = work(u.personalWorkspaceId);
+    await page.goto(system.url + privatePath);
+    await draft(page, 'Hemligt recept');
+    await button(page, 'Spara recept').click();
+    await expect(
+      page.getByRole('heading', { name: 'Hemligt recept' }),
+    ).toBeVisible();
+    await b.goto(system.url + privatePath);
+    await expect(b.getByRole('alert')).toBeVisible();
+    expect(
+      (
+        await b.request.get(system.url + '/api' + privatePath + '/recipes')
+      ).status(),
+    ).toBe(404);
+    await page.goto(system.url + '/food');
+    await draft(page, 'Gruppens middag');
+    await button(page, 'Spara recept').click();
+    await expect(
+      page.getByRole('heading', { name: 'Gruppens middag' }),
+    ).toBeVisible();
+    await b.goto(system.url + '/food');
+    await openRecipe(b, 'Gruppens middag');
+    await expect(b.getByText('Hemligt recept')).toHaveCount(0);
+    await button(b, 'Redigera').click();
+    await b.getByLabel('Receptnamn').fill('Kims förslag');
+    await button(page, 'Redigera').click();
+    await page.getByLabel('Receptnamn').fill('Alvas förslag');
+    await button(page, 'Spara recept').click();
+    await expect(
+      page.getByRole('heading', { name: 'Alvas förslag' }),
+    ).toBeVisible();
+    await button(b, 'Spara recept').click();
+    await expect(b.getByRole('alert')).toBeVisible();
+    await expect(b.getByLabel('Receptnamn')).toHaveValue('Kims förslag');
+    await button(b, 'Hämta senaste version').click();
+    await expect(b.getByLabel('Receptnamn')).toHaveValue('Alvas förslag');
+    await button(b, 'Avbryt').click();
+    await b.getByRole('link', { name: 'Mat för veckan', exact: true }).click();
+    await expect(b.getByText('Välj en dag för Alvas förslag.')).toBeVisible();
+    await button(b, 'Planera middag').first().click();
+    await button(b, 'Spara middag').click();
+    await expect(b.getByText('400 g', { exact: true })).toBeVisible();
+    await page.goto(b.url());
+    await expect(
+      page.getByRole('article').first().getByText('Alvas förslag'),
+    ).toBeVisible();
+    await expect(page.getByText('Hemligt recept')).toHaveCount(0);
+    await command(
+      page,
+      system.url,
+      '/api/groups/' + g.id + '/members/' + kim.id,
+      {},
+      'DELETE',
+    );
+    await b.getByRole('link', { name: 'Nästa vecka' }).click();
+    await expect(b.getByRole('alert')).toBeVisible();
+    await expect(b.getByText('Vänner', { exact: true })).toHaveCount(0);
+    await expect(b.getByText('Alvas förslag')).toHaveCount(0);
+  } finally {
+    await other.close();
+  }
+});
+test('retries failed reads and rolls back an unsuccessful favorite', async ({
+  page,
+  system,
+}) => {
+  const u = await login(page, system.url, 'testcook@example.test');
+  const url = work(u.personalWorkspaceId);
+  await page.route(
+    '**/food/recipes',
+    (r) => r.fulfill({ status: 503, json: { code: 'UNAVAILABLE' } }),
+    { times: 1 },
+  );
+  await page.goto(system.url + url);
+  await button(page, 'Försök igen').click();
+  await draft(page, 'Nudlar');
+  await button(page, 'Spara recept').click();
+  await page.route('**/favorite', (r) =>
+    r.fulfill({ status: 503, json: { code: 'UNAVAILABLE' } }),
+  );
+  await button(page, 'Lägg till i favoriter').click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(button(page, 'Lägg till i favoriter')).toBeEnabled();
+});
+
+test('asks for a workspace when several groups exist and keeps the selected scope', async ({
+  page,
+  system,
+}) => {
+  const u = await login(page, system.url, 'multiple@example.test');
+  await command(page, system.url, '/api/groups', { name: 'Hemma' });
+  await command(page, system.url, '/api/groups', { name: 'Stugan' });
+  await page.goto(system.url + '/food');
+  await expect(
+    page.getByRole('link', { name: 'Grupp · Stugan' }),
+  ).toBeVisible();
+  await expect(button(page, 'Nytt recept')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Mitt liv', exact: true }).click();
+  await expect(page).toHaveURL(system.url + work(u.personalWorkspaceId));
+  await expect(page.getByText('Bara du kan se recepten här.')).toBeVisible();
+  await page.goto(system.url + '/food');
+  await page.getByRole('link', { name: 'Grupp · Hemma' }).click();
+  await expect(page.getByText('Hemma', { exact: true })).toBeVisible();
+  await expect(page.getByText(/Alla i gruppen kan läsa/)).toBeVisible();
+});
+
+test('plans a week beside calendar events and cooks the saved version until explicitly refreshed', async ({
+  page,
+  system,
+}, info) => {
+  const u = await login(page, system.url, 'menu@example.test');
+  const path = work(u.personalWorkspaceId);
+  const week = path + '/week/2024-12-30';
+  await command(
+    page,
+    system.url,
+    '/api/workspaces/' + u.personalWorkspaceId + '/calendar/events',
+    {
+      kind: 'all_day',
+      title: 'Simskola',
+      startDate: '2024-12-30',
+      endDate: '2024-12-31',
+      description: '',
+      location: '',
+      category: 'activity',
+      participantIds: [],
+    },
+  );
+  await page.goto(system.url + path);
+  await draft(page, 'Pasta');
+  await button(page, 'Spara recept').click();
+  await button(page, 'Lägg till i favoriter').click();
+  await expect(button(page, 'Ta bort från favoriter')).toBeEnabled();
+  await page.getByRole('link', { name: 'Mat för veckan', exact: true }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Mat för veckan' }),
+  ).toBeVisible();
+  await page.goto(system.url + week);
+  const monday = page.getByRole('article', { name: 'måndag 30 december' });
+  await expect(monday.getByText('Simskola')).toBeVisible();
+  await expect(page.getByRole('article')).toHaveCount(7);
+  await monday.getByRole('button', { name: 'Planera middag' }).press('Enter');
+  await page.getByLabel('Visa recept').selectOption('favorites');
+  await page.getByLabel('Välj recept').selectOption({ label: 'Pasta' });
+  await page.getByLabel('Portioner').fill('2');
+  await check(page);
+  await button(page, 'Spara middag').click();
+  await expect(page.getByText('200 g', { exact: true })).toBeVisible();
+  await expect(
+    monday.getByRole('button', { name: 'Ändra middag' }),
+  ).toBeFocused();
+  await monday.getByRole('button', { name: 'Ändra middag' }).click();
+  await page.getByLabel('Portioner').fill('6');
+  await button(page, 'Spara middag').click();
+  await expect(page.getByText('600 g', { exact: true })).toBeVisible();
+  await monday.getByRole('button', { name: 'Ändra middag' }).click();
+  await page.getByLabel('Ändring').selectOption('copy');
+  await page.getByLabel('Till datum').fill('2025-01-02');
+  await button(page, 'Spara middag').click();
+  await expect(page.getByText('1,2 kg', { exact: true })).toBeVisible();
+  await check(page);
+  await page.screenshot({
+    path: info.outputPath('meal-week.png'),
+    fullPage: true,
+  });
+  await page.goto(system.url + path);
+  await openRecipe(page, 'Pasta');
+  await button(page, 'Redigera').click();
+  await page.getByLabel('Mängd 1').fill('800');
+  await page.getByLabel('Receptnamn').fill('Ny pasta');
+  await button(page, 'Spara recept').click();
+  await expect(page.getByRole('heading', { name: 'Ny pasta' })).toBeVisible();
+  await page.goto(system.url + week);
+  await expect(monday.getByText('Pasta', { exact: true })).toBeVisible();
+  await monday.getByRole('button', { name: 'Laga middag' }).click();
+  await expect(monday.getByText('600 g', { exact: true })).toBeVisible();
+  await monday.getByRole('button', { name: 'Ändra middag' }).click();
+  await page.getByLabel('Ändring').selectOption('refresh');
+  await button(page, 'Spara middag').click();
+  await expect(monday.getByText('Ny pasta')).toBeVisible();
+  await expect(
+    page
+      .getByRole('article', { name: 'torsdag 2 januari' })
+      .getByText('Pasta', { exact: true }),
+  ).toBeVisible();
+  await page.getByRole('link', { name: 'Nästa vecka', exact: true }).click();
+  await expect(page).toHaveURL(system.url + path + '/week/2025-01-06');
+  await expect(page.getByText('7 lediga dagar')).toBeVisible();
+  await button(page, 'Planera middag').first().click();
+  await page.getByLabel('Visa recept').selectOption('recent');
+  await page.getByLabel('Välj recept').selectOption({ label: 'Ny pasta' });
+  await button(page, 'Spara middag').click();
+  await button(page, 'Ändra middag').click();
+  await page.getByLabel('Ändring').selectOption('replace');
+  await page.getByLabel('Typ av middag').selectOption('leftovers');
+  await button(page, 'Spara middag').click();
+  await expect(page.getByText('Rester', { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Föregående vecka' }).click();
+  await expect(monday.getByText('Ny pasta')).toBeVisible();
+});
+test('recovers failed week reads and edits, moves and removes free-text meals without stale overwrites', async ({
+  page,
+  system,
+}) => {
+  const u = await login(page, system.url, 'week@example.test');
+  const path = work(u.personalWorkspaceId),
+    week = path + '/week/2024-12-30';
+  const apiPath = '/api' + path + '/weeks/2024-12-30';
+  await page.route(
+    '**' + apiPath,
+    (r) => r.fulfill({ status: 503, json: { code: 'UNAVAILABLE' } }),
+    { times: 1 },
+  );
+  await page.goto(system.url + week);
+  await button(page, 'Försök igen').click();
+  const monday = page.getByRole('article', { name: 'måndag 30 december' });
+  const tuesday = page.getByRole('article', { name: 'tisdag 31 december' });
+  await monday.getByRole('button', { name: 'Planera middag' }).click();
+  await page.getByLabel('Typ av middag').selectOption('text');
+  await page.getByLabel('Maträtt').fill('Risotto');
+  await command(page, system.url, apiPath, {
+    action: 'out',
+    title: 'Bistro',
+    expected: null,
+    date: '2024-12-30',
+    servings: 2,
+  });
+  await button(page, 'Spara middag').click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.getByLabel('Maträtt')).toHaveValue('Risotto');
+  await button(page, 'Hämta senaste version').click();
+  await expect(monday.getByText(/Bistro/)).toBeVisible();
+  await monday.getByRole('button', { name: 'Ändra middag' }).click();
+  await page.getByLabel('Ändring').selectOption('move');
+  await page.getByLabel('Till datum').fill('2024-12-31');
+  await button(page, 'Spara middag').click();
+  await expect(tuesday.getByText(/Bistro/)).toBeVisible();
+  await tuesday.getByRole('button', { name: 'Ändra middag' }).click();
+  await page.getByLabel('Ändring').selectOption('remove');
+  await button(page, 'Ta bort middag').click();
+  await expect(page.getByText('7 lediga dagar')).toBeVisible();
+});
+test('combines confirmed identities across recipes and keeps meal sources during a calendar outage', async ({
+  page,
+  system,
+}) => {
+  const u = await login(page, system.url, 'portions@example.test');
+  const path = work(u.personalWorkspaceId);
+  const week = '2026-12-28';
+  for (const [title, quantity, unit, date] of [
+    ['Soppa', '500', 'g', '2026-12-28'],
+    ['Gryta', '0.5', 'kg', '2027-01-02'],
+  ] as const) {
+    const recipe = await command(page, system.url, '/api' + path + '/recipes', {
+      id: crypto.randomUUID(),
+      title,
+      description: '',
+      source: '',
+      prep: 10,
+      cook: 30,
+      servings: 4,
+      categories: [],
+      tags: [],
+      ingredients: [
+        {
+          name: 'Tomater',
+          shoppingName: 'Krossade tomater',
+          quantity,
+          unit,
+          category: 'Skafferi',
+          preparation: '',
+          note: '',
+          optional: false,
+        },
+      ],
+      steps: ['Koka upp.'],
+    });
+    await command(page, system.url, '/api' + path + '/weeks/' + week, {
+      action: 'recipe',
+      date,
+      expected: null,
+      servings: 4,
+      recipeId: recipe.id,
+      recipeVersion: 1,
+    });
+  }
+  await page.goto(
+    system.url + '/workspaces/' + u.personalWorkspaceId + '/week/' + week,
+  );
+  await page.route(
+    '**/calendar/view?**',
+    (r) => r.fulfill({ status: 503, json: { code: 'UNAVAILABLE' } }),
+    { times: 1 },
+  );
+  await page.getByRole('link', { name: 'Mat för veckan', exact: true }).click();
+  await expect(page).toHaveURL(system.url + path + '/week/' + week);
+  await expect(page.getByRole('alert')).toContainText(
+    'Kalendern kunde inte läsas.',
+  );
+  await page.getByText('Krossade tomater', { exact: true }).click();
+  await expect(page.getByText('1 kg', { exact: true })).toBeVisible();
+  await expect(
+    page.getByText(/måndag 28 december · Soppa · Tomater 500 g/),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/lördag 2 januari · Gryta · Tomater 0,5 kg/),
+  ).toBeVisible();
+  await button(page, 'Försök igen').click();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await check(page);
+});

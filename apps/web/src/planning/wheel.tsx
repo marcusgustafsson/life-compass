@@ -89,6 +89,11 @@ function Wheel({ id, session }: { id: string; session: Session }) {
     >
       <h1>{m.wheel}</h1>
       <p className={styles.lead}>{w.intro}</p>
+      <p>
+        {id === session.user!.personalWorkspaceId
+          ? w.privateAudience
+          : w.groupAudience}
+      </p>
       <p>{w.immutable}</p>
       {!active.length ? (
         <p>{w.needAreas}</p>

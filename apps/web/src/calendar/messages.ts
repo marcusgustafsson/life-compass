@@ -66,3 +66,31 @@ export const cm = {
   rangeTooLarge:
     'Perioden innehåller för mycket att visa på en gång. Välj en kortare period.',
 };
+
+export const weekCopy = {
+  week: (n: number) => 'Vecka ' + n,
+  grid: 'Veckoschema',
+  panel: 'Planering',
+  priorities: 'Veckans prioriteringar',
+  tasks: 'Oplanerade uppgifter',
+  allWeeks: 'Hela arbetsytan · utan planerat datum',
+  milestones: 'Veckans milstolpar',
+  emptyPriorities: 'Inga prioriteringar för veckan.',
+  emptyTasks: 'Inga oplanerade uppgifter.',
+  emptyMilestones: 'Inga kommande milstolpar den här veckan.',
+  unavailable: 'Veckoplanering kräver en hel vecka.',
+  planLink: 'Veckoplanering',
+  taskLink: 'Alla uppgifter',
+  allDay: 'Hela dagen',
+  agenda: 'Visa tider och deltagare',
+  rest: 'Övriga dagar',
+  irregular: 'Avvikande dygn. Se tider i listan.',
+  dense: 'Se alla tider i listan.',
+  showMore: (n: number) => 'Visa ' + n + ' till',
+  less: 'Visa färre',
+  now: 'Nu',
+  upcoming: 'Förfaller',
+  days: 'Veckodagar',
+  time: 'Tid',
+  jump: 'Gå till aktuell tid',
+};

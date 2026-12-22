@@ -1,4 +1,12 @@
 export const m = {
+  privacy: 'Integritet och delning',
+  privacyNote:
+    'Se vilka reflektioner du har delat och återkalla delning när du vill.',
+  preferences: 'Appinställningar',
+  compact: 'Kompakt meny',
+  device: 'Gäller i den här webbläsaren.',
+  saveName: 'Spara namn',
+  nameSaved: 'Namnet har sparats.',
   demoTitle: 'Utforska Kompass med Alex Demo',
   demoNote:
     'Allt innehåll i demokontot är påhittat. Utforska ditt privata liv, en gemensam grupp och hur planerna hänger ihop. Du kan ändra och prova fritt.',

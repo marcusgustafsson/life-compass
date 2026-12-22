@@ -22,21 +22,6 @@
 .page p {
   margin: 0;
 }
-.topbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-4);
-  flex-wrap: wrap;
-}
-.toolbar {
-  width: min(100%, 260px);
-}
-.toolbar label {
-  font-size: 0.75rem;
-  color: var(--text-muted);
-  font-weight: 500;
-}
 .hero {
   display: grid;
   position: relative;
@@ -267,9 +252,6 @@
   .card,
   .next {
     padding: var(--space-5);
-  }
-  .toolbar {
-    width: 100%;
   }
 }
 @supports (backdrop-filter: blur(24px)) {

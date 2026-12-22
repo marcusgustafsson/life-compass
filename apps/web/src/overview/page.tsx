@@ -1,3 +1,4 @@
+import { f } from '../food/messages';
 import { WorkspaceHighlights } from './highlights';
 import { fm } from '../finance/messages';
 import { nm } from '../reminders/messages';
@@ -9,40 +10,18 @@ import { em } from '../everyday/messages';
 import { gm } from '../planning/goal-messages';
 import { AnnualSummary } from '../planning/annual-summary';
 import { a } from '../planning/annual-messages';
-import { useEffect, useId } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate, useParams } from 'react-router';
-import { Select } from '@kompass/design-system';
-import {
-  overviewSchema,
-  type WorkspaceSummary,
-} from '@kompass/contracts/overview';
+import { useId } from 'react';
+import { title, type WorkspaceView } from '../workspace-navigation';
+import { Link } from 'react-router';
+
+import { type WorkspaceSummary } from '@kompass/contracts/overview';
 import type { Session } from '@kompass/contracts/accounts';
-import { api, ApiError } from '../account/api';
+import { ApiError } from '../account/api';
 import { Loading, ErrorNotice } from '../account/shared';
 import { m } from './messages';
 import styles from './overview.module.css';
 import scene from '../assets/warm-journal.jpg';
 import { Icon, type IconName } from '../ui/icon';
-const title = (workspace: WorkspaceSummary) =>
-  workspace.kind === 'personal' ? m.personal : workspace.name;
-function selectorLabel(
-  workspace: WorkspaceSummary,
-  choices: WorkspaceSummary[],
-) {
-  if (workspace.kind === 'personal') return m.personal;
-  const duplicate =
-    choices.filter((w) => title(w) === workspace.name).length > 1;
-  if (!duplicate) return workspace.name;
-  const short = workspace.id.slice(0, 8);
-  return (
-    workspace.name +
-    ' · ' +
-    (choices.some((w) => w.id !== workspace.id && w.id.startsWith(short))
-      ? workspace.id
-      : short)
-  );
-}
 function Card({
   workspace,
   combined,
@@ -97,6 +76,7 @@ function Card({
                 ['projects', em.projects, 'project'],
                 ['calendar', cm.title, 'calendar'],
                 ['week', wm.title, 'calendar'],
+                ['food', f.title, 'food'],
               ],
             },
             {
@@ -138,49 +118,15 @@ function Card({
     </article>
   );
 }
-export function OverviewPage({ session }: { session: Session }) {
-  const { id } = useParams();
-  const context = id ?? 'all';
+export function OverviewPage({
+  session,
+  view,
+}: {
+  session: Session;
+  view: WorkspaceView;
+}) {
   const actor = session.user!.id;
-  const navigate = useNavigate();
-  const client = useQueryClient();
-  const selected = useQuery({
-    queryKey: ['overview', actor, context],
-    queryFn: ({ signal }) =>
-      api(
-        '/api/overview' + (id ? '/' + encodeURIComponent(id) : ''),
-        overviewSchema,
-        undefined,
-        signal,
-      ),
-    retry: false,
-    networkMode: 'always',
-    refetchOnReconnect: 'always',
-  });
-  const choiceQuery = useQuery({
-    queryKey: ['overview', actor, 'choices', context],
-    queryFn: ({ signal }) =>
-      api('/api/overview', overviewSchema, undefined, signal),
-    retry: false,
-    networkMode: 'always',
-    refetchOnReconnect: 'always',
-    enabled: context !== 'all' && !selected.isError,
-  });
-  const choices = context === 'all' ? selected : choiceQuery;
-  useEffect(() => {
-    if (selected.isError) {
-      const otherContexts = {
-        predicate: (q: { queryKey: readonly unknown[] }) =>
-          q.queryKey[0] === 'overview' &&
-          q.queryKey[1] === actor &&
-          q.queryKey[2] !== context,
-      };
-      void client
-        .cancelQueries(otherContexts)
-        .then(() => client.removeQueries(otherContexts));
-    }
-  }, [selected.isError, selected.error, client, actor, context]);
-  const error = selected.error ?? choices.error;
+  const { context, selected, choices, error, loading } = view;
   if (error) {
     const denied =
       error instanceof ApiError && [400, 404].includes(error.status);
@@ -202,45 +148,13 @@ export function OverviewPage({ session }: { session: Session }) {
       </div>
     );
   }
-  const choicesLoading = choices.isPending || choices.isFetching;
-  const available = !choicesLoading ? (choices.data?.workspaces ?? []) : [];
   const workspaces = selected.data?.workspaces ?? [];
-  const loading = choicesLoading || selected.isPending || selected.isFetching;
   const current = !loading ? workspaces[0] : undefined;
   const heading =
     context === 'all' ? m.combined : current ? title(current) : m.overview;
   return (
     <div className={styles.page}>
-      <div className={styles.topbar}>
-        <span className={styles.kicker}>{m.kicker}</span>
-        <div className={styles.toolbar}>
-          <Select
-            label={m.selector}
-            value={context}
-            aria-busy={choicesLoading}
-            onChange={(event) =>
-              void navigate(
-                event.target.value === 'all'
-                  ? '/overview'
-                  : '/overview/' + event.target.value,
-              )
-            }
-          >
-            {choicesLoading ? (
-              <option value={context}>{m.loadingChoices}</option>
-            ) : (
-              <>
-                <option value="all">{m.combined}</option>
-                {available.map((w) => (
-                  <option key={w.id} value={w.id}>
-                    {selectorLabel(w, available)}
-                  </option>
-                ))}
-              </>
-            )}
-          </Select>
-        </div>
-      </div>
+      <span className={styles.kicker}>{m.kicker}</span>
       {loading ? (
         <Loading />
       ) : (

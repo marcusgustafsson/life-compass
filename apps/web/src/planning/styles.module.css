@@ -225,7 +225,7 @@
 
 .workspaceNavigation {
   position: relative;
-  display: flex;
+  display: var(--workspace-rail-display, flex);
   gap: var(--space-1);
   overflow-x: auto;
   min-width: 0;
@@ -326,5 +326,18 @@
   }
   .summaryCounts span {
     padding: var(--space-3) var(--space-2);
+  }
+}
+
+.changeWorkspace {
+  display: none;
+}
+@media (min-width: 761px) {
+  .workspaceNavigation {
+    display: none;
+  }
+  .changeWorkspace {
+    display: inline-block;
+    margin-inline-start: var(--space-3);
   }
 }

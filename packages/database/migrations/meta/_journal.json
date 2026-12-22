@@ -134,6 +134,20 @@
       "when": 1797760009009,
       "tag": "0018_capital_scenarios",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797760009010,
+      "tag": "0019_food_recipes",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797760009011,
+      "tag": "0020_meal_planning",
+      "breakpoints": true
     }
   ]
 }
