@@ -31,6 +31,8 @@ For another local port, set `DEMO_ORIGIN`, for example `DEMO_ORIGIN=http://local
 | Finance           | Five active accounts across SEK/EUR, one archived account, three dated balance snapshots, two savings plans and three planned expenses |
 | Groups            | **Vardagslaget · Demo**, with Alex and Sam, a pending invitation for Kim and separate shared planning content                          |
 
+Open **Mitt livsuppdrag** in the overview. Choose **Redigera livsuppdrag**, change the title, save and open **Versionshistorik**. The latest title also appears in **Veckoplanering**, **Årshjulet** and **Livshjulet**. Switch to **Vardagslaget · Demo** to see a separate **Vårt livsuppdrag**. Every current member can see the group's earlier versions. Older imported text may lack a date. If an upgrade found competing active missions, use **Visa arkiverade** and **Återställ** to choose one.
+
 Try following a goal into an annual plan, a project and the current week. Change a task, record progress, or compare the saved Life Wheel and financial snapshots. Older snapshots remain unchanged when current content changes. Financial currencies stay separate; the demo does not invent an exchange rate or combined life score.
 
 Use **Visa arbetsyta** above the menu to switch between **Mitt liv**, **Vårt liv · Vardagslaget · Demo** and **Samlad vy**. Try changing workspace from Årshjulet to keep the displayed year, then use Back to return. The group has its own planning data. Its shared reflection **Det jag vill dela med laget** is a read-only copy of two selected personal areas and only their satisfaction ratings and desired direction; private reflection text is excluded.

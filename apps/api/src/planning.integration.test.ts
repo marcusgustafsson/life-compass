@@ -20,6 +20,7 @@ beforeEach(() => {
 let runtime: pg.Pool;
 let migrationUrl: string;
 let baselineGroup: string;
+let legacyWorkspace: string;
 let baselineArea: string;
 let baselineAssessment: string;
 let app: ReturnType<typeof buildApp>;
@@ -98,6 +99,20 @@ beforeAll(async () => {
   );
   expect(assessment.statusCode).toBe(200);
   baselineAssessment = assessment.json().id;
+  await migrateThrough(21);
+  const a = identities.alex!;
+  legacyWorkspace = (await store.list(a.id)).find(
+    (g) => g.id === baselineGroup,
+  )!.workspaceId;
+  await withActor(runtime, a.id, async (c) => {
+    await c.query(
+      `INSERT INTO kompass.compass_items (workspace_id,kind,title,description,version) VALUES
+       ($1,'mission','Första riktningen','Bevarad text',3),
+       ($2,'mission','Alternativ A','A',1),
+       ($2,'mission','Alternativ B','B',2)`,
+      [a.personalWorkspaceId, legacyWorkspace],
+    );
+  });
   await migrateDatabase(migrationUrl);
 });
 afterAll(async () => {
@@ -806,4 +821,144 @@ it('isolates two personal wheels, an independent household assessment and a revo
     (await post('bea', shared + '/assessments', ours.payload)).statusCode,
   ).toBe(404);
   expect((await get('bea')).body).not.toContain(household);
+});
+
+it('preserves legacy missions through upgrade and replay without choosing between competing statements', async () => {
+  await migrateDatabase(migrationUrl);
+  const mine =
+    '/api/workspaces/' + identities.alex!.personalWorkspaceId + '/mission';
+  const current = await get('alex', mine);
+  expect(current.statusCode).toBe(200);
+  expect(current.json()).toEqual({
+    mission: { title: 'Första riktningen', description: 'Bevarad text' },
+  });
+  expect((await get('alex', mine + '/history')).json().versions).toMatchObject([
+    { version: 3, title: 'Första riktningen', recordedAt: null },
+  ]);
+  const group = '/api/workspaces/' + legacyWorkspace;
+  expect((await get('alex', group + '/mission')).json()).toEqual({
+    mission: null,
+  });
+  const candidates = (await get('alex', group + '/compass')).json().items;
+  expect(candidates).toMatchObject([
+    { title: 'Alternativ A', description: 'A', archived: true },
+    { title: 'Alternativ B', description: 'B', archived: true },
+  ]);
+  for (const [index, row] of candidates.entries()) {
+    const response = await post('alex', group + '/compass/' + row.id, {
+      ...row,
+      archived: false,
+      expectedVersion: row.version,
+    });
+    expect(response.statusCode).toBe(index === 0 ? 200 : 409);
+  }
+  expect((await get('alex', group + '/mission')).json().mission.title).toBe(
+    'Alternativ A',
+  );
+});
+
+it('serializes competing mission writes, isolates history and protects snapshots from the runtime role', async () => {
+  const a = identities.alex!,
+    b = identities.bea!;
+  const g = await store.create(a.id, 'Gemensam riktning');
+  const token = randomUUID().replaceAll('-', '').repeat(2);
+  await store.createInvitation(a.id, g, 'bea@example.test', token);
+  await store.acceptInvitation(b.id, token);
+  const workspace = (await store.list(a.id)).find(
+    (row) => row.id === g,
+  )!.workspaceId;
+  const root = '/api/workspaces/' + workspace;
+  const mission = root + '/mission',
+    history = mission + '/history';
+  const endpoint = root + '/compass';
+  const input = {
+    ...item('Lugnare vardag'),
+    kind: 'mission',
+    description: 'Tid tillsammans',
+  };
+  const created = await Promise.all(
+    ['alex', 'bea'].map((person) => post(person, endpoint, input)),
+  );
+  expect(created.map((r) => r.statusCode).sort()).toEqual([200, 409]);
+  const row = created.find((r) => r.statusCode === 200)!.json();
+  const edit = {
+    ...input,
+    expectedVersion: 1,
+    archived: false,
+    title: 'Våra kvällar',
+    description: 'En kväll i veckan',
+  };
+  expect((await post('bea', endpoint + '/' + row.id, edit)).statusCode).toBe(
+    200,
+  );
+  expect((await post('alex', endpoint + '/' + row.id, edit)).statusCode).toBe(
+    409,
+  );
+  const other = (await post('alex', endpoint, item('Annat'))).json();
+  expect((await post('alex', endpoint + '/' + other.id, edit)).statusCode).toBe(
+    409,
+  );
+  expect((await get('alex', mission)).json()).toEqual({
+    mission: { title: edit.title, description: edit.description },
+  });
+  const versions = (await get('bea', history)).json().versions;
+  expect(versions).toMatchObject([
+    { version: 2, title: edit.title, recordedAt: expect.any(String) },
+    {
+      version: 1,
+      title: input.title,
+      description: input.description,
+      desired: input.desired,
+      principles: input.principles,
+    },
+  ]);
+  for (const url of [mission, history]) {
+    expect((await app.inject(url)).statusCode).toBe(401);
+    expect((await get('outsider', url)).statusCode).toBe(404);
+    expect(
+      (await get('bea', url.replace(workspace, a.personalWorkspaceId)))
+        .statusCode,
+    ).toBe(404);
+  }
+  expect(
+    (
+      await withActor(runtime, identities.outsider!.id, (c) =>
+        c.query(
+          'SELECT * FROM kompass.mission_versions WHERE workspace_id=$1',
+          [workspace],
+        ),
+      )
+    ).rows,
+  ).toEqual([]);
+  for (const sql of [
+    "UPDATE kompass.mission_versions SET title='Ändrad'",
+    'DELETE FROM kompass.mission_versions',
+    'INSERT INTO kompass.mission_versions DEFAULT VALUES',
+  ])
+    await expect(
+      withActor(runtime, a.id, (c) => c.query(sql)),
+    ).rejects.toMatchObject({ code: '42501' });
+  await store.removeMember(a.id, g, b.id);
+  expect((await get('bea', history)).statusCode).toBe(404);
+  expect(
+    (
+      await post('bea', endpoint + '/' + row.id, {
+        ...edit,
+        expectedVersion: 2,
+      })
+    ).statusCode,
+  ).toBe(404);
+  expect(
+    (
+      await post('alex', endpoint + '/' + row.id, {
+        ...edit,
+        expectedVersion: 2,
+        archived: true,
+      })
+    ).statusCode,
+  ).toBe(200);
+  expect((await get('alex', mission)).json()).toEqual({ mission: null });
+  const archived = (await get('alex', history)).json().versions;
+  expect(archived[0]).toMatchObject({ archived: true, version: 3 });
+  expect(archived.slice(1)).toEqual(versions);
 });

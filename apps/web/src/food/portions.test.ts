@@ -101,3 +101,48 @@ it('recognizes repeated lines from one immutable recipe but never guesses across
     { amount: '400', unit: 'g' },
   ]);
 });
+it('sums manual and direct additions without losing their individual identities or the original category', () => {
+  const meal = plan([item('500', 'g')]);
+  const manual = {
+    ...plan([item('0.25', 'kg')]),
+    additionId: 'manual',
+    origin: 'manual' as const,
+  };
+  const direct = {
+    ...plan([item('500', 'g')], 1, 2),
+    additionId: 'recipe',
+    origin: 'recipe' as const,
+  };
+  const rows = quantities.requirements([meal, manual, direct]);
+  expect(rows).toMatchObject([
+    {
+      category: 'Mat',
+      amount: '1',
+      unit: 'kg',
+      signature: '1000/1',
+      sources: [
+        { origin: 'meal', amount: '500' },
+        { origin: 'manual', additionId: 'manual', amount: '0,25' },
+        { origin: 'recipe', additionId: 'recipe', amount: '250' },
+      ],
+    },
+  ]);
+  expect(quantities.requirements([manual, direct])).toMatchObject([
+    { amount: '500', unit: 'g' },
+  ]);
+  expect(quantities.requirements([meal, manual, direct])).toEqual(rows);
+});
+it('keeps unconfirmed manual items, unmeasured seasonings and packages separate even on the same day', () => {
+  const manual = {
+    ...plan([
+      item('1', 'piece', 'Ägg', false),
+      item(null, null),
+      item('1', 'package'),
+    ]),
+    origin: 'manual' as const,
+    additionId: 'one',
+  };
+  expect(
+    quantities.requirements([manual, { ...manual, additionId: 'two' }]),
+  ).toHaveLength(6);
+});

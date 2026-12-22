@@ -113,3 +113,32 @@ export const sharingMessages = {
   groupIntro:
     'Här visas bara det som någon uttryckligen har valt att dela med den här gruppen.',
 } as const;
+export const missionMessages = {
+  mine: 'Mitt livsuppdrag',
+  ours: 'Vårt livsuppdrag',
+  personalPrompt:
+    'Vad vill du stå för i vardagen? Beskriv det med dina egna ord.',
+  groupPrompt:
+    'Vad vill ni ge plats åt tillsammans? Formulera er gemensamma riktning.',
+  privacy: 'Bara du ser ditt livsuppdrag.',
+  shared:
+    'Alla i gruppen kan läsa och ändra er gemensamma riktning och se tidigare versioner.',
+  expand: 'Visa hela livsuppdraget',
+  create: 'Skriv livsuppdrag',
+  edit: 'Redigera livsuppdrag',
+  save: 'Spara livsuppdrag',
+  saved: 'Livsuppdraget har sparats.',
+  history: 'Versionshistorik',
+  emptyHistory: 'Det finns inga sparade versioner än.',
+  legacy: 'Befintlig text utan sparat datum',
+  version: (n: number) => 'Version ' + n,
+  loading: 'Hämtar livsuppdrag…',
+  unavailable: 'Livsuppdraget kunde inte hämtas.',
+  retry: 'Hämta livsuppdrag igen',
+  retryHistory: 'Hämta historiken igen',
+  occupied:
+    'Det finns redan ett aktivt livsuppdrag. Arkivera det först om du vill ersätta det.',
+  choose:
+    'Du har tidigare livsuppdrag. Välj Visa arkiverade och återställ det du vill använda.',
+  other: 'Övriga kompassdelar',
+} as const;

@@ -127,8 +127,23 @@ beforeAll(async () => {
     path + '/' + old.id + '/favorite',
     { favorite: true },
   );
+  await migrateThrough(migrationUrl, 20);
+  const oldWorkspace = people.outsider!.personalWorkspaceId;
+  await withActor(runtime, people.outsider!.id, async (c) => {
+    await c.query(
+      'INSERT INTO kompass.meal_recipe_versions(workspace_id,recipe_id,version) VALUES($1,$2,1)',
+      [oldWorkspace, old.id],
+    );
+    await c.query(
+      "INSERT INTO kompass.planned_meals(workspace_id,day,kind,servings,recipe_id,recipe_version) VALUES($1,'2026-12-28','recipe',2,$2,1)",
+      [oldWorkspace, old.id],
+    );
+  });
   await migrateDatabase(migrationUrl);
   await migrateDatabase(migrationUrl);
+  expect((await basket(oldWorkspace, 'outsider')).items).toMatchObject([
+    { name: 'Tomater', amount: '0,25', status: 'open' },
+  ]);
   expect(await command('outsider', path, old)).toEqual(favorite);
   expect((await get('outsider', path)).json().items).toEqual([favorite]);
 });
@@ -452,6 +467,11 @@ it('persists shared dinner snapshots through edits and archival, refreshing only
       ingredients: [{ quantity: '0.5', shoppingName: 'Tomater' }],
     },
   });
+  const checked = await command(
+    'bea',
+    shopping(w),
+    mark((await basket(w)).items[0]),
+  );
   const changed = {
     ...input,
     title: 'Ny pasta',
@@ -465,6 +485,7 @@ it('persists shared dinner snapshots through edits and archival, refreshing only
   });
   const read = async () => (await get('bea', url)).json().meals[0];
   expect(await read()).toEqual(first.meals[0]);
+  expect(await basket(w)).toEqual(checked);
   const token = first.meals[0].revision;
   await command('bea', url, {
     action: 'servings',
@@ -490,6 +511,9 @@ it('persists shared dinner snapshots through edits and archival, refreshing only
   });
   const refreshed = await read();
   expect(refreshed.snapshot.title).toBe('Ny pasta');
+  expect((await basket(w)).items).toMatchObject([
+    { name: 'Tomater', amount: '1', unit: 'kg', status: 'open' },
+  ]);
   await command('alex', update, {
     ...changed,
     archived: true,
@@ -515,6 +539,18 @@ it('persists shared dinner snapshots through edits and archival, refreshing only
       })
     ).meals[1].snapshot,
   ).toEqual(refreshed.snapshot);
+  const doubled = await basket(w);
+  expect(doubled.items).toMatchObject([{ amount: '2', unit: 'kg' }]);
+  await command('bea', shopping(w), mark(doubled.items[0]));
+  await command('alex', dinners(w), { ...note, expected: refreshed.revision });
+  expect((await basket(w, 'bea')).items).toMatchObject([
+    {
+      amount: '1',
+      unit: 'kg',
+      status: 'open',
+      sources: [{ date: anotherDay }],
+    },
+  ]);
 });
 it('serializes competing writes and preserves occupied targets, distinct days and fresh revisions on removal and recreation', async () => {
   const { w } = await shared('Vinter', true),
@@ -680,3 +716,367 @@ async function migrateThrough(migrationUrl: string, last: number) {
     await rm(folder, { recursive: true, force: true });
   }
 }
+
+const shopping = (w: string, week = '2026-12-28') =>
+  root(w) + '/food/shopping/' + week;
+const manual = (
+  name = 'Kaffe',
+  quantity: string | null = null,
+  unit: string | null = null,
+) => ({
+  action: 'add',
+  requestId: randomUUID(),
+  item: { name, quantity, unit, category: 'Skafferi' },
+});
+const matching = () => {
+  const r = recipe();
+  return {
+    ...r,
+    ingredients: r.ingredients.map((row) => ({
+      ...row,
+      shoppingName: 'Tomater',
+    })),
+  };
+};
+const mark = (row: { id: string; revision: string }, status = 'purchased') => ({
+  action: 'mark',
+  requestId: randomUUID(),
+  id: row.id,
+  expected: row.revision,
+  status,
+});
+async function basket(w: string, who = 'alex', week = '2026-12-28') {
+  const r = await get(who, shopping(w, week));
+  expect(r.statusCode, r.body).toBe(200);
+  return r.json();
+}
+it('scales and reconciles meals, confirmed manual amounts and direct recipe versions with replay protection', async () => {
+  const { w } = await shared('Inköp', true),
+    url = shopping(w);
+  const r = await command('alex', recipes(w), matching());
+  const meal = await command('bea', dinners(w), dinner(r.id));
+  expect((await basket(w)).items).toMatchObject([
+    { name: 'Tomater', amount: '0,25', unit: 'kg', status: 'open' },
+  ]);
+  const added = manual('Ekologiska', '250', 'g');
+  const add = { ...added, item: { ...added.item, shoppingName: 'Tomater' } };
+  await command('alex', url, add);
+  const direct = {
+    action: 'recipe',
+    requestId: randomUUID(),
+    recipeId: r.id,
+    recipeVersion: 1,
+    servings: 4,
+  };
+  const result = await command('bea', url, direct);
+  expect(result.items).toMatchObject([
+    {
+      amount: '1',
+      unit: 'kg',
+      sources: expect.arrayContaining([
+        expect.objectContaining({ origin: 'meal', date: day }),
+        expect.objectContaining({
+          origin: 'manual',
+          additionId: add.requestId,
+        }),
+        expect.objectContaining({
+          origin: 'recipe',
+          additionId: direct.requestId,
+        }),
+      ]),
+    },
+  ]);
+  expect(await command('alex', url, add)).toEqual(result);
+  expect(await command('bea', url, direct)).toEqual(result);
+  expect(
+    (await post('alex', url, { ...add, item: manual().item })).statusCode,
+  ).toBe(409);
+  const purchased = await command('bea', url, mark(result.items[0]));
+  expect(purchased.items[0].status).toBe('purchased');
+  const changed = await command('alex', dinners(w), {
+    action: 'servings',
+    date: day,
+    expected: meal.meals[0].revision,
+    servings: 6,
+  });
+  const increased = await basket(w, 'bea');
+  expect(increased.items).toMatchObject([
+    { amount: '1,5', unit: 'kg', status: 'open' },
+  ]);
+  expect((await post('alex', url, mark(result.items[0]))).statusCode).toBe(409);
+  await command('bea', url, mark(increased.items[0], 'home'));
+  await command('alex', dinners(w), {
+    action: 'remove',
+    date: day,
+    expected: changed.meals[0].revision,
+  });
+  expect((await basket(w)).items).toMatchObject([
+    { amount: '750', unit: 'g', status: 'open' },
+  ]);
+  await command('alex', url, {
+    action: 'drop',
+    id: direct.requestId,
+    expected: result.additions.find(
+      (a: { id: string }) => a.id === direct.requestId,
+    ).revision,
+    requestId: randomUUID(),
+  });
+  expect((await command('bea', url, direct)).items).toMatchObject([
+    { amount: '250', unit: 'g' },
+  ]);
+});
+it('invalidates checked state even if requirements change and revert without a read, including the target of a cross-week move', async () => {
+  const { w } = await shared('Planering');
+  const r = await command('alex', recipes(w), matching());
+  const url = dinners(w);
+  const saved = await command('alex', url, dinner(r.id));
+  const next = '2027-01-04';
+  const extra = manual('Tomater', '1', 'kg');
+  const dest = await command('alex', shopping(w, next), {
+    ...extra,
+    item: { ...extra.item, shoppingName: 'Tomater' },
+  });
+  await command('alex', shopping(w, next), mark(dest.items[0], 'home'));
+  await command('alex', shopping(w), mark((await basket(w)).items[0]));
+  const copy = await command('alex', url, {
+    action: 'copy',
+    date: day,
+    target: anotherDay,
+    expected: saved.meals[0].revision,
+  });
+  await command('alex', url, {
+    action: 'remove',
+    date: anotherDay,
+    expected: copy.meals[1].revision,
+  });
+  expect((await basket(w)).items[0].status).toBe('open');
+  await command('alex', url, {
+    action: 'move',
+    date: day,
+    target: next,
+    expected: saved.meals[0].revision,
+  });
+  expect((await basket(w)).items).toHaveLength(0);
+  expect((await basket(w, 'alex', next)).items).toMatchObject([
+    { amount: '1,25', status: 'open' },
+  ]);
+});
+it('protects concurrent individual changes and clears only reviewed purchases, with undo, editing and period isolation', async () => {
+  const { w } = await shared('Handla', true),
+    url = shopping(w);
+  const a = manual(),
+    b = manual('Bröd');
+  const start = await command('alex', url, a);
+  const [left, right] = await Promise.all([
+    post('bea', url, mark(start.items[0])),
+    post('alex', url, b),
+  ]);
+  expect([left.statusCode, right.statusCode]).toEqual([200, 200]);
+  const list = await basket(w);
+  expect(list.items).toHaveLength(2);
+  const coffee = list.items.find((i: { name: string }) => i.name === 'Kaffe');
+  expect(coffee.status).toBe('purchased');
+  const undo = await command('bea', url, mark(coffee, 'open'));
+  const open = undo.items.find((i: { name: string }) => i.name === 'Kaffe');
+  const competing = await Promise.all([
+    post('alex', url, mark(open)),
+    post('bea', url, mark(open, 'home')),
+  ]);
+  expect(competing.map((r) => r.statusCode).sort()).toEqual([200, 409]);
+  const updated = (await basket(w)).items.find(
+    (i: { name: string }) => i.name === 'Kaffe',
+  );
+  const bought = await command('alex', url, mark(updated));
+  const checked = bought.items.find(
+    (i: { name: string }) => i.name === 'Kaffe',
+  );
+  const clear = {
+    action: 'clear',
+    purchased: [{ id: checked.id, expected: checked.revision }],
+    requestId: randomUUID(),
+  };
+  await command(
+    'bea',
+    url,
+    mark(bought.items.find((i: { name: string }) => i.name === 'Bröd')),
+  );
+  const cleared = await command('alex', url, clear);
+  expect(cleared.items).toHaveLength(1);
+  expect(cleared.items[0]).toMatchObject({ name: 'Bröd', status: 'purchased' });
+  expect(await basket(w, 'bea')).toEqual(cleared);
+  const edit = {
+    action: 'edit',
+    requestId: randomUUID(),
+    id: a.requestId,
+    expected: start.additions[0].revision,
+    item: manual('Kaffe', '2', 'package').item,
+  };
+  const reopened = await command('bea', url, edit);
+  expect(reopened.items).toContainEqual(
+    expect.objectContaining({ name: 'Kaffe', status: 'open', amount: '2' }),
+  );
+  expect(
+    (await post('alex', url, { ...edit, requestId: randomUUID() })).statusCode,
+  ).toBe(409);
+  const other = await command('bea', shopping(w, '2027-01-04'), a);
+  expect(other.items[0].status).toBe('open');
+  expect(
+    (await post('alex', shopping(w, '2027-01-04'), mark(open))).statusCode,
+  ).toBe(409);
+});
+it('denies private shopping projections, stale membership, cross-workspace recipe imports, forged and malformed contributions', async () => {
+  const { w, group } = await shared('Grannar', true);
+  const personal = people.alex!.personalWorkspaceId,
+    r = await command('alex', recipes(personal), recipe('Privat rätt'));
+  await command('alex', shopping(personal), manual('Privat vara'));
+  expect((await get('bea', shopping(personal))).statusCode).toBe(404);
+  expect((await post('bea', shopping(personal), manual())).statusCode).toBe(
+    404,
+  );
+  expect(
+    (
+      await post('alex', shopping(w), {
+        action: 'recipe',
+        requestId: randomUUID(),
+        recipeId: r.id,
+        recipeVersion: 1,
+        servings: 1,
+      })
+    ).statusCode,
+  ).toBe(404);
+  for (const bad of [
+    manual('', '1', 'piece'),
+    manual('Mjöl', '1'),
+    manual('Mjöl', '-1', 'g'),
+    { ...manual(), workspaceId: personal },
+  ])
+    expect((await post('bea', shopping(w), bad)).statusCode).toBe(400);
+  expect((await basket(w, 'bea')).items).toHaveLength(0);
+  const add = manual();
+  await command('bea', shopping(w), add);
+  await groups.removeMember(people.alex!.id, group, people.bea!.id);
+  expect((await post('bea', shopping(w), add)).statusCode).toBe(404);
+  expect((await get('bea', shopping(w))).statusCode).toBe(404);
+});
+it('enforces database row policies and foreign keys for added groceries and versioned recipe references', async () => {
+  const { w } = await shared('Behörighet');
+  const r = await command('alex', recipes(w), recipe());
+  await command('alex', dinners(w), dinner(r.id));
+  const saved = await command('alex', shopping(w), manual());
+  await command('alex', shopping(w), mark(saved.items[0]));
+  for (const table of [
+    'shopping_additions',
+    'shopping_marks',
+    'shopping_requests',
+  ]) {
+    expect(
+      (
+        await owner.query(
+          "select 1 from pg_class where relnamespace='kompass'::regnamespace and relname=$1 and relrowsecurity and relforcerowsecurity",
+          [table],
+        )
+      ).rowCount,
+    ).toBe(1);
+    expect(
+      await withActor(
+        runtime,
+        people.bea!.id,
+        async (c) =>
+          (
+            await c.query(
+              'select * from kompass.' + table + ' where workspace_id=$1',
+              [w],
+            )
+          ).rowCount,
+      ),
+    ).toBe(0);
+  }
+  const insert =
+    'insert into kompass.shopping_additions(workspace_id,week_start,id,recipe_id,recipe_version,servings) values($1,$2,$3,$4,1,2)';
+  await expect(
+    withActor(runtime, people.alex!.id, (c) =>
+      c.query(insert, [
+        people.alex!.personalWorkspaceId,
+        day,
+        randomUUID(),
+        r.id,
+      ]),
+    ),
+  ).rejects.toMatchObject({ code: '23503' });
+  await expect(
+    withActor(runtime, people.bea!.id, (c) =>
+      c.query(insert, [w, day, randomUUID(), r.id]),
+    ),
+  ).rejects.toMatchObject({ code: '42501' });
+});
+it('protects progress when a workspace URL uses uppercase UUID characters', async () => {
+  const { w } = await shared('Versaler');
+  const url = shopping(w);
+  const added = await command('alex', url, manual());
+  const checked = await command('alex', url, mark(added.items[0]));
+  expect(await basket(w.toUpperCase())).toEqual(checked);
+  await command('alex', dinners(w.toUpperCase()), note);
+  expect(await basket(w)).toEqual(checked);
+});
+it('rejects delayed checks even when adding then removing another source restores the initial quantity', async () => {
+  const { w } = await shared('Ångrat tillägg', true);
+  const url = shopping(w);
+  const source = () => ({
+    ...manual(),
+    item: { ...manual('Mjöl', '1', 'kg').item, shoppingName: 'Mjöl' },
+  });
+  const start = await command('alex', url, source());
+  const delayed = mark(start.items[0]);
+  await command('bea', url, mark(start.items[0]));
+  const second = source();
+  const both = await command('alex', url, second);
+  const extra = both.additions.find(
+    (v: { id: string }) => v.id === second.requestId,
+  );
+  await command('alex', url, {
+    action: 'drop',
+    id: extra.id,
+    expected: extra.revision,
+    requestId: randomUUID(),
+  });
+  expect((await post('bea', url, delayed)).statusCode).toBe(409);
+  expect((await basket(w)).items[0].status).toBe('open');
+});
+it('reopens a single package after the shopping identity is replaced', async () => {
+  const { w } = await shared('Ändrad vara');
+  const url = shopping(w);
+  const item = {
+    ...manual('Torrvara', '1', 'package').item,
+    shoppingName: 'Ris',
+  };
+  const start = await command('alex', url, { ...manual(), item });
+  await command('alex', url, mark(start.items[0], 'home'));
+  const result = await command('alex', url, {
+    action: 'edit',
+    id: start.additions[0].id,
+    expected: start.additions[0].revision,
+    item: { ...item, shoppingName: 'Pasta' },
+    requestId: randomUUID(),
+  });
+  expect(result.items[0]).toMatchObject({ name: 'Pasta', status: 'open' });
+});
+it('shares the grocery but hides the command receipt from another active member', async () => {
+  const { w } = await shared('Kvitto', true);
+  const add = manual();
+  await command('alex', shopping(w), add);
+  expect((await basket(w, 'bea')).items[0].name).toBe('Kaffe');
+  expect(
+    await withActor(
+      runtime,
+      people.bea!.id,
+      async (c) =>
+        (
+          await c.query(
+            'select * from kompass.shopping_requests where workspace_id=$1',
+            [w],
+          )
+        ).rowCount,
+    ),
+  ).toBe(0);
+  expect((await post('bea', shopping(w), add)).statusCode).toBe(409);
+});

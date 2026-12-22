@@ -1,3 +1,5 @@
+import { Shopping } from './shopping';
+import { sm } from './shopping-messages';
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -38,15 +40,28 @@ const read = {
   gcTime: 0,
 } as const;
 const path = (id: string) => '/workspaces/' + id + '/food';
-export function MealsPage({ session }: { session: Session }) {
+export function MealsPage({
+  session,
+  shopping = false,
+}: {
+  session: Session;
+  shopping?: boolean;
+}) {
   return (
     <WorkspaceFrame session={session}>
-      {(id) => <Start key={id} id={id} session={session} />}
+      {(id) => (
+        <Start
+          key={id}
+          id={id.toLowerCase()}
+          session={session}
+          shopping={shopping}
+        />
+      )}
     </WorkspaceFrame>
   );
 }
 type Context = { id: string; session: Session };
-function Start({ id, session }: Context) {
+function Start({ id, session, shopping }: Context & { shopping: boolean }) {
   const { week } = useParams();
   const location = useLocation();
   const clock = useQuery({
@@ -69,7 +84,7 @@ function Start({ id, session }: Context) {
   ) : undefined;
   if (!clock.data) return fallback ?? <Loading />;
   const current = clock.data.currentWeek;
-  const weekPath = path(id) + '/week/';
+  const weekPath = path(id) + (shopping ? '/shopping/' : '/week/');
   if (!week && clock.isFetching) return <Loading />;
   return (
     <Revalidation
@@ -80,14 +95,31 @@ function Start({ id, session }: Context) {
       {!week ? (
         <Navigate replace to={weekPath + current} state={location.state} />
       ) : weekDate.safeParse(week).success ? (
-        <Menu
-          key={week}
-          week={week}
-          current={current}
-          today={clock.data.asOf}
-          id={id}
-          session={session}
-        />
+        shopping ? (
+          <Shopping
+            key={week}
+            week={week}
+            id={id}
+            session={session}
+            navigation={
+              <WeekNavigation
+                week={week}
+                current={current}
+                weekPath={weekPath}
+                chosen={location.state?.recipe}
+              />
+            }
+          />
+        ) : (
+          <Menu
+            key={week}
+            week={week}
+            current={current}
+            today={clock.data.asOf}
+            id={id}
+            session={session}
+          />
+        )
       ) : (
         <>
           <p role="alert">{wm.invalidWeek}</p>
@@ -151,7 +183,7 @@ function Menu({
   const { state } = useLocation();
   const [chosen, choose] = useState<string | undefined>(state?.recipe);
   const weekPath = path(id) + '/week/';
-  const { lastDate, toExclusive } = weekRange(week);
+  const { toExclusive } = weekRange(week);
   const key = ['meal-week', actor, id, week];
   const url = root + '/weeks/' + week;
   const plan = useQuery({
@@ -214,7 +246,7 @@ function Menu({
   const { meals, recent } = plan.data;
   const recipes = collection.data.items;
   const preferred = recipes.find((r) => r.id === chosen);
-  const neighbor = (delta: number) => addDays(week, delta);
+
   async function save(change: MealCommand) {
     const control = new AbortController();
     request.current = control;
@@ -231,12 +263,6 @@ function Menu({
     choose(undefined);
     setNotice('target' in change ? mm.targetSaved(change.target) : mm.saved);
   }
-  const period = new Intl.DateTimeFormat('sv-SE', {
-    timeZone: 'UTC',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  }).formatRange(new Date(week), new Date(lastDate));
   return (
     <Revalidation pending={pending} error={error} fallback={fallback}>
       <header className={css.header}>
@@ -246,37 +272,17 @@ function Menu({
             {id === session.user!.personalWorkspaceId ? mm.private : mm.shared}
           </p>
         </div>
-        <Link to={path(id)}>{mm.recipes}</Link>
+        <div className={styles.actions}>
+          <Link to={path(id) + '/shopping/' + week}>{sm.title}</Link>
+          <Link to={path(id)}>{mm.recipes}</Link>
+        </div>
       </header>
-      <nav className={css.week} aria-label={wm.navigation}>
-        <div>
-          <strong>{mm.week(weekNumber(week))}</strong>
-          <span>{period}</span>
-        </div>
-        <div>
-          {weekDate.safeParse(neighbor(-7)).success && (
-            <Link
-              aria-label={wm.previous}
-              to={weekPath + neighbor(-7)}
-              state={{ recipe: chosen }}
-            >
-              ‹
-            </Link>
-          )}
-          <Link to={weekPath + current} state={{ recipe: chosen }}>
-            {wm.current}
-          </Link>
-          {weekDate.safeParse(neighbor(7)).success && (
-            <Link
-              aria-label={wm.next}
-              to={weekPath + neighbor(7)}
-              state={{ recipe: chosen }}
-            >
-              ›
-            </Link>
-          )}
-        </div>
-      </nav>
+      <WeekNavigation
+        week={week}
+        current={current}
+        chosen={chosen}
+        weekPath={weekPath}
+      />
       {preferred && <p>{mm.choose(preferred.title)}</p>}
       {notice && <p role="status">{notice}</p>}
       {schedule.error ? (
@@ -455,5 +461,57 @@ function Totals({ meals }: { meals: Meal[] }) {
         </details>
       ))}
     </>
+  );
+}
+
+function WeekNavigation({
+  week,
+  current,
+  weekPath,
+  chosen,
+}: {
+  week: string;
+  current: string;
+  weekPath: string;
+  chosen: string | undefined;
+}) {
+  const { lastDate } = weekRange(week);
+  const neighbor = (delta: number) => addDays(week, delta);
+  const period = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'UTC',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).formatRange(new Date(week), new Date(lastDate));
+  return (
+    <nav className={css.week} aria-label={wm.navigation}>
+      <div>
+        <strong>{mm.week(weekNumber(week))}</strong>
+        <span>{period}</span>
+      </div>
+      <div>
+        {weekDate.safeParse(neighbor(-7)).success && (
+          <Link
+            aria-label={wm.previous}
+            to={weekPath + neighbor(-7)}
+            state={{ recipe: chosen }}
+          >
+            ‹
+          </Link>
+        )}
+        <Link to={weekPath + current} state={{ recipe: chosen }}>
+          {wm.current}
+        </Link>
+        {weekDate.safeParse(neighbor(7)).success && (
+          <Link
+            aria-label={wm.next}
+            to={weekPath + neighbor(7)}
+            state={{ recipe: chosen }}
+          >
+            ›
+          </Link>
+        )}
+      </div>
+    </nav>
   );
 }

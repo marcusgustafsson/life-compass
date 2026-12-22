@@ -1,3 +1,4 @@
+import { sm } from './shopping-messages';
 import { mm } from './meal-messages';
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router';
@@ -183,6 +184,14 @@ function Collection({ id, session }: { id: string; session: Session }) {
             state={recipe && !archive ? { recipe: recipe.id } : null}
           >
             {mm.title}
+          </Link>
+        )}
+        {!draft && (
+          <Link
+            to={path(id) + '/shopping'}
+            state={recipe && !archive ? { recipe: recipe.id } : null}
+          >
+            {recipe && !archive ? sm.direct : sm.title}
           </Link>
         )}
         {!draft &&

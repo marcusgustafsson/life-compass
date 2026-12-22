@@ -1,3 +1,4 @@
+import { MissionSummary } from '../planning/mission';
 import { Revalidation } from '../account/revalidation';
 import { ShareComposer } from './sharing';
 import { useState } from 'react';
@@ -88,6 +89,11 @@ function Wheel({ id, session }: { id: string; session: Session }) {
       }
     >
       <h1>{m.wheel}</h1>
+      <MissionSummary
+        actor={session.user!.id}
+        workspace={id}
+        personal={id === session.user!.personalWorkspaceId}
+      />
       <p className={styles.lead}>{w.intro}</p>
       <p>
         {id === session.user!.personalWorkspaceId

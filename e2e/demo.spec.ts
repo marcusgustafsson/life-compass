@@ -1,3 +1,9 @@
+import { DemoClient } from '../apps/api/src/demo/client';
+import {
+  compassItem,
+  missionHistory,
+} from '../packages/contracts/src/planning';
+import { setTimeout as delay } from 'node:timers/promises';
 import AxeBuilder from '@axe-core/playwright';
 import { request } from '@playwright/test';
 import { test, expect } from './fixtures';
@@ -14,8 +20,8 @@ test('creates a connected demonstration, preserves edits and shows private/share
   page,
   system,
 }, info) => {
-  // Initial data creation respects the real120/minute API rate limit.
-  test.setTimeout(180000);
+  // Initial data creation respects the real 120/minute API rate limit.
+  test.setTimeout(240000);
   const seeded = await seedDemo(system.url);
   const session = await (
     await page.request.get(system.url + '/api/session')
@@ -142,16 +148,16 @@ test('creates a connected demonstration, preserves edits and shows private/share
     expect([403, 404]).toContain(
       (await friend.get(system.url + root + '/compass')).status(),
     );
-    expect(
-      (
-        await friend.get(
-          system.url +
-            '/api/workspaces/' +
-            seeded.groupWorkspaceId +
-            '/compass',
-        )
-      ).ok(),
-    ).toBe(true);
+    const groupCompass = await friend.get(
+      system.url + '/api/workspaces/' + seeded.groupWorkspaceId + '/compass',
+    );
+    expect(groupCompass.ok()).toBe(true);
+    // Setup and browser navigation share the same loopback IP. Leave a full
+    // request window for the two viewport journeys after the seed burst.
+    const resetSeconds = Number(groupCompass.headers()['x-ratelimit-reset']);
+    expect(resetSeconds).toBeGreaterThanOrEqual(0);
+    expect(resetSeconds).toBeLessThanOrEqual(60);
+    await delay(resetSeconds * 1000);
   } finally {
     await friend.dispose();
   }
@@ -229,4 +235,36 @@ test('rejects remote demo targets before authentication or data creation', () =>
   expect(localDemoOrigin('http://127.0.0.1:5173')).toBe(
     'http://127.0.0.1:5173',
   );
+});
+
+test('resumes incomplete demo setup without replacing renamed missions', async ({
+  page,
+  system,
+}) => {
+  test.setTimeout(180000);
+  const client = new DemoClient(page.request, system.url);
+  const users = [demoAccount, demoFriend];
+  for (const user of users) {
+    const actor = await client.login(user);
+    await client.post(
+      '/api/workspaces/' + actor.personalWorkspaceId + '/compass',
+      { kind: 'mission', title: user.displayName + ' vill ha tid att vila' },
+      compassItem,
+    );
+  }
+  expect((await seedDemo(system.url)).reused).toBe(false);
+  for (const user of users) {
+    const actor = await client.login(user);
+    const history = await client.get(
+      '/api/workspaces/' + actor.personalWorkspaceId + '/mission/history',
+      missionHistory,
+    );
+    expect(history.versions).toMatchObject([
+      {
+        title: user.displayName + ' vill ha tid att vila',
+        version: 1,
+        archived: false,
+      },
+    ]);
+  }
 });

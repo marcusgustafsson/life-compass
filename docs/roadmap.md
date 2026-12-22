@@ -42,21 +42,25 @@ Make the audience visible before writing in a wheel. A shared copy starts with a
 - [x] FOUNDATION-02.06 Define explicit assessment-sharing rules.
 - [x] FOUNDATION-02.07 Add authorization and workspace isolation tests.
 
-Completed and verified locally using the existing identity, personal workspace, collaborative group and combined summary infrastructure. The [assessment access rules](security.md#assessment-access--foundation-02) and [verification record](implementation-log.md#2026-12-22--foundation-02--personal-and-shared-workspaces) cover selected copies and independent assessments. Next is COMPASS-01, starting with existing compass items and one canonical mission per workspace.
+Completed and verified locally using the existing identity, personal workspace, collaborative group and combined summary infrastructure. The [assessment access rules](security.md#assessment-access--foundation-02) and [verification record](implementation-log.md#2026-12-22--foundation-02--personal-and-shared-workspaces) cover selected copies and independent assessments.
 
 ### COMPASS-01 – Life Compass and mission statements
 
+Acceptance includes one active mission per authorized workspace, separate personal and group copy, optimistic conflict handling and immutable history from upgrade onward. Preserve existing statements, including ambiguous older sets. Show the current mission in overview cards, annual and weekly planning and the Life Wheel. Keep the editor in the compass. Exercise direct access denial, removal, migration replay, mobile layout and keyboard access.
+
 Each person and group can revise one canonical mission with history, values, principles, roles, areas and aspirations. Editing one context updates its dashboard and relevant flows without affecting any other context.
 
-- [ ] COMPASS-01.01 Implement the Life Compass domain.
-- [ ] COMPASS-01.02 Implement personal mission statements.
-- [ ] COMPASS-01.03 Implement shared mission statements.
-- [ ] COMPASS-01.04 Implement guiding principles.
-- [ ] COMPASS-01.05 Implement personal life areas.
-- [ ] COMPASS-01.06 Implement life roles.
-- [ ] COMPASS-01.07 Implement Life Compass interface.
-- [ ] COMPASS-01.08 Implement mission statement dashboard integration.
-- [ ] COMPASS-01.09 Add persistence and authorization tests.
+- [x] COMPASS-01.01 Implement the Life Compass domain.
+- [x] COMPASS-01.02 Implement personal mission statements.
+- [x] COMPASS-01.03 Implement shared mission statements.
+- [x] COMPASS-01.04 Implement guiding principles.
+- [x] COMPASS-01.05 Implement personal life areas.
+- [x] COMPASS-01.06 Implement life roles.
+- [x] COMPASS-01.07 Implement Life Compass interface.
+- [x] COMPASS-01.08 Implement mission statement dashboard integration.
+- [x] COMPASS-01.09 Add persistence and authorization tests.
+
+Completed and verified locally. See [ADR 0025](adr/0025-canonical-missions.md) and [the verification record](implementation-log.md#2026-12-22--compass-01--life-compass-and-mission-statements). Next is WHEEL-01, starting with distinct optional ratings and historical area definitions.
 
 ### WHEEL-01 – Individual Life Wheel
 
@@ -384,7 +388,7 @@ Status: planned.
 
 ### Epic 7.4 — Food & Household Planning
 
-In progress. The manual recipe, serving and dinner flows are verified locally. See [weekly meal verification](implementation-log.md#2026-12-22--weekly-dinners-and-ingredient-totals), [recipe verification](implementation-log.md#2026-12-22--manual-recipes-and-cooking) and [ADR 0023](adr/0023-food-and-household.md). P0 covers everyday planning, P1 reuse, P2 optional extensions. A checked row requires passing relevant local tests, typed contracts, error handling, accessibility and desktop/mobile verification. The existing CI job discovers Vitest, PostgreSQL and Playwright files.
+In progress. The manual recipe, serving, dinner and shopping flows are verified locally. See [weekly meal verification](implementation-log.md#2026-12-22--weekly-dinners-and-ingredient-totals), [recipe verification](implementation-log.md#2026-12-22--manual-recipes-and-cooking) and [ADR 0023](adr/0023-food-and-household.md). P0 covers everyday planning, P1 reuse, P2 optional extensions. A checked row requires passing relevant local tests, typed contracts, error handling, accessibility and desktop/mobile verification. The existing CI job discovers Vitest, PostgreSQL and Playwright files.
 
 #### FOOD-00 · P0 · Discovery · depends on 3.3 and 6.3
 
@@ -408,14 +412,18 @@ In progress. The manual recipe, serving and dinner flows are verified locally. S
 
 #### FOOD-04 · P0 · Inköpslista · depends on FOOD-02 and FOOD-03
 
-Deferred food work includes server-derived recipe contributions, independent manual quantities and item-level fulfillment. The weekly quantity preview is read-only.
+The weekly menu previews dinner requirements. The shopping list combines those requirements with explicit recipe additions and manual groceries. State belongs to one workspace and week. See [shopping verification](implementation-log.md#2026-12-22--weekly-shopping-lists).
 
-- [ ] Journey 1. Scale 4→2→6 from snapshots. Retain exact sources. Journey 6. Reconcile replacements and removals, preserving manual and direct additions. Reconfirm changed quantities and prove replay safety.
-- [ ] Journey 2. Two members see independent edits, with per-item concurrency, optimistic rollback, reconnect and clear offline messaging. Verify store categories, quick add, edit, search, counts, at-home, purchased, undo and confirmed clear on mobile.
+- [x] Journey 1. Scale 4→2→6 from snapshots. Retain exact sources. Journey 6. Reconcile replacements and removals, preserving manual and direct additions. Reconfirm changed quantities and prove replay safety.
+- [x] Journey 2. Two members see independent edits, with per-item concurrency, optimistic rollback, reconnect and clear offline messaging. Verify store categories, quick add, edit, search, counts, at-home, purchased, undo and confirmed clear on mobile.
 
 #### FOOD-05 · P0 · Integration · depends on FOOD-04 and 6.3
 
-- [ ] Dashboard dinner, week and shopping actions, calendar meals and a unique assigned shopping task. Journey 3 denies indirect reads, references and writes across all projections.
+Next up. Reuse the task domain for shopping responsibility.
+
+- [ ] 05A. Link one task per workspace and shopping week. Verify assignment, date changes, retries, membership and visibility in tasks, calendar and overview. Preserve unrelated fields and changes made directly on the task.
+
+- [ ] 05B. Dashboard dinner, week and shopping actions and calendar meals. Journey 3 denies indirect reads, references and writes across all projections.
 - [ ] Journey 4. Add resumable Vår veckostund covering check-in, calendar, priorities, responsibilities, meals, groceries and immutable summary. Verify task date and reassignment without duplication.
 
 #### FOOD-06 · P1 · Reuse · depends on FOOD-04

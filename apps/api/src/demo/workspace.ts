@@ -122,13 +122,14 @@ export async function seedWorkspace(
     'Ge det jag väljer min uppmärksamhet.',
   );
   await item('value', 'Nyfikenhet', 'Prova, lära och kunna ändra riktning.');
-  await item(
-    'mission',
-    shared
-      ? 'En vardag vi trivs i tillsammans'
-      : 'Ett liv med plats för det viktiga',
-    'Fiktivt exempel: kombinera relationer, hälsa, lärande och vila.',
-  );
+  if (!items.some((row) => row.kind === 'mission'))
+    await item(
+      'mission',
+      shared
+        ? 'En vardag vi trivs i tillsammans'
+        : 'Ett liv med plats för det viktiga',
+      'Fiktivt exempel: kombinera relationer, hälsa, lärande och vila.',
+    );
   await item(
     'vision',
     'Mer lugn, fler gemensamma upplevelser',

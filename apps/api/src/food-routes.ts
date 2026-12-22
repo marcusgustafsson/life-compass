@@ -3,6 +3,8 @@ import type pg from 'pg';
 import { z } from 'zod';
 import { workspaceParams } from '@kompass/contracts/planning';
 import {
+  shoppingCommand,
+  shoppingList,
   mealCommand,
   mealWeek,
   recipeCreate,
@@ -13,7 +15,11 @@ import {
   favoriteInput,
 } from '@kompass/contracts/food';
 import { weekDate } from '@kompass/contracts/weekly';
-import { createMealStore, createFoodStore } from '@kompass/database/food';
+import {
+  createShoppingStore,
+  createMealStore,
+  createFoodStore,
+} from '@kompass/database/food';
 const json = (schema: z.ZodType) =>
   z.toJSONSchema(schema, { io: 'input', target: 'draft-7' });
 const error = json(z.object({ code: z.string() }));
@@ -81,29 +87,51 @@ export function registerFoodRoutes(
   const meals = createMealStore(pool),
     weeks = '/api/workspaces/:id/food/weeks/:week',
     weekParams = workspaceParams.extend({ week: weekDate });
-  const schema = { params: json(weekParams), response: responses(mealWeek) };
-  app.get(weeks, { schema }, (req) => {
-    const { id, week } = weekParams.parse(req.params);
-    return meals.read(actor(req), id, week);
-  });
-  app.post(
-    weeks,
-    {
-      schema: { ...schema, body: json(mealCommand) }, // Ajv's default removeAdditional mutates strict union branches while probing them.
-      validatorCompiler:
-        ({ httpPart }) =>
-        (input) => {
-          const result = (
-            httpPart === 'params' ? weekParams : mealCommand
-          ).safeParse(input);
-          return result.success
-            ? { value: result.data }
-            : { error: result.error };
-        },
-    },
-    (req) => {
+  function weeklyResource(
+    url: string,
+    command: z.ZodType,
+    view: z.ZodType,
+    load: (actor: string, id: string, week: string) => Promise<unknown>,
+    save: (
+      actor: string,
+      id: string,
+      week: string,
+      body: unknown,
+    ) => Promise<unknown>,
+  ) {
+    const schema = { params: json(weekParams), response: responses(view) };
+    app.get(url, { schema }, (req) => {
       const { id, week } = weekParams.parse(req.params);
-      return meals.save(actor(req), id, week, req.body);
-    },
+      return load(actor(req), id, week);
+    });
+    app.post(
+      url,
+      {
+        schema: { ...schema, body: json(command) }, // Ajv's default removeAdditional mutates strict union branches while probing them.
+        validatorCompiler:
+          ({ httpPart }) =>
+          (input) => {
+            const result = (
+              httpPart === 'params' ? weekParams : command
+            ).safeParse(input);
+            return result.success
+              ? { value: result.data }
+              : { error: result.error };
+          },
+      },
+      (req) => {
+        const { id, week } = weekParams.parse(req.params);
+        return save(actor(req), id, week, req.body);
+      },
+    );
+  }
+  weeklyResource(weeks, mealCommand, mealWeek, meals.read, meals.save);
+  const shopping = createShoppingStore(pool);
+  weeklyResource(
+    '/api/workspaces/:id/food/shopping/:week',
+    shoppingCommand,
+    shoppingList,
+    shopping.list,
+    shopping.save,
   );
 }

@@ -148,6 +148,20 @@
       "when": 1797760009011,
       "tag": "0020_meal_planning",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797760009012,
+      "tag": "0021_shopping",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797760009013,
+      "tag": "0022_mission_versions",
+      "breakpoints": true
     }
   ]
 }

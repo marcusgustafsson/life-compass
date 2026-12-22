@@ -1,0 +1,73 @@
+export const sm = {
+  title: 'Inköpslista',
+  jump: 'Till varorna',
+  direct: 'Lägg i inköpslistan',
+  addRecipe: 'Lägg till ingredienser',
+  recipeHint:
+    'Mängderna läggs till utöver veckans middagar. Valfria ingredienser ingår inte.',
+  private: 'Bara du ser den här listan.',
+  shared: 'Listan delas med alla i gruppen.',
+  remaining: (n: number) => (n === 1 ? '1 vara kvar' : n + ' varor kvar'),
+  bought: 'Köpta',
+  home: 'Finns hemma',
+  progress: 'Avprickade varor',
+  empty: 'Listan är tom.',
+  allDone: 'Allt är avprickat.',
+  noResults: 'Inga varor matchar sökningen.',
+  search: 'Sök i listan',
+  clear: 'Rensa köpta',
+  confirm: 'Bekräfta rensning',
+  warning: (n: number) =>
+    'Dölj köpta varor (' +
+    n +
+    ') för veckan? De visas igen om mängden ändras. Varor hemma påverkas inte.',
+  more: (name: string) => 'Mer om ' + name,
+  undo: 'Ångra',
+  marked: (name: string) => name + ' är avprickad.',
+  saved: 'Listan är uppdaterad.',
+  back: 'Lägg tillbaka',
+  manual: 'Eget tillägg',
+  directLabel: 'Från recept',
+  hidden: 'Dolda tillägg',
+  edit: 'Redigera vara',
+  remove: 'Ta bort tillägg',
+  removeRecipe: 'Ta bort hela recepttillägget',
+  confirmRemove: 'Bekräfta borttagning',
+  dropHint: 'Tillägget tas bort för hela veckan.',
+  editMeal: 'Ändra i veckomenyn',
+  name: 'Vara',
+  placeholder: 'T.ex. mjölk',
+  amount: 'Mängd',
+  unit: 'Enhet',
+  details: 'Mängd och kategori',
+  match: 'Gemensamt inköpsnamn',
+  matchHint:
+    'Fyll i samma inköpsnamn som i receptet för att summera jämförbara mängder.',
+  add: 'Lägg till',
+  save: 'Spara vara',
+  validation:
+    'Ange ett namn och en positiv mängd med enhet, eller lämna både mängd och enhet tomma.',
+  categories: [
+    'Frukt & grönt',
+    'Kött & fisk',
+    'Mejeri',
+    'Bröd',
+    'Skafferi',
+    'Frys',
+    'Dryck',
+    'Hushåll',
+    'Övrigt',
+  ],
+  offline:
+    'Du är offline. Listan kan inte ändras förrän anslutningen är tillbaka.',
+  reload: 'Läs in senaste varan',
+  changed:
+    'Varan har ändrats. Om du läser in den senaste versionen försvinner ditt utkast.',
+  gone: 'Varan är borttagen. Avbryt för att lämna redigeringen.',
+  failed:
+    'Det gick inte att bekräfta ändringen. Kontrollera listan och försök igen.',
+  conflict:
+    'Listan har ändrats. Kontrollera den senaste versionen och försök igen.',
+  full: 'Veckan har plats för 500 extra ingrediensrader. Ta bort ett tillägg först.',
+  missing: 'Receptet har ändrats eller är inte längre tillgängligt.',
+};

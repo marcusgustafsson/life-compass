@@ -1,3 +1,4 @@
+import { MissionSummary } from '../planning/mission';
 import { Reviews } from './reviews';
 import { Milestones } from './milestones';
 import { GoalPanel } from './goal-panel';
@@ -97,6 +98,11 @@ function Annual({
       }
     >
       <h1>{a.title(year)}</h1>
+      <MissionSummary
+        actor={session.user!.id}
+        workspace={id}
+        personal={id === session.user!.personalWorkspaceId}
+      />
       <p className={styles.lead}>{a.intro}</p>
       <form
         className={styles.actions}

@@ -1,3 +1,4 @@
+import { MissionSummary } from '../planning/mission';
 import { f } from '../food/messages';
 import { WorkspaceHighlights } from './highlights';
 import { fm } from '../finance/messages';
@@ -48,6 +49,12 @@ function Card({
         <span>{m.people(workspace.memberCount)}</span>
       </div>
       <p>{workspace.kind === 'personal' ? m.privateNote : m.groupNote}</p>
+      <MissionSummary
+        actor={actor}
+        workspace={workspace.id}
+        personal={workspace.kind === 'personal'}
+        dashboard
+      />
       {!combined && (
         <WorkspaceHighlights
           key={workspace.id}
