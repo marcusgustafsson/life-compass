@@ -88,17 +88,35 @@ beforeAll(async () => {
   expect(area.statusCode).toBe(200);
   baselineArea = area.json().id;
   await migrateThrough(4);
-  const assessment = await post(
-    'alex',
-    '/api/workspaces/' + identities.alex!.personalWorkspaceId + '/assessments',
-    {
-      title: 'Bevarad reflektion',
-      assessedOn: '2026-01-01',
-      entries: [reflection(baselineArea)],
+  // Populate the actual v4 columns before the current API starts using v23 fields.
+  baselineAssessment = await withActor(
+    runtime,
+    identities.alex!.id,
+    async (c) => {
+      const workspace = identities.alex!.personalWorkspaceId;
+      const { rows } = await c.query(
+        "INSERT INTO kompass.assessments(workspace_id,title,assessed_on) VALUES($1,'Bevarad reflektion','2026-01-01') RETURNING id",
+        [workspace],
+      );
+      const id = rows[0].id;
+      const entry = reflection(baselineArea);
+      await c.query(
+        "INSERT INTO kompass.assessment_entries(workspace_id,assessment_id,area_id,area_title,satisfaction,importance,desired,priority,reflection,improvement) VALUES($1,$2,$3,'Bevarat livsområde',$4,$5,$6,$7,$8,$9)",
+        [
+          workspace,
+          id,
+          baselineArea,
+          entry.satisfaction,
+          entry.importance,
+          entry.desired,
+          entry.priority,
+          entry.reflection,
+          entry.improvement,
+        ],
+      );
+      return id;
     },
   );
-  expect(assessment.statusCode).toBe(200);
-  baselineAssessment = assessment.json().id;
   await migrateThrough(21);
   const a = identities.alex!;
   legacyWorkspace = (await store.list(a.id)).find(
@@ -961,4 +979,150 @@ it('serializes competing mission writes, isolates history and protects snapshots
   const archived = (await get('alex', history)).json().versions;
   expect(archived[0]).toMatchObject({ archived: true, version: 3 });
   expect(archived.slice(1)).toEqual(versions);
+});
+
+it('captures independent optional ratings, area definitions and notes without publishing extra text', async () => {
+  const root = '/api/workspaces/' + identities.alex!.personalWorkspaceId;
+  const area = (await post('alex', root + '/compass', item('Skogen'))).json();
+  const create = (entry: object) =>
+    post('alex', root + '/assessments', {
+      title: 'Nytt perspektiv',
+      assessedOn: '2090-10-12',
+      entries: [{ areaId: area.id, ...entry }],
+    });
+  const r = await create({
+    importance: 9,
+    target: 8,
+    working: 'Promenader',
+    nextAction: 'Packa väskan',
+  });
+  expect(r.statusCode).toBe(200);
+  const snapshot = r.json();
+  expect(snapshot.entries[0]).toMatchObject({
+    areaDescription: area.description,
+    satisfaction: null,
+    importance: 9,
+    target: 8,
+    working: 'Promenader',
+    nextAction: 'Packa väskan',
+  });
+  const summary = root + '/assessments/latest';
+  expect((await get('alex', summary)).json()).toEqual({
+    latest: {
+      assessedOn: '2090-10-12',
+      entries: [
+        { areaTitle: 'Skogen', satisfaction: null, importance: 9, target: 8 },
+      ],
+    },
+  });
+  expect((await get('bea', summary)).statusCode).toBe(404);
+  expect((await app.inject(summary)).statusCode).toBe(401);
+  const share = await post(
+    'alex',
+    root + '/assessments/' + snapshot.id + '/share',
+    {
+      title: 'Bara siffror',
+      destinationWorkspaceId: legacyWorkspace,
+      expectedAuthorName: 'alex',
+      areaIds: [area.id],
+      fields: ['importance', 'satisfaction'],
+    },
+  );
+  expect(share.statusCode).toBe(200);
+  expect(share.json().entries).toEqual([
+    { areaTitle: 'Skogen', importance: 9 },
+  ]);
+  await post('alex', root + '/compass/' + area.id, {
+    ...area,
+    description: 'Annan betydelse',
+    title: 'Skogsbad',
+    expectedVersion: 1,
+  });
+  expect(
+    (await get('alex', root + '/assessments')).json().assessments[0],
+  ).toEqual(snapshot);
+  for (const entry of [
+    { target: 0 },
+    { target: 11 },
+    { target: 3.5 },
+    { importance: 0 },
+    { satisfaction: 0 },
+    { working: '   ' },
+    { nextAction: 'a'.repeat(2001) },
+  ])
+    expect((await create(entry)).statusCode).toBe(400);
+  expect((await create({ reflection: 'Bara text' })).statusCode).toBe(200);
+  const old = (await get('alex', root + '/assessments'))
+    .json()
+    .assessments.find((x: { id: string }) => x.id === baselineAssessment);
+  expect(old.entries[0]).toMatchObject({
+    areaDescription: null,
+    target: null,
+    satisfaction: 6,
+  });
+});
+
+it('initializes nine areas once, checks order under lock and keeps snapshot positions after reorder', async () => {
+  const a = identities.alex!;
+  const group = await store.create(a.id, 'Ordning');
+  const id = (await store.list(a.id)).find((g) => g.id === group)!.workspaceId;
+  const root = '/api/workspaces/' + id;
+  const defaults = root + '/areas/defaults',
+    order = root + '/areas/order';
+  expect((await get('alex', root + '/assessments/latest')).json()).toEqual({
+    latest: null,
+  });
+  expect((await post('bea', defaults, {})).statusCode).toBe(404);
+  const attempts = await Promise.all([
+    post('alex', defaults, {}),
+    post('alex', defaults, {}),
+  ]);
+  expect(attempts.map((r) => r.statusCode).sort()).toEqual([200, 409]);
+  const rows = (await get('alex', root + '/compass')).json().items;
+  expect(rows.map((x: { title: string }) => x.title)).toEqual([
+    'Familj',
+    'Parrelation',
+    'Hälsa och välmående',
+    'Karriär',
+    'Ekonomi',
+    'Upplevelser och resor',
+    'Personlig utveckling',
+    'Återhämtning och balans',
+    'Vänner och sociala relationer',
+  ]);
+  const expected = rows.map((x: { id: string }) => x.id);
+  const ordered = [...expected].reverse();
+  expect((await post('bea', order, { expected, ordered })).statusCode).toBe(
+    404,
+  );
+  expect(
+    (
+      await post('alex', order, {
+        expected,
+        ordered: [baselineArea, ...ordered.slice(1)],
+      })
+    ).statusCode,
+  ).toBe(400);
+  expect((await post('alex', order, { expected, ordered })).statusCode).toBe(
+    200,
+  );
+  expect((await post('alex', order, { expected, ordered })).statusCode).toBe(
+    409,
+  );
+  const saved = await post('alex', root + '/assessments', {
+    title: 'Laget',
+    assessedOn: '2026-12-10',
+    entries: expected.map((areaId: string) => ({ areaId, target: 10 })),
+  });
+  expect(saved.statusCode).toBe(200);
+  expect(saved.json().entries.map((x: { areaId: string }) => x.areaId)).toEqual(
+    ordered,
+  );
+  expect(
+    (await post('alex', order, { expected: ordered, ordered: expected }))
+      .statusCode,
+  ).toBe(200);
+  expect(
+    (await get('alex', root + '/assessments')).json().assessments[0],
+  ).toEqual(saved.json());
 });

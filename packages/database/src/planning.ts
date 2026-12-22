@@ -16,10 +16,19 @@ export async function requireWorkspace(c: pg.PoolClient, id: string) {
   )
     throw new Error('NOT_FOUND');
 }
-export async function readCompassItems(c: pg.PoolClient, workspace: string) {
+export async function readCompassItems(
+  c: pg.PoolClient,
+  workspace: string,
+  order: 'alphabetical' | 'wheel' = 'alphabetical',
+) {
+  // Weekly review contexts and other pickers keep their existing ordering.
+  const position =
+    order === 'wheel'
+      ? "CASE WHEN kind='area' THEN area_position END NULLS LAST,"
+      : '';
   return (
     await c.query(
-      `SELECT ${itemColumns} FROM kompass.compass_items WHERE workspace_id=$1 ORDER BY kind,title,id`,
+      `SELECT ${itemColumns} FROM kompass.compass_items WHERE workspace_id=$1 ORDER BY kind, ${position}title,id`,
       [workspace],
     )
   ).rows;
@@ -70,7 +79,7 @@ export function createPlanningStore(pool: pg.Pool) {
       return withActor(pool, actor, async (c) => {
         await requireWorkspace(c, workspace);
         return {
-          items: await readCompassItems(c, workspace),
+          items: await readCompassItems(c, workspace, 'wheel'),
         };
       });
     },

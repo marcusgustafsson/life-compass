@@ -7,6 +7,8 @@ import {
 } from '@kompass/contracts/planning';
 import { createAssessmentStore } from '@kompass/database/assessments';
 import {
+  areaOrder,
+  latestWheel,
   assessmentInput,
   assessmentSchema,
   assessmentsSchema,
@@ -104,6 +106,46 @@ export function registerPlanningRoutes(
       sharing.revoke(actor(req), workspaceParams.parse(req.params).id),
   );
   const assessments = createAssessmentStore(pool);
+  const ok = json(z.object({ ok: z.boolean() }));
+  app.post(
+    '/api/workspaces/:id/areas/defaults',
+    {
+      schema: {
+        params: json(workspaceParams),
+        body: json(z.object({})),
+        response: { 200: ok },
+      },
+    },
+    async (req) =>
+      assessments.initialize(actor(req), workspaceParams.parse(req.params).id),
+  );
+  app.post(
+    '/api/workspaces/:id/areas/order',
+    {
+      schema: {
+        params: json(workspaceParams),
+        body: json(areaOrder),
+        response: { 200: ok },
+      },
+    },
+    async (req) =>
+      assessments.reorder(
+        actor(req),
+        workspaceParams.parse(req.params).id,
+        areaOrder.parse(req.body),
+      ),
+  );
+  app.get(
+    '/api/workspaces/:id/assessments/latest',
+    {
+      schema: {
+        params: json(workspaceParams),
+        response: { 200: json(latestWheel) },
+      },
+    },
+    async (req) =>
+      assessments.latest(actor(req), workspaceParams.parse(req.params).id),
+  );
   app.get(
     '/api/workspaces/:id/assessments',
     {

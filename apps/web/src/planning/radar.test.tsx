@@ -49,3 +49,16 @@ it('uses the existing bars instead for fewer than three or more than twelve area
   );
   expect(container).toBeEmptyDOMElement();
 });
+
+it('leaves a gap for a missing rating and uses the selected dimension', () => {
+  const current = assessment(['a', 'b', 'c']);
+  Object.assign(current.entries[0]!, { satisfaction: null, target: 9 });
+  Object.assign(current.entries[1]!, { target: 7 });
+  Object.assign(current.entries[2]!, { target: 5 });
+  const { container, rerender } = render(<AssessmentRadar current={current} />);
+  expect(container.querySelectorAll('polygon')).toHaveLength(5);
+  expect(container.querySelectorAll('circle')).toHaveLength(2);
+  rerender(<AssessmentRadar current={current} dimension="target" />);
+  expect(container.querySelectorAll('circle')).toHaveLength(3);
+  expect(container.querySelector('circle')?.getAttribute('cy')).toBe('61');
+});

@@ -44,32 +44,96 @@ export type CompassItem = z.infer<typeof compassItem>;
 export type ItemInput = z.infer<typeof itemInput>;
 export type ItemUpdate = z.infer<typeof itemUpdate>;
 
+export const defaultAreaTitles = [
+  'Familj',
+  'Parrelation',
+  'Hälsa och välmående',
+  'Karriär',
+  'Ekonomi',
+  'Upplevelser och resor',
+  'Personlig utveckling',
+  'Återhämtning och balans',
+  'Vänner och sociala relationer',
+] as const;
+const areaIds = z.array(z.uuid()).min(1);
+export const areaOrder = z
+  .object({ expected: areaIds, ordered: areaIds })
+  .refine(({ expected, ordered }) => {
+    const ids = new Set(ordered);
+    return (
+      ids.size === ordered.length &&
+      expected.length === ordered.length &&
+      new Set(expected).size === expected.length &&
+      expected.every((id) => ids.has(id))
+    );
+  }, 'Expected a permutation');
+const score = z.number().int().min(1).max(10).nullable().default(null);
+const note = z.string().max(2000).default('');
 export const assessmentEntryInput = z.object({
   areaId: z.uuid(),
-  satisfaction: z.number().int().min(1).max(10),
-  importance: z.number().int().min(1).max(10),
-  desired: z.string().max(2000).default(''),
-  priority: z.string().max(2000).default(''),
-  reflection: z.string().max(2000).default(''),
-  improvement: z.string().max(2000).default(''),
+  satisfaction: score,
+  importance: score,
+  target: score,
+  desired: note,
+  priority: note,
+  reflection: note,
+  improvement: note,
+  working: note,
+  nextAction: note,
+});
+export const latestWheel = z.object({
+  latest: z
+    .object({
+      assessedOn: z.iso.date(),
+      entries: z.array(
+        z.object({
+          areaTitle: z.string(),
+          satisfaction: score,
+          importance: score,
+          target: score,
+        }),
+      ),
+    })
+    .nullable(),
 });
 export const assessmentInput = z
   .object({
     title: z.string().trim().min(1).max(80),
     assessedOn: z.iso.date(),
-    entries: z.array(assessmentEntryInput).min(1).max(30),
+    entries: z
+      .array(
+        assessmentEntryInput
+          .extend({
+            expectedAreaVersion: z.number().int().positive().optional(),
+          })
+          .refine(
+            ({ areaId: _id, expectedAreaVersion: _version, ...fields }) =>
+              Object.values(fields).some(
+                (v) => typeof v === 'number' || v?.trim(),
+              ),
+            'Empty assessment area',
+          ),
+      )
+      .min(1)
+      .max(30),
   })
   .refine(
     (v) => new Set(v.entries.map((e) => e.areaId)).size === v.entries.length,
     'Duplicate area',
   );
+export type AssessmentInput = z.infer<typeof assessmentInput>;
 export const assessmentSchema = z.object({
   id: z.uuid(),
   workspaceId: z.uuid(),
   title: z.string(),
   assessedOn: z.iso.date(),
   recordedAt: z.iso.datetime(),
-  entries: z.array(assessmentEntryInput.extend({ areaTitle: z.string() })),
+  entries: z.array(
+    assessmentEntryInput.extend({
+      areaTitle: z.string(),
+      areaDescription: z.string().nullable(),
+    }),
+  ),
 });
 export const assessmentsSchema = z.object({
   assessments: z.array(assessmentSchema),
