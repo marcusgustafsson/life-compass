@@ -1,3 +1,8 @@
+import { Link, useSearchParams } from 'react-router';
+import type { WorkspaceView } from '../workspace-navigation';
+import { Exercises } from './exercises';
+import { x } from './exercise-messages';
+import exerciseCss from './exercise.module.css';
 import { Revalidation, accessDenied } from '../account/revalidation';
 import { accessChanged } from '../account/privacy';
 import { useState } from 'react';
@@ -23,10 +28,28 @@ import { m, missionMessages as text } from './messages';
 import { Icon } from '../ui/icon';
 import { MissionHistory, missionKey } from './mission';
 import css from './mission.module.css';
-export function CompassPage({ session }: { session: Session }) {
+export function CompassPage({
+  session,
+  view,
+}: {
+  session: Session;
+  view: WorkspaceView;
+}) {
+  const [params] = useSearchParams();
   return (
     <WorkspaceFrame session={session}>
-      {(id) => <Compass key={id} id={id} session={session} />}
+      {(id) =>
+        params.get('exercises') === '1' ? (
+          <Exercises
+            key={session.user!.id + id}
+            id={id}
+            session={session}
+            view={view}
+          />
+        ) : (
+          <Compass key={id} id={id} session={session} />
+        )
+      }
     </WorkspaceFrame>
   );
 }
@@ -191,7 +214,14 @@ function Compass({ id, session }: { id: string; session: Session }) {
         ) : undefined
       }
     >
-      <h1>{m.compass}</h1>
+      <div className={exerciseCss.header}>
+        <h1>{m.compass}</h1>
+        <Link to="?exercises=1">
+          <Icon name="compass" />
+          {x.heading}
+          <Icon name="arrow" />
+        </Link>
+      </div>
       <p className={styles.lead}>{m.intro}</p>
       <section className={css.panel} aria-label={label}>
         <h2 className={css.label}>

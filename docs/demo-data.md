@@ -72,3 +72,9 @@ In **Ekonomi → Kapitalscenarier**, choose **Hämta från sparplaner**. Select 
 This copies one month's amount once. It stays constant throughout the calculation even if a plan later ends. The source summary lasts only in the current calculation session; saving keeps the assumptions, not a live link or durable source list. Nothing is written to plans, balances or history. Use the existing save/update action deliberately if you want to keep the comparison. The actual Alex private/group demo flow is verified with before/after equality for plans, accounts, history and saved comparisons.
 
 Capital results now group thousands in the assumption summary, result cards, graph scale and annual table while retaining exact cents. Numeric inputs and saved assumptions keep their canonical values. If a month change fails while selecting savings plans, **Försök igen** repeats the requested month and clears the old selection after successful recovery. Retrying failed verification still preserves eligible selected plans for review.
+
+## Guided compass exercises
+
+Choose **Guidade övningar** in a workspace overview or in **Livskompassen**. The personal and group versions use separate drafts. In a fresh demo, try a suggested value and one custom value, then mark the most important one and describe how to put it into practice. Choose **Spara och pausa**, reload, and resume the second step. Complete the exercise to see it in **Avslutade övningar**. Select individual results to transfer to the compass. A mission replacement requires confirmation.
+
+To try a group discussion, open a completed personal exercise and choose **Dela resultat**. Select the demo group and a value, then preview and confirm. Open the group exercise for values to see the selected name and the discussion prompt. Return to your personal exercise list to revoke. The standard demo seed does not republish exercises or replace local drafts.

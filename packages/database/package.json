@@ -7,6 +7,7 @@
     "./groups": "./src/groups.ts",
     "./overview": "./src/overview.ts",
     "./planning": "./src/planning.ts",
+    "./exercises": "./src/exercises.ts",
     "./assessments": "./src/assessments.ts",
     "./sharing": "./src/sharing.ts",
     "./annual": "./src/annual.ts",

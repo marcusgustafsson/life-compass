@@ -360,7 +360,7 @@ function AccountRoutes() {
                 path="/workspaces/:id/compass"
                 element={
                   session.user ? (
-                    <CompassPage session={session} />
+                    <CompassPage session={session} view={view} />
                   ) : (
                     <SignInRequired />
                   )

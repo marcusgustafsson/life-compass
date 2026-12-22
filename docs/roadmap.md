@@ -100,21 +100,25 @@ Acceptance for WHEEL-02 requires independent per-area field choices, an exact pr
 - [x] WHEEL-02.09 Implement the independent shared Life Wheel.
 - [x] WHEEL-02.10 Add privacy and end-to-end tests.
 
-Completed and verified locally. See [ADR 0027](adr/0027-shared-wheel-comparison.md) and [the verification record](implementation-log.md#2026-12-22--wheel-02--shared-life-wheel-comparison). Next is EXERCISES-01, starting with resumable guided exercises for mission, values and life roles.
+Completed and verified locally. See [ADR 0027](adr/0027-shared-wheel-comparison.md) and [the verification record](implementation-log.md#2026-12-22--wheel-02--shared-life-wheel-comparison).
 
 ### EXERCISES-01 – Guided foundational exercises
 
 Verify personal and group introductions, progress, optional completion, history, next actions and explicit sharing. Resume private drafts safely. Mission, values and custom roles feed their canonical records by user choice.
 
-- [ ] EXERCISES-01.01 Establish a reusable guided exercise structure.
-- [ ] EXERCISES-01.02 Implement Mission Statement exercise.
-- [ ] EXERCISES-01.03 Implement Personal Values exercise.
-- [ ] EXERCISES-01.04 Implement Life Roles exercise.
-- [ ] EXERCISES-01.05 Implement draft persistence.
-- [ ] EXERCISES-01.06 Implement save and resume.
-- [ ] EXERCISES-01.07 Implement completed exercise history.
-- [ ] EXERCISES-01.08 Implement explicit sharing controls.
-- [ ] EXERCISES-01.09 Add end-to-end tests.
+Acceptance covers all three flows in the compass, a version-checked draft per workspace and exercise, immutable completions, explicit transfer to compass items and a separate revocable publication of selected results. Verify private drafts, membership changes and competing writes through API tests and exercise keyboard, mobile and resume journeys in the browser.
+
+- [x] EXERCISES-01.01 Establish a reusable guided exercise structure.
+- [x] EXERCISES-01.02 Implement Mission Statement exercise.
+- [x] EXERCISES-01.03 Implement Personal Values exercise.
+- [x] EXERCISES-01.04 Implement Life Roles exercise.
+- [x] EXERCISES-01.05 Implement draft persistence.
+- [x] EXERCISES-01.06 Implement save and resume.
+- [x] EXERCISES-01.07 Implement completed exercise history.
+- [x] EXERCISES-01.08 Implement explicit sharing controls.
+- [x] EXERCISES-01.09 Add end-to-end tests.
+
+Completed and verified locally. See [ADR 0028](adr/0028-guided-compass-exercises.md) and [the verification record](implementation-log.md#2026-12-22--exercises-01--guided-compass-exercises). Next is EXERCISES-02, starting with a manual time audit.
 
 ### EXERCISES-02 – Everyday alignment exercises
 

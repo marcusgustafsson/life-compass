@@ -1,3 +1,4 @@
+import { x as exerciseMessages } from '../planning/exercise-messages';
 import { WheelSummary } from '../planning/wheel-summary';
 import { MissionSummary } from '../planning/mission';
 import { f } from '../food/messages';
@@ -73,6 +74,7 @@ function Card({
               title: m.direction,
               links: [
                 ['compass', m.compass, 'compass'],
+                ['compass?exercises=1', exerciseMessages.heading, 'project'],
                 ['wheel', m.wheel, 'wheel'],
                 ['year/' + new Date().getFullYear(), a.annual, 'calendar'],
                 ['goals', gm.title, 'goal'],
