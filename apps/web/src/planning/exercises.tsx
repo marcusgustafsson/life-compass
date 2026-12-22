@@ -1,3 +1,4 @@
+import { c } from './conversation-messages';
 import { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router';
 import { z } from 'zod';
@@ -83,6 +84,16 @@ export function Exercises({
     setSelected(undefined);
     setPaused(false);
   }
+  const audience =
+    view.destination?.id === id && !personal
+      ? x.wholeGroup + ' · ' + view.destination.name
+      : x.wholeGroup;
+  const conversationDraft = sessions.find(
+    (s) => s.kind === 'mission' && !s.completedAt,
+  );
+  const recent = completed.find(
+    (s) => s.kind === 'mission' && s.entries[0]?.aspiration,
+  );
   const intro = personal ? x.intro : x.groupIntro;
   return (
     <Revalidation
@@ -105,11 +116,23 @@ export function Exercises({
           id="exercise-heading"
           tabIndex={-1}
         >
-          {edit ? x.names[edit.kind] : x.heading}
+          {edit
+            ? !personal && edit.kind === 'mission'
+              ? c.title
+              : x.names[edit.kind]
+            : x.heading}
         </h1>
         <p className={css.privacy}>
           <Icon name={personal ? 'lock' : 'people'} />
-          {personal ? x.private : x.group}
+          {personal ? (
+            x.private
+          ) : (
+            <span>
+              <strong>{audience}</strong>
+              <br />
+              {x.group}
+            </span>
+          )}
         </p>
         {edit ? (
           <>
@@ -129,6 +152,7 @@ export function Exercises({
               {...edit}
               timeAreas={query.data.timeAreas}
               personal={personal}
+              audience={audience}
               close={close}
               reload={async () => {
                 const fresh = await query.refetch();
@@ -159,6 +183,28 @@ export function Exercises({
         ) : (
           <>
             {paused && <p role="status">{x.saved}</p>}
+            {!personal && (
+              <section className={css.conversation}>
+                <h2 className={css.summary}>{c.title}</h2>
+                <p>{c.intro}</p>
+                <Button
+                  className={css.primary}
+                  onClick={() =>
+                    setEdit({ kind: 'mission', draft: conversationDraft })
+                  }
+                >
+                  {conversationDraft ? c.resume : c.start}
+                </Button>
+                {recent && (
+                  <Button onClick={() => setSelected(recent.id)}>
+                    {c.summary} · {recent.entries[0]!.aspiration}
+                  </Button>
+                )}
+                <a href="/kompassamtal.html" download="kompassamtal.html">
+                  {c.travel}
+                </a>
+              </section>
+            )}
             <p className={styles.lead}>{x.stepsHint}</p>
             <div className={css.jumps}>
               <a href="#everyday">{x.startArea}</a>
@@ -183,8 +229,9 @@ export function Exercises({
                   {exerciseKind.options
                     .filter(
                       (kind) =>
+                        (personal || kind !== 'mission') &&
                         (section === 'foundation') ===
-                        ['value', 'mission', 'role'].includes(kind),
+                          ['value', 'mission', 'role'].includes(kind),
                     )
                     .map((kind) => {
                       const draft = sessions.find(
@@ -232,8 +279,9 @@ export function Exercises({
                     </p>
                   </div>
                   <Button onClick={() => setSelected(s.id)}>
-                    {x.show +
-                      x.names[s.kind].toLocaleLowerCase('sv-SE') +
+                    {(!personal && s.kind === 'mission'
+                      ? c.show
+                      : x.show + x.names[s.kind].toLocaleLowerCase('sv-SE')) +
                       ' · ' +
                       (completed.length - i)}
                   </Button>

@@ -1,3 +1,4 @@
+import { c } from './conversation-messages';
 import { Hours, TimeComparison } from './exercise-time';
 import { ExerciseGuide } from './exercise-guide';
 import { useState, useRef, useEffect } from 'react';
@@ -72,6 +73,7 @@ export function ExerciseEditor({
   draft,
   timeAreas,
   personal,
+  audience,
   save,
   close,
   reload,
@@ -80,12 +82,15 @@ export function ExerciseEditor({
   draft: ExerciseSession | undefined;
   timeAreas: TimeArea[];
   personal: boolean;
+  audience: string;
   save: (input: ExerciseInput) => Promise<void>;
   close: () => void;
   reload: () => Promise<void>;
 }) {
   const [data, setData] = useState(() => begin(kind, draft));
   const { entries, step } = data;
+  const conversation = !personal && kind === 'mission';
+  const topic = entries[0];
   const [custom, setCustom] = useState('');
   const [warning, setWarning] = useState('');
   const [pending, setPending] = useState(false);
@@ -186,40 +191,65 @@ export function ExerciseEditor({
       setPending(false);
     }
   }
+  const missionQuestions =
+    kind === 'mission' &&
+    step === 1 &&
+    questions(personal).map((question, i) => (
+      <Textarea
+        key={question}
+        rows={2}
+        label={question}
+        maxLength={1500}
+        value={data.questions[i] ?? ''}
+        onChange={(event) =>
+          setData({
+            ...data,
+            questions: questions(personal).map((_, j) =>
+              i === j ? event.target.value : (data.questions[j] ?? ''),
+            ),
+          })
+        }
+      />
+    ));
   return (
     <section className={css.panel}>
       <div className={css.meter} tabIndex={-1} ref={heading}>
         {step > 1 && (
           <strong className={css.audience}>
-            {x.names[kind]} · {personal ? x.onlyYou : x.wholeGroup}
+            {conversation ? c.title : x.names[kind]} ·{' '}
+            {personal ? x.onlyYou : conversation ? audience : x.wholeGroup}
           </strong>
         )}
         <span>{x.step(step)}</span>
         <progress max={3} value={step} aria-label={x.step(step)} />
       </div>
-      <ExerciseGuide kind={kind} step={step} />
+      <ExerciseGuide conversation={conversation} kind={kind} step={step} />
       {kind === 'time' && step === 2 && <p>{x.timeHelp}</p>}
       {kind === 'value' && step === 2 && <p>{x.importantHint}</p>}
       <fieldset ref={controls} disabled={pending} className={css.controls}>
         {step === 1 &&
           (kind === 'mission' ? (
-            questions(personal).map((question, i) => (
-              <Textarea
-                key={question}
-                rows={2}
-                label={question}
-                maxLength={1500}
-                value={data.questions[i] ?? ''}
-                onChange={(event) =>
-                  setData({
-                    ...data,
-                    questions: questions(personal).map((_, j) =>
-                      i === j ? event.target.value : (data.questions[j] ?? ''),
-                    ),
-                  })
-                }
-              />
-            ))
+            conversation ? (
+              <>
+                <Textarea
+                  rows={2}
+                  label={c.dream}
+                  hint={c.listen}
+                  maxLength={1500}
+                  value={topic?.more ?? ''}
+                  onChange={(e) => update(0, { more: e.target.value })}
+                />
+                <details
+                  className={css.prompts}
+                  open={data.questions.some((q) => q.trim()) || undefined}
+                >
+                  <summary>{c.extra}</summary>
+                  <div>{missionQuestions}</div>
+                </details>
+              </>
+            ) : (
+              missionQuestions
+            )
           ) : (
             <>
               <p>
@@ -305,15 +335,19 @@ export function ExerciseEditor({
         {step === 2 &&
           (kind === 'mission' ? (
             <>
+              {conversation && topic?.more && (
+                <p className={styles.text}>{topic.more}</p>
+              )}
               <Field
                 label={x.title}
                 maxLength={80}
-                hint={x.missionHint}
+                hint={conversation ? c.titleHint : x.missionHint}
                 value={entries[0]!.title}
                 onChange={(e) => update(0, { title: e.target.value })}
               />
               <Textarea
                 label={personal ? x.mission : x.ourMission}
+                {...(conversation ? { hint: c.purpose } : {})}
                 maxLength={1500}
                 value={entries[0]!.meaning}
                 onChange={(e) => update(0, { meaning: e.target.value })}
@@ -407,19 +441,54 @@ export function ExerciseEditor({
                 {entries.map((e) => e.title).join(' · ')}
               </p>
             )}
+            {conversation && (
+              <>
+                <p>{c.optional}</p>
+                <Field
+                  label={c.priority}
+                  hint={c.choose}
+                  maxLength={80}
+                  value={topic?.aspiration ?? ''}
+                  onChange={(e) => update(0, { aspiration: e.target.value })}
+                />
+                <Textarea
+                  rows={2}
+                  label={c.wait}
+                  maxLength={1500}
+                  value={topic?.less ?? ''}
+                  onChange={(e) => update(0, { less: e.target.value })}
+                />
+              </>
+            )}
+            {(!conversation || data.reflection || draft?.reflection) && (
+              <Textarea
+                label={personal ? x.reflect : x.groupReflect}
+                maxLength={1500}
+                value={data.reflection}
+                onChange={(e) =>
+                  setData({ ...data, reflection: e.target.value })
+                }
+              />
+            )}
             <Textarea
-              label={personal ? x.reflect : x.groupReflect}
-              maxLength={1500}
-              value={data.reflection}
-              onChange={(e) => setData({ ...data, reflection: e.target.value })}
-            />
-            <Textarea
-              label={x.nextAction}
+              label={conversation ? c.first : x.nextAction}
               maxLength={1500}
               value={data.nextAction}
               onChange={(e) => setData({ ...data, nextAction: e.target.value })}
             />
-            <p className={styles.meta}>{x.completeHint}</p>
+            {conversation && (
+              <Textarea
+                rows={2}
+                label={c.follow}
+                hint={c.followHint}
+                maxLength={1500}
+                value={topic?.progress ?? ''}
+                onChange={(e) => update(0, { progress: e.target.value })}
+              />
+            )}
+            <p className={styles.meta}>
+              {conversation ? c.history : x.completeHint}
+            </p>
           </>
         )}
         <p className={styles.meta}>{step === 3 ? x.pauseHint : x.savingHint}</p>

@@ -4,6 +4,12 @@ export const m = {
   planWeek: 'Planera veckan',
   heroAccent: 'Vad vill du ge mer plats åt?',
   exerciseMenu: 'Övningar',
+  togetherLabel: 'Planera tillsammans',
+  togetherLead: (name: string) =>
+    'Gör en privat övning eller välj en gemensam prioritering i gruppen ' +
+    name +
+    '.',
+  together: (name: string) => 'Planera tillsammans med ' + name,
   groupExercises: 'Gruppens övningar',
   direction: 'Riktning',
   everyday: 'Vardag',

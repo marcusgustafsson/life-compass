@@ -70,6 +70,7 @@
   overflow-wrap: anywhere;
 }
 .lead {
+  overflow-wrap: anywhere;
   color: var(--text-muted);
   max-width: 46ch;
   font-size: var(--text-body);
