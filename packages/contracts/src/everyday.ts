@@ -145,6 +145,15 @@ const projectProgress = z.object({
   paused: z.number().int().nonnegative(),
 });
 export const everydaySummary = z.object({
+  shopping: z
+    .object({
+      week: z.iso.date(),
+      former: z.boolean(),
+      title,
+      assigneeName: z.string().nullable(),
+      plannedDate: date,
+    })
+    .nullable(),
   timeZone: z.string(),
   asOf: z.iso.date(),
   inbox: z.number().int().nonnegative(),

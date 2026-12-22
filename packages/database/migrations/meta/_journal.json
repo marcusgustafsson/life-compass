@@ -155,6 +155,13 @@
       "when": 1797760009012,
       "tag": "0021_shopping",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797760009015,
+      "tag": "0024_shopping_tasks",
+      "breakpoints": true
     }
   ]
 }

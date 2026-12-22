@@ -126,6 +126,31 @@ async function write(
   return (await c.query(statement, id ? [...values, archived, id] : values))
     .rows[0].id as string;
 }
+async function shoppingHighlight(c: pg.PoolClient, w: string, asOf: string) {
+  const row = (
+    await c.query<{
+      week: string;
+      title: string;
+      assigneeId: string | null;
+      assigneeName: string | null;
+      plannedDate: string | null;
+    }>(
+      `SELECT s.week_start::text AS week,t.title,t.assignee_id AS "assigneeId",
+       t.assignee_name AS "assigneeName",t.planned_date::text AS "plannedDate"
+     FROM kompass.shopping_tasks s JOIN kompass.tasks t ON (t.workspace_id,t.id)=(s.workspace_id,s.task_id)
+     WHERE s.workspace_id=$1 AND NOT t.archived AND t.status NOT IN ('completed','paused')
+     ORDER BY CASE WHEN t.planned_date >= $2::date THEN 0 ELSE 1 END,
+       abs(coalesce(t.planned_date,s.week_start)-$2::date),s.week_start LIMIT 1`,
+      [w, asOf],
+    )
+  ).rows[0];
+  if (!row) return null;
+  const { assigneeId, ...trip } = row;
+  const former =
+    assigneeId !== null &&
+    !(await workspaceAssignees(c, w)).some((m) => m.id === assigneeId);
+  return { ...trip, former };
+}
 export function createEverydayStore(pool: pg.Pool, now = () => new Date()) {
   return {
     settings(actor: string, w: string, timeZone?: string) {
@@ -169,6 +194,7 @@ export function createEverydayStore(pool: pg.Pool, now = () => new Date()) {
         return {
           timeZone,
           asOf,
+          shopping: await shoppingHighlight(c, w, asOf),
           inbox: tasks.filter((t) => t.status === 'inbox').length,
           open: open.length,
           attention: open.filter((t) => t.dueDate && t.dueDate < asOf).length,

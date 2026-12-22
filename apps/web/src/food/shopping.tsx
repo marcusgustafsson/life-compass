@@ -19,6 +19,7 @@ import { dateLabel } from '../calendar/dates';
 import { f } from './messages';
 import { mm } from './meal-messages';
 import { sm } from './shopping-messages';
+import { ShoppingTrip } from './shopping-trip';
 import { GroceryForm } from './grocery-form';
 import weekCss from './meal.module.css';
 import css from './shopping.module.css';
@@ -220,7 +221,24 @@ export function Shopping({
         const previous = list.items.find((i) => i.id === checked.id);
         if (previous) setUndo({ item: checked, previous: previous.status });
       }
-      announce(checked ? sm.marked(checked.name) : sm.saved);
+      if (change.action === 'assign') {
+        for (const scope of [
+          'everyday',
+          'everyday-summary',
+          'weekly',
+          'calendar',
+        ])
+          void client.invalidateQueries({
+            queryKey: [scope, session.user!.id, id],
+          });
+      }
+      announce(
+        checked
+          ? sm.marked(checked.name)
+          : change.action === 'assign'
+            ? sm.tripSaved
+            : sm.saved,
+      );
       return true;
     } catch (e) {
       if (!control.signal.aborted) {
@@ -478,6 +496,13 @@ export function Shopping({
               </>
             )}
           </div>
+          <ShoppingTrip
+            task={list.task}
+            assignees={list.assignees}
+            workspace={id}
+            disabled={disabled}
+            save={submit}
+          />
           <Field
             type="search"
             label={sm.search}

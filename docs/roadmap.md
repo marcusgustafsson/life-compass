@@ -291,10 +291,9 @@ The weekly menu previews dinner requirements. The shopping list combines those r
 
 #### FOOD-05 · P0 · Integration · depends on FOOD-04 and 6.3
 
-Next up. Reuse the task domain for shopping responsibility.
+The task integration is [verified locally](implementation-log.md#2026-12-22--shopping-responsibility). Next up is today's dinner in the dashboard, followed by weekly and shopping actions and calendar meals.
 
-- [ ] 05A. Link one task per workspace and shopping week. Verify assignment, date changes, retries, membership and visibility in tasks, calendar and overview. Preserve unrelated fields and changes made directly on the task.
-
+- [x] 05A. Link one task per workspace and shopping week. Verify assignment, date changes, retries, membership and visibility in tasks, calendar and overview. Preserve unrelated fields and changes made directly on the task.
 - [ ] 05B. Dashboard dinner, week and shopping actions and calendar meals. Journey 3 denies indirect reads, references and writes across all projections.
 - [ ] Journey 4. Add resumable Vår veckostund covering check-in, calendar, priorities, responsibilities, meals, groceries and immutable summary. Verify task date and reassignment without duplication.
 

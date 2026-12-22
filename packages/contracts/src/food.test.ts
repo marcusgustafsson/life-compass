@@ -50,3 +50,25 @@ it('preserves a shopping destination only for a valid week after sign in', () =>
   expect(returnPath.safeParse(path + '/2026-12-28').success).toBe(true);
   expect(returnPath.safeParse(path + '/2027-01-01').success).toBe(false);
 });
+import { shoppingCommand } from './food';
+it('accepts only a date, an assignee and a reviewed version for shopping responsibility', () => {
+  const request = {
+    action: 'assign',
+    requestId: crypto.randomUUID(),
+    assigneeId: crypto.randomUUID(),
+    plannedDate: '2027-01-03',
+    expectedVersion: null,
+  };
+  expect(shoppingCommand.safeParse(request).success).toBe(true);
+  for (const extra of [
+    { plannedDate: '2027-02-29' },
+    { assigneeId: null },
+    { expectedVersion: 0 },
+    { expectedVersion: 2147483648 },
+    { title: 'Injected' },
+    { taskId: crypto.randomUUID() },
+  ])
+    expect(shoppingCommand.safeParse({ ...request, ...extra }).success).toBe(
+      false,
+    );
+});

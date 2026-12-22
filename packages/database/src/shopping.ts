@@ -13,6 +13,9 @@ import { requirements, type Dinner } from '@kompass/contracts/portions';
 import { weekDate } from '@kompass/contracts/weekly';
 import { readDinners } from './meal-read';
 import { withActor } from './groups';
+import { readTask, saveTaskInTransaction } from './everyday';
+import { workspaceAssignees } from './planning';
+import { taskInput } from '@kompass/contracts/everyday';
 
 type Client = pg.PoolClient;
 type Mark = {
@@ -138,8 +141,56 @@ async function read(c: Client, w: string, week: string) {
   });
   return { items, additions };
 }
-const response = async (c: Client, w: string, week: string) =>
-  shoppingList.parse(await read(c, w, week));
+async function linkedTask(c: Client, w: string, week: string) {
+  const link = (
+    await c.query<{ task_id: string }>(
+      'SELECT task_id FROM kompass.shopping_tasks WHERE workspace_id=$1 AND week_start=$2',
+      [w, week],
+    )
+  ).rows[0];
+  return link ? readTask(c, w, link.task_id) : null;
+}
+async function response(c: Client, w: string, week: string) {
+  return shoppingList.parse({
+    ...(await read(c, w, week)),
+    task: await linkedTask(c, w, week),
+    assignees: await workspaceAssignees(c, w),
+  });
+}
+async function assign(
+  c: Client,
+  w: string,
+  week: string,
+  cmd: Extract<ShoppingCommand, { action: 'assign' }>,
+) {
+  const current = await linkedTask(c, w, week);
+  if (
+    (current?.version ?? null) !== cmd.expectedVersion ||
+    current?.archived ||
+    current?.status === 'completed'
+  )
+    throw new Error('CONFLICT');
+  // Task edits can retain a historical assignee. Scheduling a trip requires a current member.
+  if (!(await workspaceAssignees(c, w)).some((m) => m.id === cmd.assigneeId))
+    throw new Error('INVALID_INPUT');
+  const input = taskInput.parse({
+    ...(current ?? { title: 'Handla mat', status: 'planned' }),
+    plannedDate: cmd.plannedDate,
+    assigneeId: cmd.assigneeId,
+  });
+  const task = await saveTaskInTransaction(
+    c,
+    w,
+    input,
+    current?.id,
+    current?.version,
+  );
+  if (!current)
+    await c.query(
+      'INSERT INTO kompass.shopping_tasks(workspace_id,week_start,task_id) VALUES($1,$2,$3)',
+      [w, week, task.id],
+    );
+}
 async function insertManual(
   c: Client,
   w: string,
@@ -163,6 +214,7 @@ async function insertManual(
   );
 }
 async function apply(c: Client, w: string, week: string, cmd: ShoppingCommand) {
+  if (cmd.action === 'assign') return assign(c, w, week, cmd);
   if (cmd.action === 'mark' || cmd.action === 'clear') {
     const current = await read(c, w, week);
     const byId = new Map(current.items.map((i) => [i.id, i]));

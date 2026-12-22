@@ -218,3 +218,41 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.trip,
+.tripForm {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-3);
+}
+.trip {
+  border-block: 1px solid var(--border);
+  padding-block: var(--space-3);
+}
+.trip .progress strong {
+  font: 500 1.15rem var(--font-heading);
+}
+.trip p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-small);
+}
+.links {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+.links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+  font-size: var(--text-small);
+}
+.trip button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  padding-inline: var(--space-4);
+}
+.controls:has(form.tripForm) {
+  position: static;
+}

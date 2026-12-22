@@ -814,3 +814,86 @@ test('shopping lets a keyboard user remove hidden additions after clearing', asy
   await button(page, 'Bekräfta borttagning').click();
   await expect(page.getByText('Dolda tillägg')).toHaveCount(0);
 });
+test('shopping assignment is shared by the list, calendar, tasks and overview and keeps the selected week', async ({
+  page,
+  system,
+  browser,
+}, info) => {
+  const alex = await login(page, system.url, 'alex@example.test');
+  const group = await command(page, system.url, '/api/groups', {
+    name: 'Matlaget',
+  });
+  const other = await browser.newContext();
+  try {
+    const b = await other.newPage();
+    const bea = await login(b, system.url, 'bea@example.test');
+    const invite = await command(
+      page,
+      system.url,
+      '/api/groups/' + group.id + '/invitations',
+      { email: 'bea@example.test' },
+    );
+    await command(
+      b,
+      system.url,
+      '/api/invitations/' +
+        new URL(invite.url).pathname.split('/').pop() +
+        '/accept',
+      {},
+    );
+    await page.goto(system.url + '/food');
+    await page.getByRole('link', { name: 'Inköpslista', exact: true }).click();
+    await expect(
+      page.getByRole('heading', { name: 'Inköpslista' }),
+    ).toBeVisible();
+    const path = new URL(page.url()).pathname.split('/food/')[0]!;
+    const shopping = system.url + path + '/food/shopping/2026-12-28';
+    await page.goto(shopping);
+    await expect(button(page, 'Planera inköp')).toBeVisible();
+    await button(page, 'Planera inköp').press('Enter');
+    const who = page.getByLabel('Vem handlar?');
+    await expect(who).toBeFocused();
+    await who.selectOption(bea.id);
+    await page.getByLabel('Inköpsdatum').fill('2026-12-27');
+    await check(page);
+    await button(page, 'Spara inköp').click();
+    await expect(button(page, 'Ändra inköp')).toBeVisible();
+    await b.goto(shopping);
+    await button(b, 'Ändra inköp').click();
+    await expect(b.getByLabel('Vem handlar?')).toHaveValue(bea.id);
+    await expect(b.getByLabel('Inköpsdatum')).toHaveValue('2026-12-27');
+    await b.getByLabel('Vem handlar?').selectOption(alex.id);
+    await b.getByLabel('Inköpsdatum').fill('2027-01-02');
+    await button(b, 'Spara inköp').click();
+    await expect(button(b, 'Ändra inköp')).toBeVisible();
+    const calendar = page.getByRole('link', { name: 'Visa i kalendern' });
+    await expect(calendar).toHaveAttribute('href', /2027-01-02/, {
+      timeout: 10000,
+    });
+    await page.screenshot({
+      path: info.outputPath('shopping-task.png'),
+      fullPage: true,
+    });
+    await calendar.click();
+    const task = page.getByRole('link', { name: 'Uppgift: Handla mat' });
+    await expect(task).toHaveCount(1);
+    await task.click();
+    await expect(page.getByText('Handla mat', { exact: true })).toHaveCount(1);
+    await expect(page.getByText('Ansvarig: alex')).toBeVisible();
+    await page.goto(system.url + '/overview/' + path.split('/').pop());
+    const trip = page.getByRole('link', {
+      name: /Handla mat.*alex.*2027-01-02/,
+    });
+    await expect(trip).toBeVisible();
+    await check(page);
+    await trip.click();
+    await expect(page).toHaveURL(shopping);
+    await page.goto(system.url + '/overview/' + alex.personalWorkspaceId);
+    await expect(
+      page.getByRole('region', { name: 'Uppgifter och projekt' }),
+    ).toBeVisible();
+    await expect(page.getByText(/Handla mat/)).toHaveCount(0);
+  } finally {
+    await other.close();
+  }
+});

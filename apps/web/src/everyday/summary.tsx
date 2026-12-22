@@ -8,6 +8,7 @@ import { Loading } from '../account/shared';
 import { Revalidation, accessDenied } from '../account/revalidation';
 import { accessChanged } from '../account/privacy';
 import { ReadError, styles } from '../planning/shared';
+import { sm } from '../food/shopping-messages';
 import { em } from './messages';
 export function EverydaySummary({
   actor,
@@ -39,6 +40,7 @@ export function EverydaySummary({
   if (query.error && !query.data)
     return <ReadError error={query.error} retry={() => void query.refetch()} />;
   if (!query.data) return <Loading />;
+  const shopping = query.data.shopping;
   return (
     <Revalidation
       pending={query.isFetching}
@@ -66,6 +68,15 @@ export function EverydaySummary({
           {em.asOf}: {query.data.asOf} · {query.data.timeZone}
         </p>
         <Link to={'/workspaces/' + workspace + '/tasks'}>{em.tasks}</Link>
+        {shopping && (
+          <Link
+            to={'/workspaces/' + workspace + '/food/shopping/' + shopping.week}
+          >
+            {shopping.title} · {shopping.assigneeName ?? em.noAssignee}
+            {shopping.former && ' · ' + em.former} ·{' '}
+            {shopping.plannedDate ?? sm.unscheduled}
+          </Link>
+        )}
         {query.data.projects.length > 0 && (
           <ul className={visual.grid} style={{ listStyle: 'none', padding: 0 }}>
             {query.data.projects.map((p) => (
