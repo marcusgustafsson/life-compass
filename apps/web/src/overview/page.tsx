@@ -51,6 +51,15 @@ function Card({
         <span>{m.people(workspace.memberCount)}</span>
       </div>
       <p>{workspace.kind === 'personal' ? m.privateNote : m.groupNote}</p>
+      {combined && workspace.kind === 'group' && (
+        <Link
+          className={styles.groupExercise}
+          to={'/workspaces/' + workspace.id + '/compass?exercises=1'}
+        >
+          {m.groupExercises}
+          <Icon name="arrow" />
+        </Link>
+      )}
       <MissionSummary
         actor={actor}
         workspace={workspace.id}
@@ -74,7 +83,6 @@ function Card({
               title: m.direction,
               links: [
                 ['compass', m.compass, 'compass'],
-                ['compass?exercises=1', exerciseMessages.heading, 'project'],
                 ['wheel', m.wheel, 'wheel'],
                 ['year/' + new Date().getFullYear(), a.annual, 'calendar'],
                 ['goals', gm.title, 'goal'],
@@ -161,6 +169,8 @@ export function OverviewPage({
   }
   const workspaces = selected.data?.workspaces ?? [];
   const current = !loading ? workspaces[0] : undefined;
+  const target =
+    context === 'all' ? workspaces.find((w) => w.kind === 'personal') : current;
   const heading =
     context === 'all' ? m.combined : current ? title(current) : m.overview;
   return (
@@ -181,22 +191,23 @@ export function OverviewPage({
                     ? m.personalLead
                     : m.groupLead}
               </p>
-              {(context !== 'all'
-                ? current
-                : workspaces.find((w) => w.kind === 'personal')) && (
-                <Link
-                  className={styles.primaryLink}
-                  to={
-                    '/workspaces/' +
-                    (context !== 'all'
-                      ? current!.id
-                      : workspaces.find((w) => w.kind === 'personal')!.id) +
-                    '/week'
-                  }
-                >
-                  {m.planWeek}
-                  <Icon name="arrow" />
-                </Link>
+              {target && (
+                <div className={styles.heroLinks}>
+                  <Link
+                    className={styles.primaryLink}
+                    to={'/workspaces/' + target.id + '/compass?exercises=1'}
+                  >
+                    {exerciseMessages.heading}
+                    <Icon name="arrow" />
+                  </Link>
+                  <Link
+                    className={styles.weekLink}
+                    to={'/workspaces/' + target.id + '/week'}
+                  >
+                    {m.planWeek}
+                    <Icon name="calendar" />
+                  </Link>
+                </div>
               )}
             </div>
             <img

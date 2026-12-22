@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { NavLink, useLocation, matchPath } from 'react-router';
+import { Link, NavLink, useLocation, matchPath } from 'react-router';
 import { f } from './food/messages';
 import { cm } from './calendar/messages';
 import { wm } from './weekly/messages';
@@ -15,7 +15,8 @@ import type { WorkspaceView } from './workspace-navigation';
 import styles from './shell.module.css';
 
 export function MemberNavigation({ view }: { view: WorkspaceView }) {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  const exercises = new URLSearchParams(search).get('exercises') === '1';
   const year =
     matchPath('/workspaces/:id/year/:year', pathname)?.params.year ??
     new Date().getFullYear();
@@ -41,6 +42,7 @@ export function MemberNavigation({ view }: { view: WorkspaceView }) {
       title: m.direction,
       items: [
         ['compass', sv.compass, 'compass'],
+        ['compass?exercises=1', m.exerciseMenu, 'project'],
         ['wheel', sv.wheel, 'wheel'],
         ['year/' + year, sv.year, 'calendar'],
         ['goals', gm.title, 'goal'],
@@ -71,7 +73,7 @@ export function MemberNavigation({ view }: { view: WorkspaceView }) {
     const observer = new ResizeObserver(reveal);
     observer.observe(rail);
     return () => observer.disconnect();
-  }, [pathname, base]);
+  }, [pathname, base, exercises]);
   return (
     <div ref={container} className={styles.groups}>
       {sections.map(
@@ -91,19 +93,35 @@ export function MemberNavigation({ view }: { view: WorkspaceView }) {
                 </>
               )}
               {base &&
-                items.map(([path, label, icon]) => (
-                  <NavLink
-                    key={path}
-                    to={
-                      path === 'food' && pathname === '/food'
-                        ? '/food'
-                        : base + path
-                    }
-                  >
-                    <Icon name={icon} />
-                    {label}
-                  </NavLink>
-                ))}
+                items.map(([path, label, icon]) =>
+                  path.startsWith('compass') ? (
+                    <Link
+                      key={path}
+                      to={base + path}
+                      aria-current={
+                        pathname === base + 'compass' &&
+                        exercises === path.includes('?')
+                          ? 'page'
+                          : undefined
+                      }
+                    >
+                      <Icon name={icon} />
+                      {label}
+                    </Link>
+                  ) : (
+                    <NavLink
+                      key={path}
+                      to={
+                        path === 'food' && pathname === '/food'
+                          ? '/food'
+                          : base + path
+                      }
+                    >
+                      <Icon name={icon} />
+                      {label}
+                    </NavLink>
+                  ),
+                )}
             </div>
           ),
       )}

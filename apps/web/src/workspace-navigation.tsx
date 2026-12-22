@@ -123,6 +123,11 @@ export function switchWorkspace(
   if (next === 'all') return '/overview';
   const route = matchPath('/workspaces/:id/*', pathname)?.params['*'];
   if (!route) return '/overview/' + next;
+  if (
+    route === 'compass' &&
+    new URLSearchParams(search).get('exercises') === '1'
+  )
+    return '/workspaces/' + next + '/compass?exercises=1';
   if (route === 'calendar') {
     const params = new URLSearchParams(search);
     const parsed = calendarLocation.safeParse(Object.fromEntries(params));

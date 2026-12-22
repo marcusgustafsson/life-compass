@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router';
 import { z } from 'zod';
 import { useQuery } from '@tanstack/react-query';
@@ -22,7 +22,15 @@ import { ExerciseResult } from './exercise-result';
 import { x } from './exercise-messages';
 import css from './exercise.module.css';
 
-const icons = { mission: 'compass', value: 'goal', role: 'people' } as const;
+const icons = {
+  mission: 'compass',
+  value: 'goal',
+  role: 'people',
+  time: 'calendar',
+  energy: 'repeat',
+  ideal: 'home',
+  future: 'project',
+} as const;
 export function Exercises({
   session,
   id,
@@ -52,6 +60,14 @@ export function Exercises({
   const refresh = async () => {
     await query.refetch();
   };
+  const title = useRef<HTMLHeadingElement>(null);
+  const loaded = !!query.data;
+  useEffect(() => {
+    if (!loaded || edit) return;
+    const node = title.current;
+    node?.focus({ preventScroll: true });
+    node?.scrollIntoView({ block: 'start' });
+  }, [loaded, selected, edit]);
   if (!query.data)
     return query.error ? (
       <ReadError error={query.error} retry={() => void refresh()} />
@@ -83,14 +99,20 @@ export function Exercises({
     >
       <div className={css.page}>
         <Link to={'/workspaces/' + id + '/compass'}>{x.back}</Link>
-        <h1>{edit ? x.names[edit.kind] : x.heading}</h1>
+        <h1
+          ref={title}
+          className={css.title}
+          id="exercise-heading"
+          tabIndex={-1}
+        >
+          {edit ? x.names[edit.kind] : x.heading}
+        </h1>
         <p className={css.privacy}>
           <Icon name={personal ? 'lock' : 'people'} />
           {personal ? x.private : x.group}
         </p>
         {edit ? (
           <>
-            <p className={styles.lead}>{intro[edit.kind]}</p>
             {!personal && edit.kind === 'value' && sharedValues.length > 0 && (
               <section className={css.panel} aria-label={x.sharedValues}>
                 <h2>{x.sharedValues}</h2>
@@ -105,6 +127,7 @@ export function Exercises({
             )}
             <ExerciseEditor
               {...edit}
+              timeAreas={query.data.timeAreas}
               personal={personal}
               close={close}
               reload={async () => {
@@ -136,41 +159,68 @@ export function Exercises({
         ) : (
           <>
             {paused && <p role="status">{x.saved}</p>}
-            <p className={styles.lead}>{x.lead}</p>
-            <div className={css.cards}>
-              {exerciseKind.options.map((kind) => {
-                const draft = sessions.find(
-                  (s) => s.kind === kind && !s.completedAt,
-                );
-                const name = x.names[kind];
-                return (
-                  <section key={kind} className={css.tile}>
-                    <Icon name={icons[kind]} />
-                    <h2>{name}</h2>
-                    <p>{intro[kind]}</p>
-                    {draft && (
-                      <div className={css.meter}>
-                        <span>{x.step(draft.step)}</span>
-                        <progress
-                          max={3}
-                          value={draft.step}
-                          aria-label={x.step(draft.step)}
-                        />
-                      </div>
-                    )}
-                    <Button
-                      className={draft ? css.primary : undefined}
-                      onClick={() => setEdit({ kind, draft })}
-                    >
-                      {(draft ? x.resume : x.start) +
-                        name.toLocaleLowerCase('sv-SE')}
-                      <Icon name="arrow" />
-                    </Button>
-                  </section>
-                );
-              })}
+            <p className={styles.lead}>{x.stepsHint}</p>
+            <div className={css.jumps}>
+              <a href="#everyday">{x.startArea}</a>
+              <a href="#foundation">
+                {personal ? x.foundation : x.groupFoundation}
+              </a>
+              <a href="#exercise-history">{x.jumpHistory}</a>
+              {copies.length > 0 && (
+                <a href="#exercise-copies">{x.jumpShared}</a>
+              )}
             </div>
-            <section className={css.panel}>
+            {(['everyday', 'foundation'] as const).map((section) => (
+              <section key={section} id={section} className={css.section}>
+                <h2>
+                  {section === 'everyday'
+                    ? x.startArea
+                    : personal
+                      ? x.foundation
+                      : x.groupFoundation}
+                </h2>
+                <div className={css.cards}>
+                  {exerciseKind.options
+                    .filter(
+                      (kind) =>
+                        (section === 'foundation') ===
+                        ['value', 'mission', 'role'].includes(kind),
+                    )
+                    .map((kind) => {
+                      const draft = sessions.find(
+                        (s) => s.kind === kind && !s.completedAt,
+                      );
+                      const name = x.names[kind];
+                      return (
+                        <section key={kind} className={css.tile}>
+                          <Icon name={icons[kind]} />
+                          <h3>{name}</h3>
+                          <p>{intro[kind]}</p>
+                          {draft && (
+                            <div className={css.meter}>
+                              <span>{x.step(draft.step)}</span>
+                              <progress
+                                max={3}
+                                value={draft.step}
+                                aria-label={x.step(draft.step)}
+                              />
+                            </div>
+                          )}
+                          <Button
+                            className={draft ? css.primary : undefined}
+                            onClick={() => setEdit({ kind, draft })}
+                          >
+                            {(draft ? x.resume : x.start) +
+                              name.toLocaleLowerCase('sv-SE')}
+                            <Icon name="arrow" />
+                          </Button>
+                        </section>
+                      );
+                    })}
+                </div>
+              </section>
+            ))}
+            <section id="exercise-history" className={css.panel}>
               <h2>{x.history}</h2>
               {!completed.length && <p className={styles.meta}>{x.empty}</p>}
               {completed.map((s, i) => (
@@ -191,7 +241,7 @@ export function Exercises({
               ))}
             </section>
             {copies.length > 0 && (
-              <section className={css.panel}>
+              <section id="exercise-copies" className={css.panel}>
                 <h2>{personal ? x.mine : x.copies}</h2>
                 {!personal && copies.some((c) => c.kind === 'value') && (
                   <p className={css.summary}>{x.discussion}</p>

@@ -53,6 +53,7 @@ export function GoalPanel({
       <p>{a.goalHint}</p>
       {goalEditor !== undefined ? (
         <GoalForm
+          scope={{ actor: session.user!.id, workspace: id }}
           key={(goalEditor?.id ?? 'new') + '-' + goalEditor?.version}
           goal={goalEditor}
           areas={areas}
