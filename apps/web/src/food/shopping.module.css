@@ -1,0 +1,220 @@
+.layout,
+.controls,
+.list,
+.section,
+.items,
+.panel,
+.form fieldset,
+.detail,
+.source,
+.fields,
+.add {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-4);
+}
+.layout {
+  grid-template-columns: minmax(17rem, 2fr) minmax(0, 3fr);
+  align-items: start;
+  gap: var(--space-6);
+  overflow-wrap: anywhere;
+}
+.controls {
+  position: sticky;
+  top: var(--space-6);
+}
+.panel,
+.section {
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+.progress,
+.notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.progress strong {
+  font: 500 1.65rem var(--font-heading);
+}
+.progress span,
+.source,
+.notice {
+  color: var(--text-muted);
+  font-size: var(--text-small);
+}
+.panel progress {
+  display: block;
+  width: 100%;
+  height: 0.55rem;
+  accent-color: var(--action);
+  background: var(--surface-muted);
+  border: 0;
+  border-radius: 1rem;
+  overflow: hidden;
+}
+.panel progress::-webkit-progress-bar {
+  background: var(--surface-muted);
+}
+.panel progress::-webkit-progress-value {
+  background: var(--action);
+}
+.panel progress::-moz-progress-bar {
+  background: var(--action);
+}
+.form fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  gap: var(--space-2);
+}
+.add {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-2);
+}
+.add button {
+  padding-inline: var(--space-4);
+}
+.add > div:first-child:not(:has(input)) {
+  grid-column: 1/-1;
+}
+.form summary,
+.panel summary {
+  cursor: pointer;
+  min-height: var(--control-height);
+  color: var(--action);
+  padding-block: var(--space-3);
+}
+.fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+.fields > div:last-of-type {
+  grid-column: 1/-1;
+}
+.list {
+  gap: var(--space-5);
+}
+.list .section {
+  gap: var(--space-1);
+  padding-block: var(--space-3);
+}
+.list .section h2 {
+  color: var(--action);
+  font-size: 1rem;
+  margin: 0;
+  padding-block: var(--space-2);
+}
+.items {
+  gap: 0;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.items > li {
+  border-top: 1px solid var(--border);
+  min-width: 0;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.row label {
+  display: grid;
+  min-height: 3.75rem;
+  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  flex: 1;
+  cursor: pointer;
+}
+.row input {
+  width: 1.55rem;
+  height: 1.55rem;
+  margin: 0;
+  cursor: pointer;
+  accent-color: var(--action);
+}
+.row input:checked + span {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+.row strong {
+  max-width: 10ch;
+}
+.more {
+  font: inherit;
+  color: var(--action);
+  min-width: var(--control-height);
+  min-height: var(--control-height);
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 50%;
+}
+.more:hover,
+.more[aria-expanded='true'] {
+  background: var(--surface-muted);
+}
+.more:focus-visible,
+.row input:focus-visible,
+.panel summary:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: var(--space-1);
+}
+.detail {
+  padding-block: var(--space-3);
+  gap: var(--space-3);
+}
+.detail > button {
+  justify-self: start;
+}
+.source {
+  border-top: 1px solid var(--border);
+  padding-block: var(--space-3);
+  gap: var(--space-2);
+}
+.source a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+}
+@media (max-width: 1050px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+  .controls {
+    position: static;
+  }
+}
+@media (max-width: 600px) {
+  .panel,
+  .list .section {
+    padding: var(--space-3);
+  }
+  .row label {
+    gap: var(--space-2);
+  }
+  .row strong {
+    max-width: 8ch;
+  }
+  .add {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .add button {
+    font-size: var(--text-small);
+    padding-inline: var(--space-3);
+  }
+  .add:has(> div:nth-child(2)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

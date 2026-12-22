@@ -252,6 +252,16 @@ function AccountRoutes() {
                 }
               />
               <Route
+                path="/workspaces/:id/food/shopping/:week?"
+                element={
+                  session.user ? (
+                    <MealsPage shopping session={session} />
+                  ) : (
+                    <SignInRequired />
+                  )
+                }
+              />
+              <Route
                 path="/workspaces/:id/calendar"
                 element={
                   session.user ? (

@@ -16,6 +16,7 @@
     "./reminders": "./src/reminders.ts",
     "./finance": "./src/finance.ts",
     "./finance-planning": "./src/finance-planning.ts",
+    "./portions": "./src/portions.ts",
     "./food": "./src/food.ts"
   },
   "scripts": {

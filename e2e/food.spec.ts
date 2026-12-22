@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import type { Page } from '@playwright/test';
+import type { Page, Route } from '@playwright/test';
 import { test, expect } from './fixtures';
 async function command(
   page: Page,
@@ -192,6 +192,33 @@ test('defaults to the only group, rejects personal access and handles concurrent
     await expect(
       page.getByRole('heading', { name: 'Hemligt recept' }),
     ).toBeVisible();
+    const privateWeek = privatePath + '/week/2026-12-28';
+    const privateList = privatePath + '/shopping/2026-12-28';
+    await page.goto(system.url + privateWeek);
+    await button(page, 'Planera middag').first().click();
+    await page
+      .getByLabel('Välj recept', { exact: true })
+      .selectOption({ label: 'Hemligt recept' });
+    await button(page, 'Spara middag').click();
+    await expect(page.getByText('400 g', { exact: true })).toBeVisible();
+    await page.getByRole('link', { name: 'Inköpslista', exact: true }).click();
+    await page.getByLabel('Vara', { exact: true }).fill('Privat kaffe');
+    await button(page, 'Lägg till').click();
+    await expect(
+      page.getByRole('checkbox', { name: 'Privat kaffe' }),
+    ).toBeVisible();
+    for (const url of [privateWeek, privateList]) {
+      await b.goto(system.url + url);
+      await expect(b.getByRole('alert')).toBeVisible();
+      await expect(b.getByText(/Privat kaffe|Hemligt recept/)).toHaveCount(0);
+      expect(
+        (
+          await b.request.get(
+            system.url + '/api' + url.replace('/week/', '/weeks/'),
+          )
+        ).status(),
+      ).toBe(404);
+    }
     await b.goto(system.url + privatePath);
     await expect(b.getByRole('alert')).toBeVisible();
     expect(
@@ -227,11 +254,29 @@ test('defaults to the only group, rejects personal access and handles concurrent
     await button(b, 'Planera middag').first().click();
     await button(b, 'Spara middag').click();
     await expect(b.getByText('400 g', { exact: true })).toBeVisible();
-    await page.goto(b.url());
+    const menuUrl = b.url();
+    await page.goto(menuUrl);
     await expect(
       page.getByRole('article').first().getByText('Alvas förslag'),
     ).toBeVisible();
     await expect(page.getByText('Hemligt recept')).toHaveCount(0);
+    for (const member of [page, b])
+      await member
+        .getByRole('link', { name: 'Inköpslista', exact: true })
+        .click();
+    await expect(b.getByText('400 g', { exact: true })).toBeVisible();
+    await page.getByLabel('Vara', { exact: true }).fill('Sallad');
+    await button(page, 'Lägg till').click();
+    const salad = (member: Page) =>
+      member.getByRole('checkbox', { name: /Sallad/ });
+    await expect(salad(b)).toBeVisible({ timeout: 10000 });
+    await expect(b.getByText('Privat kaffe')).toHaveCount(0);
+    await expect(b.getByRole('checkbox', { name: /Pasta/ })).toHaveCount(1);
+    await salad(b).check();
+    await expect(salad(page)).toBeChecked({ timeout: 10000 });
+    await expect(b.getByText('Hemligt recept')).toHaveCount(0);
+    await b.goto(menuUrl);
+    await expect(b.getByText('400 g', { exact: true })).toBeVisible();
     await command(
       page,
       system.url,
@@ -495,4 +540,277 @@ test('combines confirmed identities across recipes and keeps meal sources during
   await button(page, 'Försök igen').click();
   await expect(page.getByRole('alert')).toHaveCount(0);
   await check(page);
+  const shopping = () =>
+    page.getByRole('link', { name: 'Inköpslista', exact: true }).click();
+  const menu = () =>
+    page.getByRole('link', { name: 'Mat för veckan', exact: true }).click();
+  await shopping();
+  const tomatoes = (amount: string) =>
+    page.getByRole('checkbox', {
+      name: 'Krossade tomater ' + amount,
+      exact: true,
+    });
+  await expect(tomatoes('1 kg')).toBeVisible();
+  await page.getByLabel('Vara', { exact: true }).fill('Extra tomater');
+  await page.getByText('Mängd och kategori', { exact: true }).click();
+  await page.getByLabel('Mängd', { exact: true }).fill('100');
+  await page.getByLabel('Enhet', { exact: true }).selectOption('g');
+  await page
+    .getByLabel('Gemensamt inköpsnamn', { exact: true })
+    .fill('Krossade tomater');
+  await button(page, 'Lägg till').click();
+  await tomatoes('1,1 kg').click();
+  await expect(button(page, 'Ångra')).toBeEnabled();
+  await menu();
+  await button(page, 'Ändra middag').first().click();
+  await page.getByLabel('Portioner').fill('8');
+  await button(page, 'Spara middag').click();
+  await expect(page.getByText('1,5 kg', { exact: true })).toBeVisible();
+  await shopping();
+  await expect(tomatoes('1,6 kg')).toBeVisible();
+  await expect(tomatoes('1,6 kg')).not.toBeChecked();
+  await menu();
+  await button(page, 'Ändra middag').first().click();
+  await page.getByLabel('Ändring').selectOption('remove');
+  await button(page, 'Ta bort middag').click();
+  await expect(page.getByText('6 lediga dagar')).toBeVisible();
+  await shopping();
+  await expect(tomatoes('600 g')).toBeVisible();
+  await button(page, 'Mer om Krossade tomater').click();
+  await expect(
+    page.getByText(/Eget tillägg · Extra tomater 100 g/),
+  ).toBeVisible();
+  await expect(page.getByText(/Gryta · Tomater 0,5 kg/)).toBeVisible();
+});
+
+test('shops for scaled dinners and keeps extra groceries when a meal changes or is removed', async ({
+  page,
+  system,
+}, info) => {
+  const u = await login(page, system.url, 'shop@example.test');
+  const path = work(u.personalWorkspaceId);
+  await page.goto(system.url + path);
+  await draft(page, 'Pasta med tomat');
+  await page.getByText('Inköpskategori och anteckningar').first().click();
+  await page.getByLabel('Gemensamt inköpsnamn 1').fill('Pasta');
+  await button(page, 'Spara recept').click();
+  await page.getByRole('link', { name: 'Mat för veckan', exact: true }).click();
+  await button(page, 'Planera middag').first().click();
+  await page.getByLabel('Portioner').fill('2');
+  await button(page, 'Spara middag').click();
+  await expect(page.getByText('200 g', { exact: true })).toBeVisible();
+  const menu = page.url();
+  const shop = async () =>
+    page.getByRole('link', { name: 'Inköpslista', exact: true }).click();
+  await shop();
+  const amount = (text: string) =>
+    expect(page.getByText(text, { exact: true }).first()).toBeVisible();
+  await amount('200 g');
+  const pasta = () => page.getByRole('checkbox', { name: /Pasta/ }).first();
+  await page.getByLabel('Vara', { exact: true }).fill('Pasta');
+  await page.getByText('Mängd och kategori', { exact: true }).click();
+  await page.getByLabel('Mängd', { exact: true }).fill('100');
+  await page.getByLabel('Enhet', { exact: true }).selectOption('g');
+  await page.getByLabel('Gemensamt inköpsnamn', { exact: true }).fill('Pasta');
+  await button(page, 'Lägg till').click();
+  await amount('300 g');
+  await pasta().check();
+  await expect(button(page, 'Ångra')).toBeEnabled();
+  await page.goto(menu);
+  await button(page, 'Ändra middag').click();
+  await page.getByLabel('Portioner').fill('6');
+  await button(page, 'Spara middag').click();
+  await amount('600 g');
+  await shop();
+  await amount('700 g');
+  await expect(pasta()).not.toBeChecked();
+  await page.goto(menu);
+  await button(page, 'Ändra middag').click();
+  await page.getByLabel('Ändring').selectOption('remove');
+  await button(page, 'Ta bort middag').click();
+  await expect(page.getByText('7 lediga dagar')).toBeVisible();
+  await shop();
+  await amount('100 g');
+  await expect(page.getByText('1 vara kvar')).toBeVisible();
+  await page.getByLabel('Vara', { exact: true }).fill('Diskmedel');
+  await page.getByLabel('Vara', { exact: true }).press('Enter');
+  await expect(page.getByText('2 varor kvar')).toBeVisible();
+  await page.getByLabel('Sök i listan').fill('Disk');
+  await expect(pasta()).toHaveCount(0);
+  await page.getByLabel('Sök i listan').fill('');
+  await button(page, 'Mer om Diskmedel').click();
+  await button(page, 'Redigera vara').click();
+  await page
+    .getByLabel('Mängd', { exact: true })
+    .filter({ visible: true })
+    .fill('2');
+  await page
+    .getByLabel('Enhet', { exact: true })
+    .filter({ visible: true })
+    .selectOption('piece');
+  await page
+    .getByLabel('Inköpskategori', { exact: true })
+    .filter({ visible: true })
+    .fill('Hushåll');
+  await button(page, 'Spara vara').click();
+  await amount('2 st');
+  await expect(page.getByRole('heading', { name: 'Hushåll' })).toBeVisible();
+  await pasta().press('Space');
+  await button(page, 'Ångra').click();
+  await expect(pasta()).not.toBeChecked();
+  await button(page, 'Mer om Pasta').click();
+  await button(page, 'Finns hemma').click();
+  await expect(
+    page.getByRole('heading', { name: 'Finns hemma' }),
+  ).toBeVisible();
+  await check(page);
+  await page.screenshot({
+    path: info.outputPath('shopping.png'),
+    fullPage: true,
+  });
+  await page.getByRole('checkbox', { name: /Diskmedel/ }).check();
+  await button(page, 'Rensa köpta').click();
+  await button(page, 'Bekräfta rensning').click();
+  await expect(page.getByRole('checkbox', { name: /Diskmedel/ })).toHaveCount(
+    0,
+  );
+  await page.reload();
+  await expect(page.getByText('0 varor kvar')).toBeVisible();
+  await expect(pasta()).toBeChecked();
+  await page.getByRole('link', { name: 'Nästa vecka' }).click();
+  await expect(page.getByText('Listan är tom.')).toBeVisible();
+});
+test('adds a saved recipe directly, retains a failed manual draft and rolls back a failed check before reconnect', async ({
+  page,
+  system,
+}) => {
+  const u = await login(page, system.url, 'shopping-errors@example.test');
+  const path = work(u.personalWorkspaceId);
+  await page.goto(system.url + path);
+  await draft(page, 'Snabbpasta');
+  await button(page, 'Spara recept').click();
+  await page.getByRole('link', { name: 'Lägg i inköpslistan' }).click();
+  await expect(button(page, 'Lägg till ingredienser')).toBeVisible();
+  await page.getByLabel('Portioner').fill('2');
+  await button(page, 'Lägg till ingredienser').click();
+  await expect(page.getByText('200 g', { exact: true })).toBeVisible();
+  const failOnce = async (persist = false) => {
+    const path = '**/food/shopping/*';
+    const intercept = async (route: Route) => {
+      if (route.request().method() !== 'POST') return route.continue();
+      if (persist) {
+        expect((await route.fetch()).ok()).toBe(true);
+        await route.abort();
+      } else
+        await route.fulfill({ status: 503, json: { code: 'UNAVAILABLE' } });
+      await page.unroute(path, intercept);
+    };
+    await page.route(path, intercept);
+  };
+  await failOnce(true);
+  await page.getByLabel('Vara', { exact: true }).fill('Bröd');
+  await button(page, 'Lägg till').click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.getByLabel('Vara', { exact: true })).toHaveValue('Bröd');
+  await page.getByRole('checkbox', { name: 'Salt' }).click();
+  await expect(button(page, 'Ångra')).toBeEnabled();
+  await button(page, 'Lägg till').click();
+  const bread = page.getByRole('checkbox', { name: /Bröd/ });
+  await expect(page.getByLabel('Vara', { exact: true })).toHaveValue('');
+  await expect(bread).toHaveCount(1);
+  await expect(bread).toBeVisible();
+  await failOnce();
+  await bread.click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(bread).not.toBeChecked();
+  await page.context().setOffline(true);
+  await expect(page.getByText(/Du är offline/)).toBeVisible();
+  await expect(bread).toBeDisabled();
+  await page.context().setOffline(false);
+  await expect(bread).toBeEnabled();
+  await bread.check();
+  await expect(button(page, 'Ångra')).toBeEnabled();
+});
+test('shopping restores purchased on undo', async ({ page, system }) => {
+  const u = await login(page, system.url, 'shopundo@example.test');
+  await page.goto(system.url + work(u.personalWorkspaceId) + '/shopping');
+  await page.getByLabel('Vara', { exact: true }).fill('Te');
+  await button(page, 'Lägg till').click();
+  const tea = page.getByRole('checkbox', { name: 'Te', exact: true });
+  const jump = button(page, 'Till varorna');
+  await expect(jump).toBeVisible();
+  await jump.press('Enter');
+  await expect(tea).toBeFocused();
+  await expect(tea).toBeInViewport({ ratio: 1 });
+  await tea.press('Space');
+  await expect(button(page, 'Ångra')).toBeEnabled();
+  await button(page, 'Mer om Te').click();
+  await button(page, 'Finns hemma').click();
+  await expect(
+    page.getByRole('heading', { name: 'Finns hemma' }),
+  ).toBeVisible();
+  await button(page, 'Ångra').click();
+  await expect.soft(page.getByRole('heading', { name: 'Köpta' })).toBeVisible();
+  await expect
+    .soft(page.getByRole('checkbox', { name: 'Te', exact: true }))
+    .toBeChecked();
+});
+test('shopping preserves an edit across unrelated changes and offers explicit reload after a conflict', async ({
+  page,
+  system,
+}) => {
+  const u = await login(page, system.url, 'shopedit@example.test');
+  const path = work(u.personalWorkspaceId) + '/shopping/2026-12-21';
+  const add = (name: string) => ({
+    name,
+    category: 'Övrigt',
+    quantity: null,
+    unit: null,
+  });
+  const save = (value: object) =>
+    command(page, system.url, '/api' + path, {
+      requestId: crypto.randomUUID(),
+      ...value,
+    });
+  const tea = (await save({ action: 'add', item: add('Te') })).additions[0];
+  await save({ action: 'add', item: add('Mjölk') });
+  await page.goto(system.url + path);
+  await button(page, 'Mer om Te').click();
+  await button(page, 'Redigera vara').click();
+  const field = page.getByRole('textbox', { name: 'Vara', exact: true });
+  await field.fill('Grönt te');
+  await page.getByRole('checkbox', { name: 'Mjölk' }).click();
+  await expect(button(page, 'Ångra')).toBeEnabled();
+  await expect(field).toHaveValue('Grönt te');
+  await save({
+    action: 'edit',
+    id: tea.id,
+    expected: tea.revision,
+    item: add('Svart te'),
+  });
+  await button(page, 'Spara vara').click();
+  await expect(button(page, 'Läs in senaste varan')).toBeVisible();
+  await expect(field).toHaveValue('Grönt te');
+  await button(page, 'Läs in senaste varan').click();
+  await expect(field).toHaveValue('Svart te');
+  await field.fill('Vitt te');
+  await button(page, 'Spara vara').click();
+  await expect(page.getByRole('checkbox', { name: 'Vitt te' })).toBeVisible();
+});
+test('shopping lets a keyboard user remove hidden additions after clearing', async ({
+  page,
+  system,
+}) => {
+  const u = await login(page, system.url, 'shopclear@example.test');
+  await page.goto(system.url + work(u.personalWorkspaceId) + '/shopping');
+  await page.getByLabel('Vara', { exact: true }).fill('Tvål');
+  await button(page, 'Lägg till').click();
+  await page.getByRole('checkbox', { name: 'Tvål' }).click();
+  await button(page, 'Rensa köpta').click();
+  await button(page, 'Bekräfta rensning').click();
+  await page.getByText('Dolda tillägg').press('Enter');
+  await button(page, 'Ta bort tillägg').press('Enter');
+  await expect(page.getByText(/Tvål · Tillägget/)).toBeFocused();
+  await button(page, 'Bekräfta borttagning').click();
+  await expect(page.getByText('Dolda tillägg')).toHaveCount(0);
 });
