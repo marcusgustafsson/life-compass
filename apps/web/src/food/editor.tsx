@@ -66,6 +66,9 @@ export function RecipeEditor({
               .filter(Boolean),
             ingredients: rows.map(({ key }) => ({
               name: read(key + 'name'),
+              ...(read(key + 'shoppingName')
+                ? { shoppingName: read(key + 'shoppingName') }
+                : {}),
               quantity: read(key + 'quantity').replace(',', '.') || null,
               unit: read(key + 'unit') || null,
               category: read(key + 'category'),
@@ -164,6 +167,12 @@ export function RecipeEditor({
                 label={f.ingredient(i + 1)}
                 name={key + 'name'}
                 defaultValue={row?.name}
+                onChange={(event) => {
+                  const identity = event.currentTarget.form?.elements.namedItem(
+                    key + 'shoppingName',
+                  );
+                  if (identity instanceof HTMLInputElement) identity.value = '';
+                }}
                 required
                 maxLength={100}
               />
@@ -214,6 +223,13 @@ export function RecipeEditor({
                   name={key + 'category'}
                   defaultValue={row?.category ?? f.other}
                   maxLength={60}
+                />
+                <Field
+                  label={f.shoppingName(i + 1)}
+                  name={key + 'shoppingName'}
+                  defaultValue={row?.shoppingName}
+                  maxLength={100}
+                  hint={f.matchHint}
                 />
                 <Field
                   label={f.prepNote}

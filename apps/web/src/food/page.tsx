@@ -1,3 +1,4 @@
+import { mm } from './meal-messages';
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
@@ -176,6 +177,14 @@ function Collection({ id, session }: { id: string; session: Session }) {
             {id === session.user!.personalWorkspaceId ? f.private : f.shared}
           </p>
         </div>
+        {!draft && (
+          <Link
+            to={path(id) + '/week'}
+            state={recipe && !archive ? { recipe: recipe.id } : null}
+          >
+            {mm.title}
+          </Link>
+        )}
         {!draft &&
           (recipe ? (
             <Button onClick={() => open(undefined)}>{f.back}</Button>

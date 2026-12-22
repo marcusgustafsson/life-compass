@@ -21,3 +21,26 @@ it('accepts explicit HTTPS references without inferred hosts or credentials', ()
   ])
     expect(source.safeParse(link).success).toBe(false);
 });
+it('accepts a deliberate shopping identity but rejects blank or oversized identities', () => {
+  const row = {
+    name: 'Lök',
+    quantity: '1',
+    unit: 'piece',
+    category: 'Grönt',
+    note: '',
+    optional: false,
+    preparation: '',
+  };
+  const ingredient = recipeContent.shape.ingredients.element;
+  expect(
+    ingredient.safeParse({ ...row, shoppingName: 'Gul lök' }).success,
+  ).toBe(true);
+  for (const shoppingName of [' ', 'a'.repeat(101)])
+    expect(ingredient.safeParse({ ...row, shoppingName }).success).toBe(false);
+});
+it('allows only valid Monday meal plan returns across a year boundary', () => {
+  const url = '/workspaces/11111111-1111-4111-8111-111111111111/food/week';
+  expect(returnPath.safeParse(url).success).toBe(true);
+  expect(returnPath.safeParse(url + '/2026-12-28').success).toBe(true);
+  expect(returnPath.safeParse(url + '/2027-01-01').success).toBe(false);
+});

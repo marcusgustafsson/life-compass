@@ -56,6 +56,9 @@ export const f = {
   unit: (n: number) => 'Enhet ' + n,
   optional: (n: number) => 'Valfri ' + n,
   extra: 'Inköpskategori och anteckningar',
+  shoppingName: (i: number) => 'Gemensamt inköpsnamn ' + i,
+  matchHint:
+    'Ange samma namn i flera recept för att summera mängder i veckomenyn. Lämna tomt om du är osäker.',
   shopping: 'Inköpskategori',
   prepNote: 'Förberedelse',
   note: 'Anteckning',

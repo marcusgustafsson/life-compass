@@ -1,6 +1,6 @@
 # Living implementation roadmap
 
-Updated: 2026-12-21. Source: [requirements](requirements.md). A checked item means verified completion at its stated scope; documented architecture is not implemented security.
+Updated: 2026-12-22. Source: [requirements](requirements.md). A checked item means verified completion at its stated scope; documented architecture is not implemented security.
 
 ## Status vocabulary
 
@@ -260,7 +260,7 @@ Status: planned.
 
 ### Epic 7.4 — Food & Household Planning
 
-In progress. The manual recipe and serving flow is verified locally. See the [verification log](implementation-log.md#2026-12-22--manual-recipes-and-cooking) and [ADR 0023](adr/0023-food-and-household.md). P0 covers everyday planning, P1 reuse, P2 optional extensions. A checked row requires passing relevant local tests, typed contracts, error handling, accessibility and desktop/mobile verification. The existing CI job discovers Vitest, PostgreSQL and Playwright files.
+In progress. The manual recipe, serving and dinner flows are verified locally. See [weekly meal verification](implementation-log.md#2026-12-22--weekly-dinners-and-ingredient-totals), [recipe verification](implementation-log.md#2026-12-22--manual-recipes-and-cooking) and [ADR 0023](adr/0023-food-and-household.md). P0 covers everyday planning, P1 reuse, P2 optional extensions. A checked row requires passing relevant local tests, typed contracts, error handling, accessibility and desktop/mobile verification. The existing CI job discovers Vitest, PostgreSQL and Playwright files.
 
 #### FOOD-00 · P0 · Discovery · depends on 3.3 and 6.3
 
@@ -275,14 +275,16 @@ In progress. The manual recipe and serving flow is verified locally. See the [ve
 #### FOOD-02 · P0 · Quantities · depends on 01A
 
 - [x] 02A. Scale decimal and unquantified rows for cooking without mutating saved values. Test 4→2→6, repeating fractions, optional rows and invalid input.
-- [ ] 02B. Next up. Confirm ingredient identities and normalize compatible quantities. Assert 500 g + 0.5 kg = 1 kg, 2 dl + 300 ml = 5 dl and separate pieces, ambiguous names and unknowns.
+- [x] 02B. Confirm ingredient identities and normalize compatible quantities. Assert 500 g + 0.5 kg = 1 kg, 2 dl + 300 ml = 5 dl and separate pieces, ambiguous names and unknowns.
 
 #### FOOD-03 · P0 · Mat för veckan · depends on 01A, 02A and 6.2
 
-- [ ] Persist a seven-day dinner plan with recipe, free text, leftovers, eating out and open days. Show calendar events, favorites and recent meals. Move, duplicate, replace, remove and change servings.
-- [ ] Verify year boundaries and explicit refresh. Journey 5 preserves a past snapshot after a recipe edit.
+- [x] Persist a seven-day dinner plan with recipe, free text, leftovers, eating out and open days. Show calendar events, favorites and recent meals. Move, duplicate, replace, remove and change servings.
+- [x] Verify year boundaries and explicit refresh. Journey 5 preserves a past snapshot after a recipe edit.
 
 #### FOOD-04 · P0 · Inköpslista · depends on FOOD-02 and FOOD-03
+
+Next up. Start with server-derived recipe contributions, independent manual quantities and item-level fulfillment. The weekly quantity preview is read-only.
 
 - [ ] Journey 1. Scale 4→2→6 from snapshots. Retain exact sources. Journey 6. Reconcile replacements and removals, preserving manual and direct additions. Reconfirm changed quantities and prove replay safety.
 - [ ] Journey 2. Two members see independent edits, with per-item concurrency, optimistic rollback, reconnect and clear offline messaging. Verify store categories, quick add, edit, search, counts, at-home, purchased, undo and confirmed clear on mobile.
@@ -294,7 +296,8 @@ In progress. The manual recipe and serving flow is verified locally. See the [ve
 
 #### FOOD-06 · P1 · Reuse · depends on FOOD-04
 
-- [ ] Tidigare veckor, selected meal copies, recent recipes, reusable plans and opt-in essentials templates. Test repeat application without duplicates or assumed consumption. Validate cooking steps, ingredient checklist and one-handed shopping with fictional households.
+- [x] Copy one selected meal to a free date in a different week. Offer recently planned recipes and a checklist in the saved cooking view.
+- [ ] Tidigare veckor, multi-select meal copies, reusable plans and opt-in essentials templates. Test repeat application without duplicates or assumed consumption. Validate cooking steps, ingredient checklist and one-handed shopping with fictional households.
 
 #### FOOD-07 · P2 · Reviewed import · depends on 01B
 

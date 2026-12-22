@@ -22,7 +22,7 @@ export function Shell({
   const workspace = currentPath.match(
     /^\/(?:overview|workspaces)\/([a-f0-9-]{36})(?:\/|$)/i,
   )?.[1];
-  const inFood = /\/food\/?$/.test(currentPath);
+  const inFood = /\/food(?:\/|$)/.test(currentPath);
   const menu = useRef<HTMLButtonElement>(null);
   return (
     <div className={styles.shell}>

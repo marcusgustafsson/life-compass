@@ -8,13 +8,6 @@ it('rechecks optional ingredients on portion changes and hides invalid amounts',
   render(
     <Cooking
       recipe={{
-        id: crypto.randomUUID(),
-        workspaceId: crypto.randomUUID(),
-        version: 1,
-        archived: false,
-        favorite: false,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
         title: 'Soppa',
         description: '',
         source: '',

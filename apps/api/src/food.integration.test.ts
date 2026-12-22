@@ -83,19 +83,7 @@ beforeAll(async () => {
   url.pathname = '/' + name;
   const migrationUrl = url.toString();
   owner = new pg.Pool({ connectionString: migrationUrl });
-  const folder = await mkdtemp(join(tmpdir(), 'kompass-pre-food-'));
-  try {
-    await cp('packages/database/migrations', folder, { recursive: true });
-    const path = join(folder, 'meta/_journal.json');
-    const journal = JSON.parse(await readFile(path, 'utf8'));
-    journal.entries = journal.entries.filter(
-      (entry: { idx: number }) => entry.idx <= 18,
-    );
-    await writeFile(path, JSON.stringify(journal));
-    await migrateDatabase(migrationUrl, { migrationsFolder: folder });
-  } finally {
-    await rm(folder, { recursive: true, force: true });
-  }
+  await migrateThrough(migrationUrl, 18);
   url.username = 'kompass_app';
   url.password = 'local_app_only';
   runtime = new pg.Pool({ connectionString: url.toString(), max: 4 });
@@ -130,8 +118,19 @@ beforeAll(async () => {
   }
   const w = people.alex!.personalWorkspaceId;
   await command('alex', root(w) + '/tasks', { title: 'Befintlig uppgift' });
+  await migrateThrough(migrationUrl, 19);
+  const old = recipe('Före veckomenyn');
+  const path = recipes(people.outsider!.personalWorkspaceId);
+  await command('outsider', path, old);
+  const favorite = await command(
+    'outsider',
+    path + '/' + old.id + '/favorite',
+    { favorite: true },
+  );
   await migrateDatabase(migrationUrl);
   await migrateDatabase(migrationUrl);
+  expect(await command('outsider', path, old)).toEqual(favorite);
+  expect((await get('outsider', path)).json().items).toEqual([favorite]);
 });
 afterAll(async () => {
   await app?.close();
@@ -412,3 +411,272 @@ it('rejects forged creator and replay fields, cross-member favorite access and v
     run('UPDATE kompass.recipes SET version=version+2'),
   ).rejects.toThrow('CONFLICT');
 });
+
+const dinners = (w: string, week = '2026-12-28') =>
+  root(w) + '/food/weeks/' + week;
+const day = '2026-12-28',
+  anotherDay = '2027-01-03';
+const dinner = (recipeId: string) => ({
+  action: 'recipe',
+  date: day,
+  expected: null,
+  recipeId,
+  recipeVersion: 1,
+  servings: 2,
+});
+const note = {
+  action: 'text',
+  title: 'Soppa',
+  date: day,
+  expected: null,
+  servings: 3,
+};
+it('persists shared dinner snapshots through edits and archival, refreshing only on explicit selection', async () => {
+  const { w } = await shared('Julvecka', true);
+  const original = recipe();
+  const input = {
+    ...original,
+    ingredients: original.ingredients.map((row) => ({
+      ...row,
+      shoppingName: 'Tomater',
+    })),
+  };
+  await command('alex', recipes(w), input);
+  const url = dinners(w);
+  const first = await command('bea', url, dinner(input.id));
+  expect(first.meals[0]).toMatchObject({
+    date: day,
+    servings: 2,
+    snapshot: {
+      title: 'Tomatpasta',
+      ingredients: [{ quantity: '0.5', shoppingName: 'Tomater' }],
+    },
+  });
+  const changed = {
+    ...input,
+    title: 'Ny pasta',
+    ingredients: [{ ...input.ingredients[0], quantity: '2' }],
+  };
+  const update = recipes(w) + '/' + input.id + '/edit';
+  await command('alex', update, {
+    ...changed,
+    archived: false,
+    expectedVersion: 1,
+  });
+  const read = async () => (await get('bea', url)).json().meals[0];
+  expect(await read()).toEqual(first.meals[0]);
+  const token = first.meals[0].revision;
+  await command('bea', url, {
+    action: 'servings',
+    date: day,
+    expected: token,
+    servings: 6,
+  });
+  const adjusted = await read();
+  expect(adjusted.snapshot).toEqual(first.meals[0].snapshot);
+  expect(adjusted.servings).toBe(6);
+  expect(
+    (
+      await post('alex', url, {
+        ...dinner(input.id),
+        expected: adjusted.revision,
+      })
+    ).statusCode,
+  ).toBe(409);
+  await command('bea', url, {
+    ...dinner(input.id),
+    recipeVersion: 2,
+    expected: adjusted.revision,
+  });
+  const refreshed = await read();
+  expect(refreshed.snapshot.title).toBe('Ny pasta');
+  await command('alex', update, {
+    ...changed,
+    archived: true,
+    expectedVersion: 2,
+  });
+  expect(await read()).toEqual(refreshed);
+  expect(
+    (
+      await post('bea', url, {
+        ...dinner(input.id),
+        date: anotherDay,
+        recipeVersion: 3,
+      })
+    ).statusCode,
+  ).toBe(409);
+  expect(
+    (
+      await command('bea', url, {
+        date: day,
+        action: 'copy',
+        target: anotherDay,
+        expected: refreshed.revision,
+      })
+    ).meals[1].snapshot,
+  ).toEqual(refreshed.snapshot);
+});
+it('serializes competing writes and preserves occupied targets, distinct days and fresh revisions on removal and recreation', async () => {
+  const { w } = await shared('Vinter', true),
+    url = dinners(w);
+  const results = await Promise.all(
+    ['alex', 'bea'].map((who) => post(who, url, note)),
+  );
+  expect(results.map((r) => r.statusCode).sort()).toEqual([200, 409]);
+  const before = (await get('alex', url)).json().meals[0];
+  const move = {
+    action: 'move',
+    date: day,
+    target: anotherDay,
+    expected: before.revision,
+  };
+  await command('bea', url, {
+    ...note,
+    date: anotherDay,
+    action: 'leftovers',
+    title: '',
+  });
+  expect((await post('alex', url, move)).statusCode).toBe(409);
+  const both = (await get('alex', url)).json().meals;
+  expect(both).toMatchObject([
+    { date: day, kind: 'text' },
+    { date: anotherDay, kind: 'leftovers' },
+  ]);
+  await command('bea', url, {
+    action: 'remove',
+    date: anotherDay,
+    expected: both[1].revision,
+  });
+  const moved = await command('alex', url, move);
+  expect(moved.meals).toMatchObject([{ date: anotherDay, title: 'Soppa' }]);
+  await command('bea', url, { ...note, action: 'out', title: '' });
+  expect(
+    (
+      await post('alex', url, {
+        action: 'remove',
+        date: day,
+        expected: before.revision,
+      })
+    ).statusCode,
+  ).toBe(409);
+  const cross = await command('bea', url, {
+    ...move,
+    action: 'copy',
+    date: anotherDay,
+    target: '2027-01-04',
+    expected: moved.meals[0].revision,
+  });
+  expect(cross.meals).toHaveLength(2);
+  expect(
+    (await get('alex', dinners(w, '2027-01-04'))).json().meals,
+  ).toMatchObject([{ date: '2027-01-04', title: 'Soppa' }]);
+});
+it('denies indirect reads, private associations, forged snapshots, revoked members and invalid dates', async () => {
+  const { w, group } = await shared('Familj', true),
+    privateId = people.alex!.personalWorkspaceId;
+  const r = await command('alex', recipes(privateId), recipe('Hemlig'));
+  await command('alex', dinners(privateId), dinner(r.id));
+  expect((await get('bea', dinners(privateId))).statusCode).toBe(404);
+  expect((await post('bea', dinners(privateId), note)).statusCode).toBe(404);
+  expect((await post('alex', dinners(w), dinner(r.id))).statusCode).toBe(404);
+  expect((await get('bea', dinners(w))).body).not.toContain('Hemlig');
+  expect((await get('outsider', dinners(w))).statusCode).toBe(404);
+  expect((await get('alex', dinners(w, '2027-01-01'))).statusCode).toBe(400);
+  for (const body of [
+    { ...note, title: ' ' },
+    { ...note, servings: 101 },
+    { ...dinner(r.id), recipeVersion: 2147483648 },
+    { ...note, date: '2027-01-04' },
+    { ...note, snapshot: r },
+    { ...note, recipeId: r.id },
+  ])
+    expect((await post('bea', dinners(w), body)).statusCode).toBe(400);
+  await groups.removeMember(people.alex!.id, group, people.bea!.id);
+  expect((await get('bea', dinners(w))).statusCode).toBe(404);
+  expect((await post('bea', dinners(w), note)).statusCode).toBe(404);
+});
+it('forces row security and blocks cross-workspace and forged version writes by the runtime role', async () => {
+  const { w } = await shared('Privat');
+  const r = await command('alex', recipes(w), recipe());
+  await command('alex', dinners(w), dinner(r.id));
+  expect(
+    (
+      await owner.query(
+        "select relname from pg_class where relname in ('meal_recipe_versions','planned_meals') and relrowsecurity and relforcerowsecurity",
+      )
+    ).rowCount,
+  ).toBe(2);
+  for (const table of ['meal_recipe_versions', 'planned_meals']) {
+    expect(
+      await withActor(
+        runtime,
+        people.bea!.id,
+        async (c) =>
+          (
+            await c.query(
+              'select * from kompass.' + table + ' where workspace_id=$1',
+              [w],
+            )
+          ).rowCount,
+      ),
+    ).toBe(0);
+  }
+  const execute = (sql: string, params: unknown[]) =>
+    withActor(runtime, people.alex!.id, (c) => c.query(sql, params));
+  await expect(
+    execute(
+      "insert into kompass.planned_meals(workspace_id,day,kind,servings,recipe_id,recipe_version) values($1,$2,'recipe',2,$3,1)",
+      [people.alex!.personalWorkspaceId, anotherDay, r.id],
+    ),
+  ).rejects.toMatchObject({ code: '23503' });
+  await expect(
+    execute(
+      "update kompass.meal_recipe_versions set content='{}' where workspace_id=$1",
+      [w],
+    ),
+  ).rejects.toMatchObject({ code: '42501' });
+  await expect(
+    execute(
+      "insert into kompass.meal_recipe_versions(workspace_id,recipe_id,version,content) values ($1,$2,99,'{}')",
+      [w, r.id],
+    ),
+  ).rejects.toMatchObject({ code: '42501' });
+});
+it('returns recent planned recipes only from the same workspace and survives stale replacement rollback', async () => {
+  const { w } = await shared('Historik', true);
+  const { id } = await command('alex', recipes(w), recipe());
+  const url = dinners(w, '2024-12-30');
+  const start = await command('bea', url, {
+    ...dinner(id),
+    date: '2025-01-02',
+  });
+  expect(start.recent).toEqual([id]);
+  const stale = {
+    ...dinner(id),
+    date: '2025-01-02',
+    recipeVersion: 42,
+    expected: start.meals[0].revision,
+  };
+  expect((await post('alex', url, stale)).statusCode).toBe(409);
+  expect((await get('bea', url)).json()).toEqual(start);
+  expect(
+    (await get('alex', dinners(people.alex!.personalWorkspaceId))).json()
+      .recent,
+  ).not.toContain(id);
+});
+
+async function migrateThrough(migrationUrl: string, last: number) {
+  const folder = await mkdtemp(join(tmpdir(), 'kompass-pre-food-'));
+  try {
+    await cp('packages/database/migrations', folder, { recursive: true });
+    const path = join(folder, 'meta/_journal.json');
+    const journal = JSON.parse(await readFile(path, 'utf8'));
+    journal.entries = journal.entries.filter(
+      (entry: { idx: number }) => entry.idx <= last,
+    );
+    await writeFile(path, JSON.stringify(journal));
+    await migrateDatabase(migrationUrl, { migrationsFolder: folder });
+  } finally {
+    await rm(folder, { recursive: true, force: true });
+  }
+}

@@ -1,12 +1,18 @@
 import { useState } from 'react';
-import type { Recipe } from '@kompass/contracts/food';
+import type { Content } from '@kompass/contracts/food';
 import { Field } from '@kompass/design-system';
 import { styles } from '../planning/shared';
 import { scale } from './portions';
 import { f } from './messages';
 import css from './food.module.css';
-export function Cooking({ recipe: r }: { recipe: Recipe }) {
-  const [value, setValue] = useState(String(r.servings));
+export function Cooking({
+  recipe: r,
+  initialServings,
+}: {
+  recipe: Content;
+  initialServings?: number;
+}) {
+  const [value, setValue] = useState(String(initialServings ?? r.servings));
   const servings = Number(value);
   const valid = Number.isInteger(servings) && servings >= 1 && servings <= 100;
   return (

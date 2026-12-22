@@ -23,6 +23,7 @@ export const quantity = z
 export const ingredient = z
   .strictObject({
     name: line(100),
+    shoppingName: line(100).optional(),
     quantity: quantity.nullable(),
     unit: unit.nullable(),
     category: line(60),
@@ -55,7 +56,7 @@ export const recipeContent = z.strictObject({
   steps: z.array(line(1000)).min(1).max(30),
 });
 const uuid = z.uuid().transform((id) => id.toLowerCase()),
-  version = z.number().int().positive();
+  version = z.number().int().positive().max(2147483647);
 export const recipeCreate = recipeContent.extend({ id: uuid });
 export const recipeEdit = recipeCreate.extend({
   expectedVersion: version,
@@ -109,3 +110,54 @@ export function contentOf(recipe: Content): Content {
     steps,
   };
 }
+
+const mealDay = z.iso
+  .date()
+  .refine((day) => day >= '1900-01-01' && day <= '2200-12-28');
+const dateAndRevision = { date: mealDay, expected: uuid };
+const slot = {
+  date: mealDay,
+  expected: uuid.nullable(),
+  servings: recipeContent.shape.servings,
+};
+export const mealCommand = z.discriminatedUnion('action', [
+  z.strictObject({
+    ...slot,
+    action: z.literal('recipe'),
+    recipeId: uuid,
+    recipeVersion: version,
+  }),
+  z.strictObject({ ...slot, action: z.literal('text'), title: line(100) }),
+  z.strictObject({
+    ...slot,
+    action: z.enum(['leftovers', 'out']),
+    title: optionalText(100),
+  }),
+  z.strictObject({
+    ...dateAndRevision,
+    action: z.literal('servings'),
+    servings: slot.servings,
+  }),
+  z.strictObject({ ...dateAndRevision, action: z.literal('remove') }),
+  z.strictObject({
+    ...dateAndRevision,
+    action: z.enum(['move', 'copy']),
+    target: mealDay,
+  }),
+]);
+export const mealDTO = z.object({
+  date: mealDay,
+  revision: uuid,
+  kind: z.enum(['recipe', 'text', 'leftovers', 'out']),
+  title: optionalText(100),
+  servings: slot.servings,
+  recipeId: uuid.nullable(),
+  recipeVersion: version.nullable(),
+  snapshot: recipeContent.nullable(),
+});
+export const mealWeek = z.object({
+  meals: z.array(mealDTO).max(7),
+  recent: z.array(uuid).max(10),
+});
+export type Meal = z.infer<typeof mealDTO>;
+export type MealCommand = z.infer<typeof mealCommand>;

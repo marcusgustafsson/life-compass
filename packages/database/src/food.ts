@@ -124,3 +124,4 @@ export function createFoodStore(pool: pg.Pool) {
       }),
   };
 }
+export { createMealStore } from './meals';
