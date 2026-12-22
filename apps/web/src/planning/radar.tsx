@@ -2,16 +2,22 @@ import type { Assessment } from '@kompass/contracts/planning';
 import css from '../visuals/visuals.module.css';
 import { wheelMessages as m } from './messages';
 export type Dimension = 'satisfaction' | 'importance' | 'target';
+type Series = {
+  assessedOn: string;
+  entries: Pick<Assessment['entries'][number], 'areaId' | Dimension>[];
+};
 export function AssessmentRadar({
   current,
   previous,
+  labels,
   dimension = 'satisfaction',
   overlay,
 }: {
-  current: Assessment;
+  current: Series;
   dimension?: Dimension;
   overlay?: Dimension | undefined;
-  previous?: Assessment | undefined;
+  previous?: Series | undefined;
+  labels?: [string, string];
 }) {
   const rows = current.entries,
     n = rows.length;
@@ -100,14 +106,14 @@ export function AssessmentRadar({
       <figcaption>
         <div className={css.legend}>
           <span>
-            {m.modes[dimension]} · {current.assessedOn}
+            {labels?.[0] ?? m.modes[dimension]} · {current.assessedOn}
           </span>
           {overlay ? (
             <span>{m.modes[overlay]}</span>
           ) : (
             previous && (
               <span>
-                {m.previous} · {previous.assessedOn}
+                {labels?.[1] ?? m.previous} · {previous.assessedOn}
               </span>
             )
           )}

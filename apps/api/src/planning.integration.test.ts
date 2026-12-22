@@ -1126,3 +1126,88 @@ it('initializes nine areas once, checks order under lock and keeps snapshot posi
     (await get('alex', root + '/assessments')).json().assessments[0],
   ).toEqual(saved.json());
 });
+
+it('shares only selected fields per area, rejects ambiguous requests and isolates group copies', async () => {
+  const a = identities.alex!,
+    b = identities.bea!;
+  const g = await store.create(a.id, 'Perspektiv');
+  const token = randomUUID().replaceAll('-', '').repeat(2);
+  await store.createInvitation(a.id, g, 'bea@example.test', token);
+  await store.acceptInvitation(b.id, token);
+  const dest = (await store.detail(a.id, g))!.workspaceId;
+  const root = '/api/workspaces/' + a.personalWorkspaceId;
+  const areas = await Promise.all(
+    ['Resor', 'Balans'].map(
+      async (name) =>
+        (await post('alex', root + '/compass', item(name))).json().id,
+    ),
+  );
+  const saved = await post('alex', root + '/assessments', {
+    title: 'Bara för mig',
+    assessedOn: '2026-12-01',
+    entries: areas.map((areaId) => ({
+      ...reflection(areaId),
+      target: 9,
+      working: 'Fungerar',
+      nextAction: 'Mitt steg',
+    })),
+  });
+  const url = root + '/assessments/' + saved.json().id + '/share';
+  const selections = [
+    { areaId: areas[0], fields: ['target', 'satisfaction'] },
+    { areaId: areas[1], fields: ['working', 'nextAction'] },
+  ];
+  const input = {
+    title: 'Våra samtal',
+    expectedAuthorName: 'alex',
+    destinationWorkspaceId: dest,
+    selections,
+  };
+  const r = await post('alex', url, input);
+  expect(r.statusCode).toBe(200);
+  expect(r.json().entries).toEqual([
+    { areaTitle: 'Balans', working: 'Fungerar', nextAction: 'Mitt steg' },
+    { areaTitle: 'Resor', target: 9, satisfaction: 6 },
+  ]);
+  const copies = '/api/workspaces/' + dest + '/shared';
+  const visible = await get('bea', copies);
+  expect(visible.json().copies).toEqual([r.json()]);
+  for (const privateText of [
+    areas[0],
+    areas[1],
+    saved.json().id,
+    'Bara för mig',
+    'Privata tankar',
+    'Mer lugn',
+    'Vad området betyder',
+  ])
+    expect(visible.body).not.toContain(privateText);
+  expect((await get('outsider', copies)).statusCode).toBe(404);
+  expect(
+    (await get('alex', '/api/workspaces/' + legacyWorkspace + '/shared')).body,
+  ).not.toContain(r.json().id);
+  for (const invalid of [
+    { selections: [] },
+    { selections: [selections[0], selections[0]] },
+    { fields: ['importance'], areaIds: areas },
+    { selections: [{ areaId: areas[0], fields: ['working', 'working'] }] },
+    { selections: [{ areaId: areas[0], fields: ['areaDescription'] }] },
+    { selections: [{ areaId: baselineArea, fields: ['target'] }] },
+  ])
+    expect((await post('alex', url, { ...input, ...invalid })).statusCode).toBe(
+      400,
+    );
+  expect((await post('bea', url, input)).statusCode).toBe(404);
+  await store.removeMember(a.id, g, b.id);
+  expect((await get('bea', copies)).statusCode).toBe(404);
+  expect(
+    (
+      await post(
+        'alex',
+        '/api/published-assessments/' + r.json().id + '/revoke',
+        {},
+      )
+    ).statusCode,
+  ).toBe(200);
+  expect((await get('alex', copies)).json().copies).toEqual([]);
+});

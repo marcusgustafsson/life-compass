@@ -143,33 +143,54 @@ export type Assessment = z.infer<typeof assessmentSchema>;
 export const sharedField = z.enum([
   'satisfaction',
   'importance',
+  'target',
   'desired',
   'priority',
   'reflection',
   'improvement',
+  'working',
+  'nextAction',
 ]);
+const fieldSelection = z
+  .array(sharedField)
+  .min(1)
+  .max(sharedField.options.length)
+  .refine(
+    (fields) => new Set(fields).size === fields.length,
+    'Duplicate field',
+  );
+const selection = z.object({ areaId: z.uuid(), fields: fieldSelection });
 export const shareInput = z
   .object({
     destinationWorkspaceId: z.uuid(),
     expectedAuthorName: z.string().min(1).max(80),
     title: z.string().trim().min(1).max(80),
-    areaIds: z.array(z.uuid()).min(1).max(30),
-    fields: z.array(sharedField).min(1).max(6),
+    selections: z.array(selection).min(1).max(30).optional(),
+    // Old clients select the same fields for every area.
+    areaIds: z.array(z.uuid()).min(1).max(30).optional(),
+    fields: fieldSelection.optional(),
   })
-  .refine(
-    (v) =>
-      new Set(v.areaIds).size === v.areaIds.length &&
-      new Set(v.fields).size === v.fields.length,
-    'Duplicate selection',
-  );
+  .refine((input) => {
+    const ids = input.selections?.map((row) => row.areaId) ?? input.areaIds;
+    if (!ids || new Set(ids).size !== ids.length) return false;
+    return input.selections
+      ? input.fields === undefined && input.areaIds === undefined
+      : input.fields !== undefined;
+  }, 'Use one selection format with unique areas');
+export type ShareInput = z.infer<typeof shareInput>;
+const sharedScore = z.number().int().min(1).max(10).optional();
+const sharedNote = z.string().optional();
 export const sharedEntry = z.object({
   areaTitle: z.string(),
-  satisfaction: z.number().int().min(1).max(10).optional(),
-  importance: z.number().int().min(1).max(10).optional(),
-  desired: z.string().optional(),
-  priority: z.string().optional(),
-  reflection: z.string().optional(),
-  improvement: z.string().optional(),
+  satisfaction: sharedScore,
+  importance: sharedScore,
+  target: sharedScore,
+  desired: sharedNote,
+  priority: sharedNote,
+  reflection: sharedNote,
+  improvement: sharedNote,
+  working: sharedNote,
+  nextAction: sharedNote,
 });
 export const sharedCopy = z.object({
   id: z.uuid(),

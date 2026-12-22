@@ -37,6 +37,10 @@ Open **Livshjulet** in **Mitt liv**. Under **Visa i diagrammet**, try **Nöjdhet
 
 A fresh demo includes numeric desired ratings and examples of what is working and what to try next. Existing snapshots retain their earlier content. In an empty workspace, **Använd nio startområden** creates the starter set. To change it later, use **Ordna livsområden** or follow **Anpassa områden i Livskompassen**.
 
+To compare two people in a fresh demo, sign in as Sam Demo (`sam.demo@kompass.test`) in a separate development browser profile. Create three or more personal areas and save a wheel. In each profile open a personal wheel, select **Dela valda delar**, choose the demo group and select ratings for each area. Review the exact preview before confirming. All group members can read the published copy. Setup never automatically republishes a revoked copy.
+
+In **Jämför våra livshjul**, pair corresponding areas using the selectors. Three pairs enable the radar overlay. Try changing **Jämför värde** or switching copies. Under **Partnerns delade livshjul**, a second dated publication from the same person enables historical comparison. **Vårt gemensamma livshjul** opens the group's independent assessment.
+
 Try following a goal into an annual plan, a project and the current week. Change a task, record progress, or compare the saved Life Wheel and financial snapshots. Older snapshots remain unchanged when current content changes. Financial currencies stay separate; the demo does not invent an exchange rate or combined life score.
 
 Use **Visa arbetsyta** above the menu to switch between **Mitt liv**, **Vårt liv · Vardagslaget · Demo** and **Samlad vy**. Try changing workspace from Årshjulet to keep the displayed year, then use Back to return. The group has its own planning data. Its shared reflection **Det jag vill dela med laget** is a read-only copy of two selected personal areas and only their satisfaction ratings and desired direction; private reflection text is excluded.

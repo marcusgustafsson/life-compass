@@ -148,7 +148,8 @@ export const sharingMessages = {
     'Alla i gruppen kan läsa kopian, även den som går med senare. Bara det som visas här delas. Kopian ändras inte med ditt original. Du kan återkalla den under Delade reflektioner.',
   noGroups:
     'Du behöver vara med i en grupp för att dela. Dina tankar stannar här tills du väljer att dela dem.',
-  missing: 'Välj en grupp, minst ett område och minst ett fält.',
+  missing:
+    'Välj en grupp, minst ett område och minst ett fält per valt område.',
   success: 'Delningen är sparad.',
   readOnly: 'Läskopia',
   by: 'Delad av',

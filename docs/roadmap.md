@@ -81,22 +81,26 @@ Acceptance for WHEEL-01 includes explicit setup of nine areas in an empty compas
 - [x] WHEEL-01.11 Implement dashboard overview.
 - [x] WHEEL-01.12 Add unit, integration and component tests.
 
-Completed and verified locally. See [ADR 0026](adr/0026-life-wheel-dimensions.md) and [the verification record](implementation-log.md#2026-12-22--wheel-01--individual-life-wheel). Next is WHEEL-02, starting with explicit field selection and revocable access before comparing partners.
+Completed and verified locally. See [ADR 0026](adr/0026-life-wheel-dimensions.md) and [the verification record](implementation-log.md#2026-12-22--wheel-01--individual-life-wheel).
 
 ### WHEEL-02 – Shared insights and partner comparison
 
 Verify explicit, revocable grants for selected assessments, fields and areas. Scores never imply notes. Compare only stable or intentionally mapped identities and explain unmatched areas. Show mine, partner, comparison and independently authored group views. Use open questions about differences.
 
-- [ ] WHEEL-02.01 Implement explicit sharing of assessments.
-- [ ] WHEEL-02.02 Implement granular sharing of dimensions and reflections.
-- [ ] WHEEL-02.03 Implement revocation of sharing.
-- [ ] WHEEL-02.04 Implement partner Life Wheel view.
-- [ ] WHEEL-02.05 Implement side-by-side comparison.
-- [ ] WHEEL-02.06 Implement radar chart overlays.
-- [ ] WHEEL-02.07 Implement comparable life-area mapping.
-- [ ] WHEEL-02.08 Implement reflection prompts.
-- [ ] WHEEL-02.09 Implement the independent shared Life Wheel.
-- [ ] WHEEL-02.10 Add privacy and end-to-end tests.
+Acceptance for WHEEL-02 requires independent per-area field choices, an exact preview, revocation and membership loss checks. Show read-only partner history, compare only two shared copies in the same group with explicit one-to-one pairing and leave gaps unanswered. Exercise keyboard and mobile access, author isolation, unmatched labels and historical pair changes.
+
+- [x] WHEEL-02.01 Implement explicit sharing of assessments.
+- [x] WHEEL-02.02 Implement granular sharing of dimensions and reflections.
+- [x] WHEEL-02.03 Implement revocation of sharing.
+- [x] WHEEL-02.04 Implement partner Life Wheel view.
+- [x] WHEEL-02.05 Implement side-by-side comparison.
+- [x] WHEEL-02.06 Implement radar chart overlays.
+- [x] WHEEL-02.07 Implement comparable life-area mapping.
+- [x] WHEEL-02.08 Implement reflection prompts.
+- [x] WHEEL-02.09 Implement the independent shared Life Wheel.
+- [x] WHEEL-02.10 Add privacy and end-to-end tests.
+
+Completed and verified locally. See [ADR 0027](adr/0027-shared-wheel-comparison.md) and [the verification record](implementation-log.md#2026-12-22--wheel-02--shared-life-wheel-comparison). Next is EXERCISES-01, starting with resumable guided exercises for mission, values and life roles.
 
 ### EXERCISES-01 – Guided foundational exercises
 

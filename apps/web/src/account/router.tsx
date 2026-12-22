@@ -350,7 +350,7 @@ function AccountRoutes() {
                 path="/workspaces/:id/wheel"
                 element={
                   session.user ? (
-                    <WheelPage session={session} />
+                    <WheelPage session={session} view={view} />
                   ) : (
                     <SignInRequired />
                   )
