@@ -171,6 +171,9 @@ export function OverviewPage({
   const current = !loading ? workspaces[0] : undefined;
   const target =
     context === 'all' ? workspaces.find((w) => w.kind === 'personal') : current;
+  const groups = workspaces.filter((w) => w.kind === 'group');
+  const together =
+    context === 'all' && groups.length === 1 ? groups[0] : undefined;
   const heading =
     context === 'all' ? m.combined : current ? title(current) : m.overview;
   return (
@@ -186,7 +189,9 @@ export function OverviewPage({
               <p className={styles.heroAccent}>{m.heroAccent}</p>
               <p className={styles.lead}>
                 {context === 'all'
-                  ? m.combinedLead
+                  ? together
+                    ? m.togetherLead(together.name)
+                    : m.combinedLead
                   : current?.kind === 'personal'
                     ? m.personalLead
                     : m.groupLead}
@@ -200,6 +205,16 @@ export function OverviewPage({
                     {exerciseMessages.heading}
                     <Icon name="arrow" />
                   </Link>
+                  {together && (
+                    <Link
+                      className={styles.weekLink}
+                      aria-label={m.together(together.name)}
+                      to={'/workspaces/' + together.id + '/compass?exercises=1'}
+                    >
+                      {m.togetherLabel}
+                      <Icon name="people" />
+                    </Link>
+                  )}
                   <Link
                     className={styles.weekLink}
                     to={'/workspaces/' + target.id + '/week'}

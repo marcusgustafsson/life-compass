@@ -1,15 +1,18 @@
+import { c } from './conversation-messages';
 import type { ExerciseKind } from '@kompass/contracts/exercises';
 import { guides, x } from './exercise-messages';
 import css from './exercise.module.css';
 
 export function ExerciseGuide({
+  conversation,
   kind,
   step,
 }: {
+  conversation: boolean;
   kind: ExerciseKind;
   step: number;
 }) {
-  const guide = guides[kind];
+  const guide = conversation ? c.guide : guides[kind];
   return (
     <div className={css.guidance}>
       <ol className={css.steps} aria-label={x.guide}>

@@ -473,3 +473,12 @@ The overview and Life Compass now open mission, values and role exercises in the
 - Passed 190 unit and component tests, 204 PostgreSQL integration tests, 4 infrastructure tests, type checking, ESLint, formatting, production build and offline CDK synthesis. Passed 122 selected Chromium cases including keyboard and axe checks. After repeating the audience next to progress, all 10 exercise cases passed again with explicit visibility assertions.
 - Applied migration 0025 in the existing isolated local demo. Added fictional personal time, energy and ideal day examples and a group future session using the API. Verified the overview shortcut, resumed estimate, audience label and group history at 320 and 1280 CSS pixels. The standard demo seed remains unchanged.
 - Limitations include manual draft saves, full history reads, per-area bar scales, refresh-dependent access updates and room for an entire aspiration required in the annual vision. No physical device or manual screen reader review. Vite still warns about bundle size. No deployment.
+
+## 2026-12-22 · INTEGRATION-01 · Group compass conversation
+
+The first slice uses the existing group mission draft. See [ADR 0030](adr/0030-group-compass-conversation.md) and [the demo instructions](demo-data.md#group-compass-conversation).
+
+- Red. The combined overview lacked the group conversation shortcut. No offline sheet was available. A follow-up check showed that the active group name was outside the first screen.
+- Green. Two fictional accounts joined the same group. One paused and the other completed the conversation. The first reviewed history, explicitly transferred the mission and saved a qualitative goal from a preview. The other saw the existing title warning. Personal exercises stayed separate. A downloaded blank sheet worked offline and exported UTF-8 answers.
+- Passed 190 unit and component tests and 68 selected Chromium cases including both viewports, keyboard use and automated accessibility checks. Type checking, ESLint, formatting and the production build passed. Confirmed the live local demo shortcut and conversation at 320 and 1280 CSS pixels. Verified offline export from a separate local copy.
+- No migration, API or infrastructure change. The full database and browser suites were outside this slice. No physical device or manual screen reader review. Vite still warns about large chunks. The travel file stores no answers automatically. The group exercise uses explicit saves, with no simultaneous editing, automatic reminders or two-party approval. No deployment.

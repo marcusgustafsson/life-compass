@@ -384,3 +384,149 @@ test('distinguishes energy, ordinary days and shared future horizons, then impor
   await expect(page.locator('main')).toContainText('Inga önskningar');
   await expect(page.locator('main')).not.toContainText('Bo nära skogen');
 });
+
+test('compass conversation lets two members agree on one priority before choosing a mission and goal', async ({
+  page,
+  browser,
+  system,
+}, info) => {
+  const partner = await browser.newPage();
+  try {
+    const base = system.url;
+    const user = await login(page, base, 'alex@example.test');
+    await login(partner, base, 'sam@example.test');
+    const group = await command(page, base, '/api/groups', { name: 'Hemma' });
+    const invite = await command(
+      page,
+      base,
+      '/api/groups/' + group.id + '/invitations',
+      { email: 'sam@example.test' },
+    );
+    await command(
+      partner,
+      base,
+      '/api/invitations/' +
+        new URL(invite.url).pathname.split('/').pop() +
+        '/accept',
+      {},
+    );
+    const { workspaceId } = await (
+      await page.request.get(base + '/api/groups/' + group.id)
+    ).json();
+    const root = '/workspaces/' + workspaceId;
+    const read = async (path: string) =>
+      (await page.request.get(base + '/api' + root + path)).json();
+    await page.goto(base + '/overview');
+    await page
+      .getByRole('link', { name: 'Planera tillsammans med Hemma' })
+      .press('Enter');
+    await expect(
+      page.getByText('Hela gruppen · Hemma', { exact: true }),
+    ).toBeInViewport();
+    await expect(button(page, 'Starta kompassamtalet')).toBeInViewport();
+    await button(page, 'Starta kompassamtalet').click();
+    await expect(page.getByText('Dröm var för sig')).toBeVisible();
+    await page
+      .getByLabel('Vad längtar vi båda efter?')
+      .fill('En ledig dag nära havet');
+    await button(page, 'Nästa steg').click();
+    await expect(
+      page.getByText('En ledig dag nära havet', { exact: true }),
+    ).toBeVisible();
+    await button(page, 'Nästa steg').click();
+    await expect(page.getByRole('alert')).toContainText('rubrik');
+    await page.getByLabel('Rubrik', { exact: true }).fill('Tid för oss');
+    await page
+      .getByLabel('Vårt livsuppdrag', { exact: true })
+      .fill('Vi ger varandra tid.');
+    await button(page, 'Spara och pausa').click();
+    await expect(button(page, 'Fortsätt kompassamtalet')).toBeVisible();
+    await partner.goto(base + root + '/compass?exercises=1');
+    await button(partner, 'Fortsätt kompassamtalet').click();
+    await expect(partner.getByLabel('Rubrik', { exact: true })).toHaveValue(
+      'Tid för oss',
+    );
+    await button(partner, 'Nästa steg').click();
+    await expect(
+      partner.getByText('Vårt kompassamtal · Hela gruppen · Hemma'),
+    ).toBeVisible();
+    await partner
+      .getByLabel('Vår viktigaste prioritering')
+      .fill('En ledig söndag i månaden');
+    await partner.getByLabel('Vad kan vänta?').fill('Renoveringen');
+    await partner
+      .getByLabel('Vem gör vad och när?')
+      .fill('Vi väljer datum på fredag');
+    await partner.getByLabel('När följer vi upp?').fill('Om en månad');
+    await button(partner, 'Slutför övningen').click();
+    await expect(
+      partner.getByText('Renoveringen', { exact: true }),
+    ).toBeVisible();
+    await expect(
+      partner.getByText('Om en månad', { exact: true }),
+    ).toBeVisible();
+    await page.reload();
+    await page.getByRole('button', { name: /Visa kompassamtal/ }).click();
+    await page.screenshot({ path: info.outputPath('conversation.png') });
+    await checkPage(page);
+    expect((await read('/mission')).mission).toBeNull();
+    expect((await read('/goals/view')).goals).toHaveLength(0);
+    await button(page, 'Lägg till Tid för oss i Livskompassen').click();
+    await expect(page.getByText('Sparat i Livskompassen.')).toBeVisible();
+    await button(page, 'Gör prioriteringen till ett mål').click();
+    await expect(page.getByLabel('Målets namn')).toHaveValue(
+      'En ledig söndag i månaden',
+    );
+    expect((await read('/goals/view')).goals).toHaveLength(0);
+    await button(page, 'Spara gemensamt mål').click();
+    await expect(page.getByText('Målet är sparat i gruppen.')).toBeVisible();
+    expect((await read('/mission')).mission.title).toBe('Tid för oss');
+    const goals = (await read('/goals/view')).goals;
+    expect(goals).toHaveLength(1);
+    expect(goals[0]).toMatchObject({
+      title: 'En ledig söndag i månaden',
+      description: 'Vi väljer datum på fredag',
+      motivation: 'Tid för oss',
+    });
+    await button(partner, 'Gör prioriteringen till ett mål').click();
+    await expect(partner.getByRole('alert')).toContainText('finns redan');
+    await expect(button(partner, 'Spara gemensamt mål')).toBeDisabled();
+    await button(partner, 'Avbryt').click();
+    expect((await read('/goals/view')).goals).toHaveLength(1);
+    await page.goto(
+      base + '/workspaces/' + user.personalWorkspaceId + '/compass?exercises=1',
+    );
+    await expect(button(page, 'Utforska livsuppdrag')).toBeVisible();
+    await expect(page.locator('main')).not.toContainText('Tid för oss');
+    await expect(page.getByText('Vårt kompassamtal')).toHaveCount(0);
+  } finally {
+    await partner.close();
+  }
+});
+test('compass conversation travel sheet works offline and exports only typed notes', async ({
+  page,
+  system,
+}, info) => {
+  const { readFile } = await import('node:fs/promises');
+  const { pathToFileURL } = await import('node:url');
+  await page.goto(system.url + '/kompassamtal.html');
+  await expect(
+    page.getByRole('heading', { name: 'Vårt kompassamtal', level: 1 }),
+  ).toBeVisible();
+  const file = info.outputPath('resa.html');
+  const download = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'Hämta för resan' }).click();
+  await (await download).saveAs(file);
+  await page.context().setOffline(true);
+  await page.goto(pathToFileURL(file).href);
+  await page.getByLabel('Vår viktigaste prioritering').fill('En dag vid havet');
+  await page.getByLabel('Vem gör vad och när?').fill('Boka tåget');
+  await checkPage(page);
+  const answers = page.waitForEvent('download');
+  await button(page, 'Spara svar som textfil').click();
+  const text = await readFile(await (await answers).path(), 'utf8');
+  expect(text).toContain('En dag vid havet');
+  expect(text).toContain('Boka tåget');
+  await page.reload();
+  await expect(page.getByLabel('Vår viktigaste prioritering')).toHaveValue('');
+});

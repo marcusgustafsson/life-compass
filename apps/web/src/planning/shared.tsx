@@ -157,6 +157,7 @@ export function SaveForm({
   children,
   action,
   label = m.save,
+  disabled = false,
   reload,
   secondary,
   messages,
@@ -164,6 +165,7 @@ export function SaveForm({
   children?: ReactNode;
   action: (data: FormData) => Promise<void>;
   label?: string;
+  disabled?: boolean;
   reload?: () => Promise<void>;
   secondary?: ReactNode;
   messages?: Readonly<Record<string, string>>;
@@ -175,7 +177,7 @@ export function SaveForm({
       className={styles.form}
       onSubmit={async (e) => {
         e.preventDefault();
-        if (pending) return;
+        if (pending || disabled) return;
         const data = new FormData(e.currentTarget);
         setPending(true);
         setError(undefined);
@@ -192,7 +194,11 @@ export function SaveForm({
         {children}
       </fieldset>
       <div className={styles.actions}>
-        <Button type="submit" disabled={pending} aria-busy={pending}>
+        <Button
+          type="submit"
+          disabled={pending || disabled}
+          aria-busy={pending}
+        >
           {label}
         </Button>
         {secondary}

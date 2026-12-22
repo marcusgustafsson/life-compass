@@ -303,3 +303,31 @@
     grid-template-columns: 3.5rem minmax(0, 1fr) 4rem;
   }
 }
+
+.conversation {
+  display: grid;
+  gap: var(--space-3);
+  padding: clamp(var(--space-4), 3vw, var(--space-6));
+  background: linear-gradient(120deg, var(--accent-soft), var(--surface-glass));
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+}
+.conversation p {
+  max-width: 62ch;
+}
+.conversation a {
+  font-size: var(--text-small);
+  padding-block: var(--space-2);
+}
+.prompts summary {
+  cursor: pointer;
+  padding-block: var(--space-2);
+  color: var(--accent-text);
+}
+.prompts[open] > div {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}

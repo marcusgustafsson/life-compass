@@ -1,3 +1,5 @@
+import { c } from './conversation-messages';
+import { ConversationGoal } from './conversation-goal';
 import { TimeComparison } from './exercise-time';
 import { Link } from 'react-router';
 import { useState } from 'react';
@@ -52,7 +54,11 @@ function Transfer({ saved, session, id }: Props) {
   return (
     <section className={css.panel}>
       <h2>{x.transfer}</h2>
-      <p>{x.transferHint}</p>
+      <p>
+        {saved.kind === 'mission' && id !== session.user!.personalWorkspaceId
+          ? c.transfer
+          : x.transferHint}
+      </p>
       {saved.entries.map((entry, i) => {
         const applied = mission
           ? mission.title === entry.title &&
@@ -255,13 +261,16 @@ export function ExerciseResult(
 ) {
   const { saved, session, id } = props;
   const personal = session.user!.personalWorkspaceId === id;
+  const sharedMission = !personal && saved.kind === 'mission';
+  const topic = sharedMission ? saved.entries[0] : undefined;
   return (
     <>
       <section className={css.panel}>
         <h2>
-          {x.names[saved.kind]} ·{' '}
+          {sharedMission ? c.title : x.names[saved.kind]} ·{' '}
           {new Date(saved.completedAt!).toLocaleDateString('sv-SE')}
         </h2>
+        {topic && <Answer label={c.dream} value={topic.more ?? ''} />}
         {saved.questions.map((answer, i) => (
           <Answer key={i} label={questions(personal)[i]!} value={answer} />
         ))}
@@ -288,10 +297,30 @@ export function ExerciseResult(
           label={personal ? x.reflect : x.groupReflect}
           value={saved.reflection}
         />
-        <Answer label={x.nextAction} value={saved.nextAction} />
+        {topic && (
+          <>
+            <Answer label={c.priority} value={topic.aspiration ?? ''} />
+            <Answer label={c.wait} value={topic.less ?? ''} />
+          </>
+        )}
+        <Answer
+          label={sharedMission ? c.first : x.nextAction}
+          value={saved.nextAction}
+        />
+        {topic && <Answer label={c.follow} value={topic.progress} />}
       </section>
       {['mission', 'role', 'value'].includes(saved.kind) && (
         <Transfer {...props} />
+      )}
+      {topic?.aspiration && (
+        <ConversationGoal
+          key={saved.id}
+          priority={topic.aspiration}
+          mission={topic.title}
+          first={saved.nextAction}
+          id={id}
+          session={session}
+        />
       )}
       {saved.kind === 'future' && saved.entries.some((e) => e.aspiration) && (
         <section className={css.panel}>

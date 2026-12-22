@@ -139,6 +139,8 @@ Completed and verified locally. See [ADR 0029](adr/0029-everyday-exercises.md) a
 
 Verify authorized missions, latest wheel, assessment entry, reflection prompts, exercises and shared insights on the dashboard. Require intent to turn reflections into supported goals, priorities or tasks and explicit sharing for shared goals. Preserve reflections without unsupported actions.
 
+First slice implemented. [Group compass conversation](adr/0030-group-compass-conversation.md) covers a shared dream, one priority, a first step and a follow-up. Members can resume a shared draft. Mission transfer and group goal creation are separate choices. The travel sheet runs locally and is independent of the app. Broader dashboard integration, weekly priorities, tasks and full regression remain open.
+
 - [ ] INTEGRATION-01.01 Integrate authorized insights with the dashboard.
 - [ ] INTEGRATION-01.02 Connect mission statements with future planning.
 - [ ] INTEGRATION-01.03 Enable reflection-to-action workflows where supported.

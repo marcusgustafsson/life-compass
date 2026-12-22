@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'"
+    />
+    <title>Vårt kompassamtal · Kompass</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: #3b261e;
+        background: #f8f2e9;
+        font:
+          1rem/1.5 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 48rem;
+        margin: auto;
+        padding: clamp(0.85rem, 4vw, 2rem);
+      }
+      header,
+      section,
+      footer {
+        padding: clamp(1rem, 4vw, 2rem);
+        border-radius: 1.55rem;
+        margin-bottom: 1rem;
+      }
+      header {
+        background:
+          radial-gradient(ellipse at 100% 100%, #7a4835, transparent 65%),
+          #32201c;
+        color: #fffbf6;
+      }
+      nav,
+      .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.7rem;
+        flex-wrap: wrap;
+      }
+      nav strong {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      a,
+      button {
+        padding: 0.75rem 1rem;
+        font: 600 0.93rem/1.35 system-ui;
+        color: #352219;
+        background: #f7dca8;
+        border-radius: 2rem;
+        text-decoration: none;
+        border: 0;
+        cursor: pointer;
+      }
+      :focus-visible {
+        outline: 3px solid #af641d;
+        outline-offset: 3px;
+      }
+      header :focus-visible {
+        outline-color: #fff;
+      }
+      h1,
+      h2 {
+        font:
+          400 2rem/1.15 Georgia,
+          serif;
+        letter-spacing: -0.03em;
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(2.4rem, 7vw, 3.8rem);
+        margin: 1.4rem 0 0.65rem;
+      }
+      h1 em {
+        color: #f7dca8;
+      }
+      h2 {
+        font-size: clamp(1.6rem, 4vw, 2.1rem);
+      }
+      p {
+        margin: 0.65rem 0 0;
+        max-width: 62ch;
+      }
+      section {
+        background: #fffcf8;
+        border: 1px solid #dfd4c6;
+      }
+      section p,
+      footer p {
+        color: #634c41;
+      }
+      .row b {
+        font-size: 0.875rem;
+        letter-spacing: 0.03em;
+        color: #774936;
+      }
+      label {
+        display: block;
+        font-weight: 600;
+        margin-top: 1rem;
+      }
+      textarea {
+        width: 100%;
+        margin-top: 0.35rem;
+        display: block;
+        font: inherit;
+        color: inherit;
+        background: #f9f4ed;
+        border: 1px solid #997c69;
+        border-radius: 0.75rem;
+        padding: 0.65rem 0.85rem;
+        resize: vertical;
+      }
+      footer {
+        background: #eee3d6;
+      }
+      footer button {
+        background: #402b22;
+        color: white;
+        margin-top: 1rem;
+      }
+      small {
+        display: block;
+        margin-top: 1rem;
+        font-size: 0.9rem;
+      }
+      @media print {
+        @page {
+          size: A4;
+          margin: 11mm;
+        }
+        body,
+        header,
+        section,
+        footer {
+          color: black;
+          background: white;
+          font-size: 10pt;
+        }
+        main,
+        header,
+        section {
+          padding: 0;
+          margin: 0;
+          max-width: none;
+          border: none;
+        }
+        h1,
+        h2 {
+          font-size: 17pt;
+          margin: 8pt 0 0;
+        }
+        h1 em {
+          color: inherit;
+        }
+        p,
+        label {
+          margin-top: 4pt;
+          max-width: none;
+        }
+        nav,
+        footer,
+        small {
+          display: none;
+        }
+        textarea {
+          height: 30pt;
+          border-radius: 0;
+          padding: 2pt;
+          resize: none;
+          margin: 0;
+        }
+        section,
+        label {
+          break-inside: avoid;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <nav aria-label="Reseblad">
+          <strong
+            ><svg
+              width="26"
+              height="26"
+              aria-hidden="true"
+              viewBox="0 0 32 32"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+            >
+              <circle cx="16" cy="16" r="14" />
+              <path d="M22 8 18 18 10 24 14 14Z" />
+            </svg>
+            Kompass</strong
+          >
+          <a href="kompassamtal.html" download="kompassamtal.html"
+            >Hämta för resan</a
+          >
+        </nav>
+        <h1>Vårt <em>kompassamtal</em></h1>
+        <p>
+          Avsätt en halvtimme. Lägg undan resten och turas om att lyssna. Det
+          räcker att hitta en sak ni vill prova tillsammans.
+        </p>
+        <small
+          >Skriv bara det ni vill spara tillsammans. Svaren finns i fliken tills
+          ni stänger eller laddar om. Spara en textfil längst ner innan ni
+          lämnar sidan.</small
+        >
+      </header>
+      <section>
+        <div class="row">
+          <h2>1. Dröm var för sig</h2>
+          <b>5 minuter</b>
+        </div>
+        <p>
+          Tänk er en vanlig ledig dag om ett år. Var vaknar ni? Vad gör ni mer
+          av, och vad har ni slutat stressa över? Tänk tyst först och berätta
+          sedan en i taget.
+        </p>
+        <label for="dream">Vad längtar vi båda efter?</label
+        ><textarea autocomplete="off" id="dream" rows="2"></textarea>
+      </section>
+      <section>
+        <div class="row">
+          <h2>2. Hitta er riktning</h2>
+          <b>10 minuter</b>
+        </div>
+        <p>
+          Återberätta vad ni hörde varandra säga. Kanske drömmer en om fler
+          resor och den andra om fria helger. Vilket behov ligger bakom? Skriv
+          en mening som hjälper er att välja nästa gång två planer krockar.
+        </p>
+        <label for="direction">Vad vill vi stå för tillsammans?</label
+        ><textarea autocomplete="off" id="direction" rows="2"></textarea>
+      </section>
+      <section>
+        <div class="row">
+          <h2>3. Välj en sak</h2>
+          <b>15 minuter</b>
+        </div>
+        <p>
+          Vad skulle göra störst skillnad för er båda den närmaste månaden? Välj
+          ett litet försök. Om ni vill olika, skriv ner vad ni behöver prata mer
+          om och återkom senare.
+        </p>
+        <label for="priority">Vår viktigaste prioritering</label
+        ><textarea autocomplete="off" id="priority" rows="2"></textarea>
+        <label for="later">Vad kan vänta?</label
+        ><textarea autocomplete="off" id="later" rows="2"></textarea>
+        <label for="action">Vem gör vad och när?</label
+        ><textarea autocomplete="off" id="action" rows="2"></textarea>
+        <label for="follow">När följer vi upp?</label
+        ><textarea autocomplete="off" id="follow" rows="2"></textarea>
+      </section>
+      <footer>
+        <h2>Läs upp det ni har valt</h2>
+        <p>
+          Känns det här bra för er båda? När ni följer upp, fråga vad ni vill
+          behålla och vad ni vill ändra.
+        </p>
+        <button type="button">Spara svar som textfil</button>
+        <small
+          >Filen sparas som vanlig text på enheten. Välj en plats ni litar på.
+          Inget skickas till Kompass.</small
+        >
+        <p role="status"></p>
+      </footer>
+    </main>
+    <script>
+      const statusLine = document.querySelector('[role=status]');
+      if (location.protocol === 'file:')
+        document.querySelector('nav a').hidden = true;
+      document.querySelector('button').addEventListener('click', () => {
+        const notes = Array.from(document.querySelectorAll('textarea'))
+          .filter((field) => field.value.trim())
+          .map(
+            (field) => field.labels[0].textContent + '\n' + field.value.trim(),
+          );
+        if (!notes.length) {
+          statusLine.textContent = 'Skriv något i minst ett fält först.';
+          return;
+        }
+        const link = document.createElement('a');
+        link.download = 'vart-kompassamtal.txt';
+        link.href = URL.createObjectURL(
+          new Blob(['Vårt kompassamtal\n\n' + notes.join('\n\n')], {
+            type: 'text/plain;charset=utf-8',
+          }),
+        );
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+        statusLine.textContent =
+          'Kontrollera att textfilen innehåller era svar innan ni stänger fliken.';
+      });
+    </script>
+  </body>
+</html>
