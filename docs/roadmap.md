@@ -141,6 +141,8 @@ Verify authorized missions, latest wheel, assessment entry, reflection prompts, 
 
 First slice implemented. [Group compass conversation](adr/0030-group-compass-conversation.md) covers a shared dream, one priority, a first step and a follow-up. Members can resume a shared draft. Mission transfer and group goal creation are separate choices. The travel sheet runs locally and is independent of the app. Broader dashboard integration, weekly priorities, tasks and full regression remain open.
 
+The [overview checklist](adr/0031-overview-checklist.md) adds scoped capture, reversible completion, optional details, checklist entries and recovery from stale edits directly on the dashboard. This is a separate task workflow. Converting a reflection into a task or weekly priority remains open.
+
 - [ ] INTEGRATION-01.01 Integrate authorized insights with the dashboard.
 - [ ] INTEGRATION-01.02 Connect mission statements with future planning.
 - [ ] INTEGRATION-01.03 Enable reflection-to-action workflows where supported.

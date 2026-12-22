@@ -13,7 +13,7 @@ import { m } from './overview/messages';
 import { sv } from './messages/sv';
 export const title = (workspace: WorkspaceSummary) =>
   workspace.kind === 'personal' ? m.personal : workspace.name;
-function selectorLabel(
+export function selectorLabel(
   workspace: WorkspaceSummary,
   choices: WorkspaceSummary[],
 ) {
