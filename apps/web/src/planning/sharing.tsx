@@ -88,7 +88,7 @@ function Composer({
     refetchOnReconnect: 'always',
   });
   const [destination, setDestination] = useState(''),
-    [title, setTitle] = useState(assessment.title),
+    [title, setTitle] = useState<string>(s.defaultTitle),
     [areas, setAreas] = useState<string[]>([]),
     [fields, setFields] = useState<SharedField[]>([]),
     [preview, setPreview] = useState(false),
@@ -199,6 +199,7 @@ function Composer({
           </Select>
           <Field
             label={s.title}
+            hint={s.titleHint}
             value={title}
             required
             maxLength={80}

@@ -308,6 +308,9 @@ test('previews only selected fields, shares a read-only copy and revokes it afte
     await form
       .getByLabel('Grupp', { exact: true })
       .selectOption(detail.workspaceId);
+    await expect(form.getByLabel('Rubrik för delningen')).toHaveValue(
+      'Delad reflektion',
+    );
     await form.getByLabel('Rubrik för delningen').fill('Något att prata om');
     await form.getByRole('button', { name: 'Förhandsvisa delning' }).click();
     await expect(form.getByRole('alert')).toContainText('minst ett område');
@@ -318,6 +321,8 @@ test('previews only selected fields, shares a read-only copy and revokes it afte
     const preview = page.getByRole('region', {
       name: 'Förhandsvisning av delningen',
     });
+    await expect(preview).toContainText('även den som går med senare');
+    await expect(preview).not.toContainText('Privat rubrik');
     await expect(preview).toContainText('Mer lugn');
     await expect(preview).not.toContainText('HEMLIG');
     for (const colorScheme of ['light', 'dark'] as const) {
@@ -606,4 +611,34 @@ test('requires a new sharing preview after the author name changes', async ({
       ).json()
     ).copies[0].authorName,
   ).toBe('Alex uppdaterad');
+});
+
+test('identifies who can read a new wheel entry before a workspace switch or a save', async ({
+  page,
+  system,
+}) => {
+  const user = await login(page, system.url, 'scope@example.test');
+  const group = await command(page, system.url, '/api/groups', {
+    name: 'Hemma',
+  });
+  const detail = await (
+    await page.request.get(system.url + '/api/groups/' + group.id)
+  ).json();
+  await page.goto(
+    system.url + '/workspaces/' + user.personalWorkspaceId + '/wheel',
+  );
+  const main = page.getByRole('main');
+  await expect(main).toContainText('Bara du kan läsa det du sparar här');
+  const select = page.getByRole('combobox', { name: 'Visa arbetsyta' });
+  await select.selectOption(detail.workspaceId);
+  await expect(main).toContainText('Alla i gruppen kan läsa hela reflektionen');
+  await expect(main).not.toContainText('Bara du kan läsa');
+  await expect(
+    main.getByRole('button', { name: 'Dela valda delar' }),
+  ).toHaveCount(0);
+  await select.selectOption(user.personalWorkspaceId);
+  await expect(main).toContainText('Bara du kan läsa det du sparar här');
+  await expect(main).not.toContainText(
+    'Alla i gruppen kan läsa hela reflektionen',
+  );
 });

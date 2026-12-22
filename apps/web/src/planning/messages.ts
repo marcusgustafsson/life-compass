@@ -43,6 +43,10 @@ export const m = {
   },
 } as const;
 export const wheelMessages = {
+  privateAudience:
+    'Bara du kan läsa det du sparar här. Du kan dela en kopia av valda delar senare.',
+  groupAudience:
+    'Alla i gruppen kan läsa hela reflektionen, även dina anteckningar. Välj Mitt liv om du vill skriva privat.',
   intro:
     'En stund att känna efter. Siffrorna beskriver din egen upplevelse, inte ett betyg på livet.',
   new: 'Ny reflektion',
@@ -79,6 +83,9 @@ export const wheelMessages = {
   rating: (name: string, value: number) => `${name}: ${value} av 10`,
 } as const;
 export const sharingMessages = {
+  defaultTitle: 'Delad reflektion',
+  titleHint:
+    'Välj en rubrik som gruppen får se. Originalets rubrik stannar hos dig.',
   open: 'Dela valda delar',
   choose: 'Välj vad du vill dela',
   group: 'Grupp',
@@ -91,7 +98,7 @@ export const sharingMessages = {
   confirm: 'Bekräfta och dela',
   back: 'Ändra urval',
   notice:
-    'Bara det som visas i förhandsvisningen delas. Kopian ändras inte med ditt original. Du kan återkalla den under Delade reflektioner.',
+    'Alla i gruppen kan läsa kopian, även den som går med senare. Bara det som visas här delas. Kopian ändras inte med ditt original. Du kan återkalla den under Delade reflektioner.',
   noGroups:
     'Du behöver vara med i en grupp för att dela. Dina tankar stannar här tills du väljer att dela dem.',
   missing: 'Välj en grupp, minst ett område och minst ett fält.',

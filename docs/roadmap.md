@@ -32,15 +32,17 @@ Completed and verified locally. See [the implementation record](implementation-l
 
 ### FOUNDATION-02 – Personal and shared workspaces
 
-Verify two distinct personal identities, a separate group and a combined read view. Exercise direct API denial, membership removal and identity changes. No private assessment, notes or unrelated data pass through membership or combined reads.
+Make the audience visible before writing in a wheel. A shared copy starts with a neutral title and warns about current and future group members before confirmation. Verify two distinct personal identities, a separate group and a combined read view. Exercise direct API denial, membership removal and identity changes. No private assessment, notes or unrelated data pass through membership or combined reads.
 
-- [ ] FOUNDATION-02.01 Review existing identity and workspace infrastructure.
-- [ ] FOUNDATION-02.02 Implement personal workspace support.
-- [ ] FOUNDATION-02.03 Implement shared household workspace support.
-- [ ] FOUNDATION-02.04 Implement combined viewing mode.
-- [ ] FOUNDATION-02.05 Implement membership and authorization.
-- [ ] FOUNDATION-02.06 Define explicit assessment-sharing rules.
-- [ ] FOUNDATION-02.07 Add authorization and workspace isolation tests.
+- [x] FOUNDATION-02.01 Review existing identity and workspace infrastructure.
+- [x] FOUNDATION-02.02 Implement personal workspace support.
+- [x] FOUNDATION-02.03 Implement shared household workspace support.
+- [x] FOUNDATION-02.04 Implement combined viewing mode.
+- [x] FOUNDATION-02.05 Implement membership and authorization.
+- [x] FOUNDATION-02.06 Define explicit assessment-sharing rules.
+- [x] FOUNDATION-02.07 Add authorization and workspace isolation tests.
+
+Completed and verified locally using the existing identity, personal workspace, collaborative group and combined summary infrastructure. The [assessment access rules](security.md#assessment-access--foundation-02) and [verification record](implementation-log.md#2026-12-22--foundation-02--personal-and-shared-workspaces) cover selected copies and independent assessments. Next is COMPASS-01, starting with existing compass items and one canonical mission per workspace.
 
 ### COMPASS-01 – Life Compass and mission statements
 

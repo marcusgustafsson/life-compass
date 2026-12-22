@@ -67,3 +67,19 @@ Goal history and everyday summaries require current workspace authorization; gro
 Migration 0012 adds forced-RLS events and recorded participants, a composite workspace/event foreign key, current-member participant INSERT policy and column-scoped event updates. Runtime requests cannot move or delete events. Workspace locks serialize membership-sensitive writes and coherent projections. Unchanged departed participants retain attribution; a new departed/foreign assignment fails. Calendar participants never grant private access or restrict group visibility.
 
 Queries allow at most 42 dates and reject more than 1000 combined projected rows rather than silently truncating. Calendar return URLs validate date and view. Actual authorization loss clears drafts and private views, while temporary refresh errors retain an inert editor until access is rechecked. This internal calendar does not expose a public feed or send data to a calendar provider.
+
+## Assessment access · FOUNDATION-02
+
+| Resource                              | Reader                                                                                              | Writer                                                                            |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Personal assessment and private notes | Personal owner                                                                                      | Personal owner creates an immutable snapshot                                      |
+| Group assessment                      | Current members of that group                                                                       | Members create separate group snapshots                                           |
+| Combined workspace summaries          | Actor’s own personal scope and current memberships                                                  | No write target                                                                   |
+| Selected copy                         | Current destination members, including later joiners, and the author through their publication list | Author publishes by explicit preview and confirmation. Only the author can revoke |
+| Pending invitation                    | No access to group content from the invitation alone                                                | Acceptance requires the specified verified identity                               |
+
+A copy contains its own title, author identity and displayed name, date, destination name, selected area labels and explicitly selected fields. A satisfaction-only copy contains no importance, qualitative text, source IDs, original title or unrelated content. The UI starts with a neutral title. An author may choose a new title. A group assessment is a distinct group record. It is never inferred from member scores.
+
+Removing a member blocks future reads and writes in that workspace. Revocation deletes the published copy and leaves the original and the independent group record unchanged. Revocation cannot retract information already viewed or saved elsewhere. An open recipient screen updates on its next authorized read. No live push channel exists. These rules apply to groups of family or friends, including groups with more than two members. A share targets the group as a whole.
+
+The PostgreSQL-backed planning integration suite exercises direct cross-member read and write denial, separate personal and household snapshots, invitation and membership transitions, score-only projection, outsider denial, revocation and preservation. The overview tests cover actor-scoped membership enumeration and role changes. The planning browser tests cover audience copy, opt-in field selection and confirmation.

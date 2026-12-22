@@ -663,3 +663,147 @@ it('requires a fresh sharing preview if the author profile changed before confir
   expect(refreshed.json().authorName).toBe('Nytt namn');
   await post('alex', '/api/onboarding', { displayName: 'alex' });
 });
+
+it('isolates two personal wheels, an independent household assessment and a revocable score-only copy', async () => {
+  const alex = identities.alex!,
+    bea = identities.bea!;
+  const group = await store.create(alex.id, 'Två perspektiv');
+  const token = randomUUID().replaceAll('-', '').repeat(2);
+  await store.createInvitation(alex.id, group, 'bea@example.test', token);
+  await store.acceptInvitation(bea.id, token);
+  const household = (await store.list(alex.id)).find(
+    (g) => g.id === group,
+  )!.workspaceId;
+  const root = (id: string) => '/api/workspaces/' + id;
+  const record = async (
+    actor: string,
+    id: string,
+    value: number,
+    title: string,
+  ) => {
+    const area = await post(actor, root(id) + '/compass', item('Återhämtning'));
+    expect(area.statusCode).toBe(200);
+    const payload = {
+      title,
+      assessedOn: '2026-12-22',
+      entries: [
+        {
+          ...reflection(area.json().id),
+          satisfaction: value,
+          reflection: title + ' anteckning',
+        },
+      ],
+    };
+    const saved = await post(actor, root(id) + '/assessments', payload);
+    expect(saved.statusCode).toBe(200);
+    return { snapshot: saved.json(), payload };
+  };
+  const mine = await record(
+    'alex',
+    alex.personalWorkspaceId,
+    3,
+    'Min privata reflektion',
+  );
+  const yours = await record(
+    'bea',
+    bea.personalWorkspaceId,
+    9,
+    'Din privata reflektion',
+  );
+  const shared = root(household);
+  expect(
+    (await get('bea', shared + '/assessments')).json().assessments,
+  ).toEqual([]);
+  const ours = await record('bea', household, 8, 'Vår gemensamma reflektion');
+  for (const [actor, other, privateRecord] of [
+    ['alex', bea, yours],
+    ['bea', alex, mine],
+  ] as const) {
+    const endpoint = root(other.personalWorkspaceId) + '/assessments';
+    expect((await get(actor, endpoint)).statusCode).toBe(404);
+    expect(
+      (await post(actor, endpoint, privateRecord.payload)).statusCode,
+    ).toBe(404);
+    const combined = await get(actor);
+    expect(combined.statusCode).toBe(200);
+    expect(combined.body).toContain(household);
+    for (const forbidden of [
+      other.personalWorkspaceId,
+      privateRecord.snapshot.title,
+      privateRecord.snapshot.id,
+    ])
+      expect(combined.body).not.toContain(forbidden);
+    expect(
+      (await get(actor, shared + '/assessments')).json().assessments,
+    ).toEqual([ours.snapshot]);
+  }
+  const copies = shared + '/shared';
+  expect((await get('bea', copies)).json().copies).toEqual([]);
+  const published = await post(
+    'alex',
+    root(alex.personalWorkspaceId) +
+      '/assessments/' +
+      mine.snapshot.id +
+      '/share',
+    {
+      title: 'Delad reflektion',
+      expectedAuthorName: 'alex',
+      destinationWorkspaceId: household,
+      areaIds: [mine.snapshot.entries[0].areaId],
+      fields: ['satisfaction'],
+    },
+  );
+  expect(published.statusCode).toBe(200);
+  const received = await get('bea', copies);
+  expect(received.json().copies).toHaveLength(1);
+  expect(received.json().copies[0].entries).toEqual([
+    { areaTitle: 'Återhämtning', satisfaction: 3 },
+  ]);
+  expect(received.body).not.toContain(mine.snapshot.title);
+  expect(received.body).not.toContain(mine.snapshot.id);
+  expect((await get('outsider', copies)).statusCode).toBe(404);
+  const laterToken = randomUUID().replaceAll('-', '').repeat(2);
+  await store.createInvitation(
+    alex.id,
+    group,
+    'outsider@example.test',
+    laterToken,
+  );
+  expect((await get('outsider', copies)).statusCode).toBe(404);
+  await store.acceptInvitation(identities.outsider!.id, laterToken);
+  expect((await get('outsider', copies)).json()).toEqual(received.json());
+  expect(
+    (await get('outsider', root(alex.personalWorkspaceId) + '/assessments'))
+      .statusCode,
+  ).toBe(404);
+  expect(
+    (
+      await post(
+        'alex',
+        '/api/published-assessments/' + published.json().id + '/revoke',
+        {},
+      )
+    ).statusCode,
+  ).toBe(200);
+  expect((await get('bea', copies)).json().copies).toEqual([]);
+  expect((await get('outsider', copies)).json().copies).toEqual([]);
+  expect(
+    (await get('bea', shared + '/assessments')).json().assessments,
+  ).toEqual([ours.snapshot]);
+  for (const [actor, owner, record] of [
+    ['alex', alex, mine],
+    ['bea', bea, yours],
+  ] as const) {
+    expect(
+      (
+        await get(actor, root(owner.personalWorkspaceId) + '/assessments')
+      ).json().assessments,
+    ).toContainEqual(record.snapshot);
+  }
+  await store.removeMember(alex.id, group, bea.id);
+  expect((await get('bea', shared + '/assessments')).statusCode).toBe(404);
+  expect(
+    (await post('bea', shared + '/assessments', ours.payload)).statusCode,
+  ).toBe(404);
+  expect((await get('bea')).body).not.toContain(household);
+});
