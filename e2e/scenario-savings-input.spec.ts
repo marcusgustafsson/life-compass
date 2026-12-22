@@ -440,7 +440,9 @@ for (const mode of ['cancel', 'workspace', 'denied'] as const)
           .getByRole('combobox', { name: 'Visa arbetsyta' })
           .selectOption(groupWorkspace);
         await page
-          .locator('a[href="/workspaces/' + groupWorkspace + '/finance"]')
+          .locator(
+            'article a[href="/workspaces/' + groupWorkspace + '/finance"]',
+          )
           .click();
         await page
           .getByRole('link', { name: 'Kapitalscenarier', exact: true })

@@ -1,10 +1,132 @@
 # Living implementation roadmap
 
-Updated: 2026-12-22. Source: [requirements](requirements.md). A checked item means verified completion at its stated scope; documented architecture is not implemented security.
+Updated: 2026-12-22. The [requirements](requirements.md) and the December 22 navigation, Life Compass and Life Wheel brief define the active scope. A checked item means verified completion at its stated scope; documented architecture is not implemented security.
 
 ## Status vocabulary
 
 Planned → in progress → implemented/unverified → completed/verified. Blocked names the missing dependency. Only completed/verified items are checked. Deferred phases remain planned, not rejected. Expand later epics into file-level Red–Green–Refactor plans immediately before implementation.
+
+## Current sequence · December 2026
+
+This sequence supersedes the earlier phase ordering below. Pause expansion of recipes, groceries, finance, calendar integrations and other secondary modules. Preserve their existing routes and behavior. Validate each milestone before starting its dependents. Existing capabilities in the historical record must be verified against these criteria before checking off a new task.
+
+Each increment requires a failing behavior test before implementation, passing regression and type checks, review of access and history, keyboard and small-screen checks, documentation and known limitations.
+
+### FOUNDATION-01 – Navigation and application shell
+
+An authenticated user can reach every existing module through Vardag, Riktning and Uppföljning. One link identifies the current destination even on nested routes. Keyboard users can switch contexts, dismiss the mobile menu and restore focus. Reload and history preserve the URL context. Show only authorized choices, real profile, membership, sharing and app settings. Omit Drömmar until implemented.
+
+- [x] FOUNDATION-01.01 Review existing application architecture and components.
+- [x] FOUNDATION-01.02 Review the [saved concept reference](prototype-reference.md). Live inspection remains unavailable.
+- [x] FOUNDATION-01.03 Establish information architecture.
+- [x] FOUNDATION-01.04 Implement application layout.
+- [x] FOUNDATION-01.05 Implement responsive sidebar navigation.
+- [x] FOUNDATION-01.06 Implement route handling.
+- [x] FOUNDATION-01.07 Implement active navigation states.
+- [x] FOUNDATION-01.08 Implement workspace selector.
+- [x] FOUNDATION-01.09 Implement user/profile section.
+- [x] FOUNDATION-01.10 Implement mobile navigation.
+- [x] FOUNDATION-01.11 Add navigation and accessibility tests.
+
+Completed and verified locally. See [the implementation record](implementation-log.md#2026-12-22--foundation-01--navigation-and-application-shell) for the regression run, fixes, focused reruns and limits.
+
+### FOUNDATION-02 – Personal and shared workspaces
+
+Verify two distinct personal identities, a separate group and a combined read view. Exercise direct API denial, membership removal and identity changes. No private assessment, notes or unrelated data pass through membership or combined reads.
+
+- [ ] FOUNDATION-02.01 Review existing identity and workspace infrastructure.
+- [ ] FOUNDATION-02.02 Implement personal workspace support.
+- [ ] FOUNDATION-02.03 Implement shared household workspace support.
+- [ ] FOUNDATION-02.04 Implement combined viewing mode.
+- [ ] FOUNDATION-02.05 Implement membership and authorization.
+- [ ] FOUNDATION-02.06 Define explicit assessment-sharing rules.
+- [ ] FOUNDATION-02.07 Add authorization and workspace isolation tests.
+
+### COMPASS-01 – Life Compass and mission statements
+
+Each person and group can revise one canonical mission with history, values, principles, roles, areas and aspirations. Editing one context updates its dashboard and relevant flows without affecting any other context.
+
+- [ ] COMPASS-01.01 Implement the Life Compass domain.
+- [ ] COMPASS-01.02 Implement personal mission statements.
+- [ ] COMPASS-01.03 Implement shared mission statements.
+- [ ] COMPASS-01.04 Implement guiding principles.
+- [ ] COMPASS-01.05 Implement personal life areas.
+- [ ] COMPASS-01.06 Implement life roles.
+- [ ] COMPASS-01.07 Implement Life Compass interface.
+- [ ] COMPASS-01.08 Implement mission statement dashboard integration.
+- [ ] COMPASS-01.09 Add persistence and authorization tests.
+
+### WHEEL-01 – Individual Life Wheel
+
+Support nine default areas and stable identities across add, rename, reorder and archive. Preserve historical labels, definitions, scores and text. Keep optional 1–10 importance, satisfaction and desired state distinct from missing data. Compare dimensions and history in radar and text with qualitative prompts, without a composite score.
+
+- [ ] WHEEL-01.01 Define the Life Wheel domain model.
+- [ ] WHEEL-01.02 Implement customizable life areas.
+- [ ] WHEEL-01.03 Implement importance assessments.
+- [ ] WHEEL-01.04 Implement current satisfaction assessments.
+- [ ] WHEEL-01.05 Implement desired state assessments.
+- [ ] WHEEL-01.06 Implement qualitative reflections.
+- [ ] WHEEL-01.07 Implement assessment editing.
+- [ ] WHEEL-01.08 Implement radar visualization.
+- [ ] WHEEL-01.09 Implement accessible comparison tables.
+- [ ] WHEEL-01.10 Implement historical assessment snapshots.
+- [ ] WHEEL-01.11 Implement dashboard overview.
+- [ ] WHEEL-01.12 Add unit, integration and component tests.
+
+### WHEEL-02 – Shared insights and partner comparison
+
+Verify explicit, revocable grants for selected assessments, fields and areas. Scores never imply notes. Compare only stable or intentionally mapped identities and explain unmatched areas. Show mine, partner, comparison and independently authored group views. Use open questions about differences.
+
+- [ ] WHEEL-02.01 Implement explicit sharing of assessments.
+- [ ] WHEEL-02.02 Implement granular sharing of dimensions and reflections.
+- [ ] WHEEL-02.03 Implement revocation of sharing.
+- [ ] WHEEL-02.04 Implement partner Life Wheel view.
+- [ ] WHEEL-02.05 Implement side-by-side comparison.
+- [ ] WHEEL-02.06 Implement radar chart overlays.
+- [ ] WHEEL-02.07 Implement comparable life-area mapping.
+- [ ] WHEEL-02.08 Implement reflection prompts.
+- [ ] WHEEL-02.09 Implement the independent shared Life Wheel.
+- [ ] WHEEL-02.10 Add privacy and end-to-end tests.
+
+### EXERCISES-01 – Guided foundational exercises
+
+Verify personal and group introductions, progress, optional completion, history, next actions and explicit sharing. Resume private drafts safely. Mission, values and custom roles feed their canonical records by user choice.
+
+- [ ] EXERCISES-01.01 Establish a reusable guided exercise structure.
+- [ ] EXERCISES-01.02 Implement Mission Statement exercise.
+- [ ] EXERCISES-01.03 Implement Personal Values exercise.
+- [ ] EXERCISES-01.04 Implement Life Roles exercise.
+- [ ] EXERCISES-01.05 Implement draft persistence.
+- [ ] EXERCISES-01.06 Implement save and resume.
+- [ ] EXERCISES-01.07 Implement completed exercise history.
+- [ ] EXERCISES-01.08 Implement explicit sharing controls.
+- [ ] EXERCISES-01.09 Add end-to-end tests.
+
+### EXERCISES-02 – Everyday alignment exercises
+
+After validating the foundation, test manual time estimates alongside importance, non-clinical energy reflection, ideal weekdays and weekends, and one-, five- and ten-year shared aspirations. Avoid automatic calendar access or target allocations.
+
+- [ ] EXERCISES-02.01 Implement Time Audit.
+- [ ] EXERCISES-02.02 Implement Energy Audit.
+- [ ] EXERCISES-02.03 Implement Ideal Everyday Life.
+- [ ] EXERCISES-02.04 Implement Shared Future Vision.
+- [ ] EXERCISES-02.05 Establish connections to Life Wheel insights.
+- [ ] EXERCISES-02.06 Add automated tests.
+
+### INTEGRATION-01 – Consolidated experience
+
+Verify authorized missions, latest wheel, assessment entry, reflection prompts, exercises and shared insights on the dashboard. Require intent to turn reflections into supported goals, priorities or tasks and explicit sharing for shared goals. Preserve reflections without unsupported actions.
+
+- [ ] INTEGRATION-01.01 Integrate authorized insights with the dashboard.
+- [ ] INTEGRATION-01.02 Connect mission statements with future planning.
+- [ ] INTEGRATION-01.03 Enable reflection-to-action workflows where supported.
+- [ ] INTEGRATION-01.04 Validate personal and shared user journeys.
+- [ ] INTEGRATION-01.05 Validate the complete mobile experience.
+- [ ] INTEGRATION-01.06 Run regression tests.
+- [ ] INTEGRATION-01.07 Update documentation and roadmap.
+- [ ] INTEGRATION-01.08 Review the next product milestone.
+
+## Earlier delivery record and deferred backlog
 
 ## Phase 0 — Product and architecture foundation
 
@@ -284,7 +406,7 @@ In progress. The manual recipe, serving and dinner flows are verified locally. S
 
 #### FOOD-04 · P0 · Inköpslista · depends on FOOD-02 and FOOD-03
 
-Next up. Start with server-derived recipe contributions, independent manual quantities and item-level fulfillment. The weekly quantity preview is read-only.
+Deferred food work includes server-derived recipe contributions, independent manual quantities and item-level fulfillment. The weekly quantity preview is read-only.
 
 - [ ] Journey 1. Scale 4→2→6 from snapshots. Retain exact sources. Journey 6. Reconcile replacements and removals, preserving manual and direct additions. Reconfirm changed quantities and prove replay safety.
 - [ ] Journey 2. Two members see independent edits, with per-item concurrency, optimistic rollback, reconnect and clear offline messaging. Verify store categories, quick add, edit, search, counts, at-home, purchased, undo and confirmed clear on mobile.
@@ -403,7 +525,7 @@ Minor deferred: retry demo uses Storybook Reload story for reset; its check-agai
 
 2026-12-20: phases 4.1–4.3 passed local review and 164 tests (26 unit/API/component/contract, 39 PostgreSQL, 4 infrastructure, 34 app browser, 61 catalog). See the [execution record](implementation-log.md) for scope and deferred minor follow-ups.
 
-Current priority: the warm glass design is accepted and a connected [local demonstration](demo-data.md) is implemented and verified locally. Native progress, Life Wheel and financial-history visualizations are completed and verified locally after the single review. Monthly savings/expense persistence and UI are implemented and independently reviewed, with658 local tests passing; delivery evidence is tracked in the [savings plan](superpowers/plans/2026-12-21-savings-expenses.md). Hosted signup and an AWS test environment follow the concrete cost and operational approval gates.
+Earlier delivery record. The warm glass design is accepted and a connected [local demonstration](demo-data.md) is implemented and verified locally. Native progress, Life Wheel and financial-history visualizations are completed and verified locally after the single review. Monthly savings/expense persistence and UI are implemented and independently reviewed, with658 local tests passing; delivery evidence is tracked in the [savings plan](superpowers/plans/2026-12-21-savings-expenses.md). Hosted signup and an AWS test environment follow the concrete cost and operational approval gates.
 
 2026-12-20: phase 5 local verification passes 209 tests (33 unit/API/component/contract, 49 PostgreSQL, 4 infrastructure, 62 app browser, 61 catalog), including independent-review regressions. Locked installation, typecheck, lint, formatting, application/catalog builds and credential-free synth passed. Additive migrations 0006–0008 are applied locally; hosted release gates remain open. See [PR checks](https://github.com/marcusgustafsson/life-compass/pull/1/checks) for GitHub delivery status.
 

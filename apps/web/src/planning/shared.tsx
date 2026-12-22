@@ -71,7 +71,12 @@ export function WorkspaceFrame({
     >
       <div className={styles.page} key={id}>
         <p className={styles.context}>
-          {workspace.kind === 'personal' ? m.personal : workspace.name}
+          <span>
+            {workspace.kind === 'personal' ? m.personal : workspace.name}
+          </span>
+          <Link className={styles.changeWorkspace} to={'/overview/' + id}>
+            {m.overview}
+          </Link>
         </p>
         <nav
           ref={navigation}

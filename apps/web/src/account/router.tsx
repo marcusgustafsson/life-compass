@@ -15,7 +15,8 @@ import { SharingPage } from '../planning/sharing';
 import { WheelPage } from '../planning/wheel';
 import { CompassPage } from '../planning/compass';
 import { OverviewPage } from '../overview/page';
-import { sv } from '../messages/sv';
+import { WorkspaceSelector, useWorkspaceView } from '../workspace-navigation';
+import { MemberNavigation } from '../member-navigation';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import {
   BrowserRouter,
@@ -109,12 +110,34 @@ function AccountRoutes() {
   }, [client, userId]);
   const previousPath = useRef(location.pathname);
   useEffect(() => {
+    if (previousPath.current === location.pathname) return;
     const withinOverview =
       previousPath.current.startsWith('/overview') &&
       location.pathname.startsWith('/overview');
     previousPath.current = location.pathname;
     if (!withinOverview) document.getElementById('main-content')?.focus();
   }, [location.pathname]);
+  const member =
+    !remoteLogout && !resetting && !authChanged && query.data?.user?.onboarded
+      ? query.data.user
+      : undefined;
+  const showMenu = member && !query.isFetching && !query.isError;
+  const view = useWorkspaceView(member?.id, location.pathname);
+  const [compact, setCompact] = useState(() => {
+    try {
+      return localStorage.getItem('kompass-compact-menu') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const changeDensity = (value: boolean) => {
+    setCompact(value);
+    try {
+      localStorage.setItem('kompass-compact-menu', value ? '1' : '0');
+    } catch {
+      /* Session only when storage is disabled. */
+    }
+  };
   let content;
   if (remoteLogout) content = <SignInRequired />;
   else if (resetting || authChanged) content = <Loading />;
@@ -347,7 +370,7 @@ function AccountRoutes() {
                 path="/overview/:id?"
                 element={
                   session.user ? (
-                    <OverviewPage session={session} />
+                    <OverviewPage session={session} view={view} />
                   ) : (
                     <SignInRequired />
                   )
@@ -355,7 +378,14 @@ function AccountRoutes() {
               />
               <Route
                 path="/account"
-                element={<AccountPage session={session} />}
+                element={
+                  <AccountPage
+                    session={session}
+                    compact={compact}
+                    changeDensity={changeDensity}
+                    refresh={() => query.refetch()}
+                  />
+                }
               />
               <Route
                 path="/groups"
@@ -398,13 +428,9 @@ function AccountRoutes() {
     <Shell
       currentPath={location.pathname}
       accountMode
-      sectionLabel={
-        location.pathname.startsWith('/overview')
-          ? sv.overview
-          : location.pathname.startsWith('/workspaces/')
-            ? sv.planning
-            : sv.account
-      }
+      compact={compact}
+      selector={showMenu ? <WorkspaceSelector view={view} /> : undefined}
+      navigation={showMenu ? <MemberNavigation view={view} /> : undefined}
     >
       {content}
     </Shell>

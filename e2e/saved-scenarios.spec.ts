@@ -399,7 +399,7 @@ test('a pending save cannot leak into a different workspace', async ({
     .getByRole('combobox', { name: 'Visa arbetsyta' })
     .selectOption(groupWorkspace);
   await page
-    .locator('a[href="/workspaces/' + groupWorkspace + '/finance"]')
+    .locator('article a[href="/workspaces/' + groupWorkspace + '/finance"]')
     .click();
   await page
     .getByRole('link', { name: 'Kapitalscenarier', exact: true })

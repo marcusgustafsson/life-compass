@@ -7,6 +7,11 @@ import { AccountPage } from './account';
 import { ErrorNotice } from './shared';
 import { ApiError } from './api';
 afterEach(cleanup);
+const preferences = {
+  compact: false,
+  changeDensity: () => {},
+  refresh: async () => {},
+};
 it('offers real provider registration and preserves the invitation return path without fictional login controls', () => {
   const path = '/join/' + 'A'.repeat(43);
   render(
@@ -14,6 +19,7 @@ it('offers real provider registration and preserves the invitation return path w
       initialEntries={['/account?returnTo=' + encodeURIComponent(path)]}
     >
       <AccountPage
+        {...preferences}
         session={{ mode: 'cognito', user: null, csrfToken: 'test' }}
       />
     </MemoryRouter>,
@@ -46,6 +52,7 @@ it('rejects external return paths and explains disabled account configuration', 
   render(
     <MemoryRouter initialEntries={['/account?returnTo=https://elsewhere.test']}>
       <AccountPage
+        {...preferences}
         session={{ mode: 'cognito', user: null, csrfToken: 'test' }}
       />
     </MemoryRouter>,
@@ -59,6 +66,7 @@ it('offers explicit demo sign-in only in development when requested', () => {
   const { rerender } = render(
     <MemoryRouter initialEntries={['/account?demo=1&returnTo=/overview']}>
       <AccountPage
+        {...preferences}
         session={{ mode: 'development', user: null, csrfToken: 'test' }}
       />
     </MemoryRouter>,
@@ -72,6 +80,7 @@ it('offers explicit demo sign-in only in development when requested', () => {
   rerender(
     <MemoryRouter initialEntries={['/account?demo=1&returnTo=/overview']}>
       <AccountPage
+        {...preferences}
         session={{ mode: 'cognito', user: null, csrfToken: 'test' }}
       />
     </MemoryRouter>,
