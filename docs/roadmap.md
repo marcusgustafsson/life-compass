@@ -8,6 +8,8 @@ Planned → in progress → implemented/unverified → completed/verified. Block
 
 ## Current sequence · December 2026
 
+Use main for ongoing work. The consolidated baseline includes the overview checklist and Food through 05C. See [migration compatibility](adr/0032-converging-migration-histories.md). Food 05D and 05E remain open.
+
 This sequence supersedes the earlier phase ordering below. Pause expansion of recipes, groceries, finance, calendar integrations and other secondary modules. Preserve their existing routes and behavior. Validate each milestone before starting its dependents. Existing capabilities in the historical record must be verified against these criteria before checking off a new task.
 
 Each increment requires a failing behavior test before implementation, passing regression and type checks, review of access and history, keyboard and small-screen checks, documentation and known limitations.
@@ -439,12 +441,13 @@ The weekly menu previews dinner requirements. The shopping list combines those r
 
 #### FOOD-05 · P0 · Integration · depends on FOOD-04 and 6.3
 
-Next up. Reuse the task domain for shopping responsibility.
+The task integration is [verified locally](implementation-log.md#2026-12-22--shopping-responsibility). The [overview and live calendar](implementation-log.md#2026-12-22--food-on-the-overview-and-calendar) are also verified locally. The [first four steps of shared weekly planning](implementation-log.md#2026-12-22--resumable-shared-weekly-planning) are verified locally. Next, bring the selected meal and shopping week into the guided flow.
 
-- [ ] 05A. Link one task per workspace and shopping week. Verify assignment, date changes, retries, membership and visibility in tasks, calendar and overview. Preserve unrelated fields and changes made directly on the task.
-
-- [ ] 05B. Dashboard dinner, week and shopping actions and calendar meals. Journey 3 denies indirect reads, references and writes across all projections.
-- [ ] Journey 4. Add resumable Vår veckostund covering check-in, calendar, priorities, responsibilities, meals, groceries and immutable summary. Verify task date and reassignment without duplication.
+- [x] 05A. Link one task per workspace and shopping week. Verify assignment, date changes, retries, membership and visibility in tasks, calendar and overview. Preserve unrelated fields and changes made directly on the task.
+- [x] 05B. Dashboard dinner, week and shopping actions and calendar meals. Journey 3 denies indirect reads, references and writes across all projections.
+- [x] 05C. Start and resume **Vår veckostund** for a shared workspace and Monday. Verify reload, concurrent changes and revoked membership. Keep private check-ins private and group contributions author-owned. Reuse the weekly plan for calendar, priorities and responsibilities.
+- [ ] 05D. After 05C, plan dinners against the selected week's calendar, review groceries, mark items at home and change the shopper and date. Verify both members see the same saved dinners, list and single task, including a trip before the week starts.
+- [ ] 05E. After 05D, complete Journey 4 with an explicit summary preview and immutable save. Include dinners, unplanned days, required groceries, shopper and date. Verify stale preview rejection, safe retries and unchanged history after subsequent meal, task and shopping edits.
 
 #### FOOD-06 · P1 · Reuse · depends on FOOD-04
 

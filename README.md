@@ -30,6 +30,8 @@ pnpm db:migrate
 pnpm dev
 ```
 
+For an existing development database, back it up and run migrations from main only. See [supported upgrade histories](docs/adr/0032-converging-migration-histories.md) before switching from a feature checkout.
+
 Open http://localhost:5173. Vite proxies `/health`, `/api` and `/auth` to the API at `127.0.0.1:3001`. PostgreSQL listens only on `127.0.0.1:55432`. If that port is occupied, set `KOMPASS_DB_PORT` and adjust database URLs. The API uses `kompass_app`; migrations use `kompass_owner`. Do not substitute the owner URL into the API configuration.
 
 For a populated fictional account, run `pnpm demo:seed` while the app is running (first setup takes about two minutes), then open [Alex Demo](http://localhost:5173/account?demo=1&returnTo=/overview) and choose **Öppna demokontot**. It includes connected examples throughout the implemented areas and a separate group with Sam Demo. Re-running preserves your edits. Select a workspace to see goal progress and milestones, compare Life Wheel assessments, or explore saved financial history per currency. See the [demo guide](docs/demo-data.md) for what to explore and development-only limits.
@@ -40,13 +42,23 @@ Public technical endpoints: `/health/live`, `/health/ready`, `/openapi.json`. Ac
 
 Open **Kalender** from the workspace overview to compare Monday through Sunday. Use the right arrow beside **Idag** for next week. On a phone, choose a date to change the timeline and scroll down for the other days. **Planering** toggles saved priorities, workspace tasks without a planned date and unfinished milestones for the selected week. Open **Visa tider och deltagare** for full details when titles are clipped. Short, crowded or irregular days show a chronological list with exact times. The schedule uses Kompass data only.
 
-Open [Mat & inköp](http://localhost:5173/food) after local sign-in and migration through 0021. With one group this opens its collection. With several groups choose the destination. For a private recipe use **Mitt liv → Mat & inköp** from the overview. **Nytt recept** accepts one instruction per line and decimal commas. Leave both amount and unit empty for seasoning to taste. Cooking portions and checks reset on reopening. Group members can edit shared recipes, while favorites stay personal.
+For **Vår veckostund**, open a group in [Översikt](http://localhost:5173/overview), choose **Veckoplanering** and select the week. **Starta veckostunden** opens the group's check-in and creates a blank weekly plan only if needed. **Öppna min privata vecka** leads to the same dates in Mitt liv. Use the group reflection only for what you choose to share. Review the calendar, edit weekly priorities and assign planned tasks in **Ansvar**. The food and grocery links use that same group and week.
+
+Save form edits explicitly. The group step is saved whenever you change steps. **Pausa veckostunden** returns to the ordinary week. Any current member can select **Fortsätt veckostunden** there, including after reloading or switching devices. If someone moved on, choose **Visa gruppens steg** to pick up their position. This first part of the guide does not produce a historical planning summary.
+
+Open [Mat & inköp](http://localhost:5173/food) after local sign-in and migration through 0027 on main. With one group this opens its collection. With several groups choose the destination. For a private recipe use **Mitt liv → Mat & inköp** from the overview. **Nytt recept** accepts one instruction per line and decimal commas. Leave both amount and unit empty for seasoning to taste. Cooking portions and checks reset on reopening. Group members can edit shared recipes, while favorites stay personal.
 
 Choose **Mat för veckan** from the collection, a recipe or a selected planning week. Opening it from a recipe preselects that recipe when you choose a free day. Use **Ändra middag** to change portions, replace, move, copy, remove or explicitly update a saved recipe version. **Laga middag** opens the recipe as planned. The cooking controls only affect this cooking session.
 
 Expand **Inköpskategori och anteckningar** in the recipe editor and set **Gemensamt inköpsnamn** to the same value in two recipes to confirm a shared ingredient. A renamed row needs confirmation again. Open a quantity under **Veckans ingredienser** to see its contributing meals.
 
+On [Översikt](http://localhost:5173/overview), **Mat & inköp** shows the current week in the workspace's time zone. The combined view uses your only group or, with no groups, your personal workspace. With several groups, choose **Arbetsyta för mat** first. Check the workspace name before adding anything. A specific overview always uses that workspace.
+
+Use **Planera middag** or select a weekday to fill a gap. **Ändra middag** changes the meal or serving count. **Visa recept** opens the saved cooking version. Type a grocery and press Enter, or check off one of the first four remaining items. **Öppna inköpslistan** leads to all items, undo and shopping responsibility. Open a **Middag** link in the day, week or month calendar to reach that meal week.
+
 Open **Inköpslista** from the collection or a selected meal week. Dinners automatically supply their required ingredients. From an open recipe, **Lägg i inköpslistan** adds another copy for a chosen week and serving count without scheduling dinner. Optional ingredients are excluded. Enter a manual item and press Enter, or open **Mängd och kategori** for quantity, unit, a custom store section and an optional matching name. Different recipes and manual rows only sum when the same shopping name and compatible units are confirmed.
+
+Use **Planera inköp** on that list to choose a current workspace member and a shopping date. The date may precede the meal week. **Ändra inköp** updates the same task. **Visa i kalendern** opens the shopping day. The overview shows one open shopping task per workspace and links back to the original list. Use **Uppgifter** to pause, complete, restore or archive the task. Checking groceries and completing a task are independent.
 
 Choose **Till varorna** to jump to the first visible checkbox. Use **•••** for sources, manual edits, removal or **Finns hemma**. Check a row to mark it purchased and use **Ångra** to undo. A changed total needs a fresh check. **Rensa köpta** hides confirmed purchases for this week. Under **Dolda tillägg** you can remove a hidden extra permanently from that week. Changes sync while the list is open and online. A group shares one list per week. Personal lists stay private.
 

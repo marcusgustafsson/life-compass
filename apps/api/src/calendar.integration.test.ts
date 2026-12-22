@@ -556,6 +556,28 @@ it('rejects invalid or overfull ranges explicitly instead of silently truncating
   const full = await get('alex', view(p));
   expect(full.statusCode).toBe(200);
   expect(full.json().events.length + full.json().tasks.length).toBe(1000);
+  const date = '2027-01-04';
+  const menu = p + '/food/weeks/' + date;
+  const planned = await post('alex', menu, {
+    action: 'text',
+    title: 'Soppa',
+    servings: 2,
+    expected: null,
+    date,
+  });
+  expect(planned.statusCode).toBe(200);
+  const withDinner = await get('alex', view(p));
+  expect(withDinner.statusCode).toBe(400);
+  expect(withDinner.json().code).toBe('RANGE_TOO_LARGE');
+  expect(
+    (
+      await post('alex', menu, {
+        action: 'remove',
+        expected: planned.json().meals[0].revision,
+        date,
+      })
+    ).statusCode,
+  ).toBe(200);
   expect(
     (
       await post(

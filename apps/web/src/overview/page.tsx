@@ -1,3 +1,5 @@
+import { FoodOverview } from '../food/dashboard';
+import { Revalidation, accessDenied } from '../account/revalidation';
 import { TaskChecklist } from './task-checklist';
 import { x as exerciseMessages } from '../planning/exercise-messages';
 import { WheelSummary } from '../planning/wheel-summary';
@@ -15,13 +17,17 @@ import { gm } from '../planning/goal-messages';
 import { AnnualSummary } from '../planning/annual-summary';
 import { a } from '../planning/annual-messages';
 import { useId } from 'react';
-import { title, type WorkspaceView } from '../workspace-navigation';
+import {
+  selectorLabel,
+  title,
+  type WorkspaceView,
+} from '../workspace-navigation';
 import { Link } from 'react-router';
 
 import { type WorkspaceSummary } from '@kompass/contracts/overview';
 import type { Session } from '@kompass/contracts/accounts';
 import { ApiError } from '../account/api';
-import { Loading, ErrorNotice } from '../account/shared';
+import { ErrorNotice } from '../account/shared';
 import { m } from './messages';
 import styles from './overview.module.css';
 import scene from '../assets/warm-journal.jpg';
@@ -146,11 +152,14 @@ export function OverviewPage({
   view: WorkspaceView;
 }) {
   const actor = session.user!.id;
-  const { context, selected, choices, error, loading } = view;
+  const { context, selected, choices, loading } = view;
+  const error =
+    [selected.error, choices.error].find(accessDenied) ?? view.error;
+  let failure;
   if (error) {
     const denied =
       error instanceof ApiError && [400, 404].includes(error.status);
-    return (
+    failure = (
       <div className={styles.page}>
         <h1>{denied ? m.deniedTitle : m.errorTitle}</h1>
         {denied ? (
@@ -169,7 +178,7 @@ export function OverviewPage({
     );
   }
   const workspaces = selected.data?.workspaces ?? [];
-  const current = !loading ? workspaces[0] : undefined;
+  const current = workspaces[0];
   const target =
     context === 'all' ? workspaces.find((w) => w.kind === 'personal') : current;
   const groups = workspaces.filter((w) => w.kind === 'group');
@@ -180,88 +189,99 @@ export function OverviewPage({
   return (
     <div className={styles.page}>
       <span className={styles.kicker}>{m.kicker}</span>
-      {loading ? (
-        <Loading />
-      ) : (
-        <>
-          <header className={styles.hero}>
-            <div className={styles.heroContent}>
-              <h1>{heading}</h1>
-              <p className={styles.heroAccent}>{m.heroAccent}</p>
-              <p className={styles.lead}>
-                {context === 'all'
-                  ? together
-                    ? m.togetherLead(together.name)
-                    : m.combinedLead
-                  : current?.kind === 'personal'
-                    ? m.personalLead
-                    : m.groupLead}
-              </p>
-              {target && (
-                <div className={styles.heroLinks}>
-                  <Link
-                    className={styles.primaryLink}
-                    to={'/workspaces/' + target.id + '/compass?exercises=1'}
-                  >
-                    {exerciseMessages.heading}
-                    <Icon name="arrow" />
-                  </Link>
-                  {together && (
+      <Revalidation pending={loading} error={error} fallback={failure}>
+        {selected.data && (
+          <>
+            <header className={styles.hero}>
+              <div className={styles.heroContent}>
+                <h1>{heading}</h1>
+                <p className={styles.heroAccent}>{m.heroAccent}</p>
+                <p className={styles.lead}>
+                  {context === 'all'
+                    ? together
+                      ? m.togetherLead(together.name)
+                      : m.combinedLead
+                    : current?.kind === 'personal'
+                      ? m.personalLead
+                      : m.groupLead}
+                </p>
+                {target && (
+                  <div className={styles.heroLinks}>
+                    <Link
+                      className={styles.primaryLink}
+                      to={'/workspaces/' + target.id + '/compass?exercises=1'}
+                    >
+                      {exerciseMessages.heading}
+                      <Icon name="arrow" />
+                    </Link>
+                    {together && (
+                      <Link
+                        className={styles.weekLink}
+                        aria-label={m.together(together.name)}
+                        to={
+                          '/workspaces/' + together.id + '/compass?exercises=1'
+                        }
+                      >
+                        {m.togetherLabel}
+                        <Icon name="people" />
+                      </Link>
+                    )}
                     <Link
                       className={styles.weekLink}
-                      aria-label={m.together(together.name)}
-                      to={'/workspaces/' + together.id + '/compass?exercises=1'}
+                      to={'/workspaces/' + target.id + '/week'}
                     >
-                      {m.togetherLabel}
-                      <Icon name="people" />
+                      {m.planWeek}
+                      <Icon name="calendar" />
                     </Link>
-                  )}
-                  <Link
-                    className={styles.weekLink}
-                    to={'/workspaces/' + target.id + '/week'}
-                  >
-                    {m.planWeek}
-                    <Icon name="calendar" />
-                  </Link>
-                </div>
-              )}
-            </div>
-            <img
-              className={styles.scene}
-              data-scene="overview"
-              src={scene}
-              alt=""
-              width="1536"
-              height="1024"
-            />
-          </header>
-          {target && (
-            <TaskChecklist
-              key={actor + context}
-              session={session}
-              initial={target}
-              workspaces={workspaces}
-            />
-          )}
-          <section aria-label={m.workspaces} className={styles.cards}>
-            {workspaces.map((workspace) => (
-              <Card
-                actor={actor}
-                key={workspace.id}
-                workspace={workspace}
-                combined={context === 'all'}
+                  </div>
+                )}
+              </div>
+              <img
+                className={styles.scene}
+                data-scene="overview"
+                src={scene}
+                alt=""
+                width="1536"
+                height="1024"
               />
-            ))}
-          </section>
-          <section className={styles.next}>
-            <h2>{m.nextTitle}</h2>
-            <p>{m.next}</p>
-            <div className={styles.actions}>
-              <Link to="/groups">{m.manageGroups}</Link>
-            </div>
-          </section>
-        </>
-      )}
+            </header>
+            {target && (
+              <TaskChecklist
+                key={'tasks:' + actor + context}
+                session={session}
+                initial={target}
+                workspaces={workspaces}
+              />
+            )}
+            <FoodOverview
+              key={'food:' + actor + context}
+              session={session}
+              choices={workspaces.map((w) => ({
+                id: w.id,
+                kind: w.kind,
+                label: selectorLabel(w, workspaces),
+              }))}
+            />
+            <section aria-label={m.workspaces} className={styles.cards}>
+              {workspaces.map((workspace) => (
+                <Card
+                  actor={actor}
+                  key={workspace.id}
+                  workspace={workspace}
+                  combined={context === 'all'}
+                />
+              ))}
+            </section>
+            <section className={styles.next}>
+              <h2>{m.nextTitle}</h2>
+              <p>{m.next}</p>
+              <div className={styles.actions}>
+                <Link to="/groups">{m.manageGroups}</Link>
+              </div>
+            </section>
+          </>
+        )}
+      </Revalidation>
     </div>
   );
 }

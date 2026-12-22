@@ -3,6 +3,7 @@ import type pg from 'pg';
 import { z } from 'zod';
 import { workspaceParams } from '@kompass/contracts/planning';
 import {
+  foodDashboard,
   shoppingCommand,
   shoppingList,
   mealCommand,
@@ -127,6 +128,17 @@ export function registerFoodRoutes(
   }
   weeklyResource(weeks, mealCommand, mealWeek, meals.read, meals.save);
   const shopping = createShoppingStore(pool);
+  app.get(
+    '/api/workspaces/:id/food/dashboard',
+    {
+      schema: {
+        params: json(workspaceParams),
+        response: responses(foodDashboard),
+      },
+    },
+    (req) =>
+      shopping.dashboard(actor(req), workspaceParams.parse(req.params).id),
+  );
   weeklyResource(
     '/api/workspaces/:id/food/shopping/:week',
     shoppingCommand,

@@ -302,3 +302,53 @@ test('refreshes selector membership when switching between specific workspaces',
     await other.close();
   }
 });
+
+test('keeps a single checklist and food panel when revisiting cached workspaces', async ({
+  page,
+  system,
+}) => {
+  const u = await login(page, system.url, 'merge@example.test');
+  const g = await command(page, system.url, '/api/groups', { name: 'Hemma' });
+  const id = (
+    await (await page.request.get(system.url + '/api/groups/' + g.id)).json()
+  ).workspaceId;
+  await command(
+    page,
+    system.url,
+    '/api/workspaces/' + u.personalWorkspaceId + '/tasks',
+    { title: 'Bara min uppgift' },
+  );
+  await page.goto(system.url + '/overview/' + id);
+  const select = page.getByRole('combobox', { name: 'Visa arbetsyta' });
+  const list = page.getByRole('region', { name: 'Checklista', exact: true });
+  const food = page.getByRole('region', { name: 'Mat & inköp', exact: true });
+  const task = list.getByLabel('Ny uppgift', { exact: true });
+  const grocery = food.getByLabel('Vara', { exact: true });
+  await expect(task).toBeVisible();
+  await expect(grocery).toBeVisible();
+  await select.selectOption(u.personalWorkspaceId);
+  await expect(
+    list.getByText('Bara min uppgift', { exact: true }),
+  ).toBeVisible();
+  await task.fill('Mitt utkast');
+  await grocery.fill('Min vara');
+  await select.selectOption(id);
+  await expect(
+    page.getByRole('heading', { name: 'Hemma', level: 1 }),
+  ).toBeVisible();
+  await expect(list).toHaveCount(1);
+  await expect(food).toHaveCount(1);
+  await expect(list.getByText('Bara min uppgift', { exact: true })).toHaveCount(
+    0,
+  );
+  await expect(task).toHaveValue('');
+  await expect(grocery).toHaveValue('');
+  await select.selectOption(u.personalWorkspaceId);
+  await expect(
+    list.getByText('Bara min uppgift', { exact: true }),
+  ).toBeVisible();
+  await expect(list).toHaveCount(1);
+  await expect(food).toHaveCount(1);
+  await expect(task).toHaveValue('');
+  await expect(grocery).toHaveValue('');
+});

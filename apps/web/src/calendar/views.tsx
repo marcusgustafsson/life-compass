@@ -1,3 +1,4 @@
+import { DinnerLink } from './dinner-link';
 import { rm } from '../recurrence/messages';
 import type { CSSProperties } from 'react';
 import { Link } from 'react-router';
@@ -95,6 +96,7 @@ export function CalendarViews({
   return (
     <ol className={styles.days} data-mode={mode}>
       {data.days.map((day, index) => {
+        const dinner = data.dinners?.find((d) => d.date === day.date);
         const events = data.events.filter(
           (event) => !event.archived && eventOnDay(event, day),
         );
@@ -130,6 +132,11 @@ export function CalendarViews({
               </Link>
             </h2>
             <ul className={styles.entries}>
+              {dinner && (
+                <li className={styles.entry}>
+                  <DinnerLink id={id} dinner={dinner} />
+                </li>
+              )}
               {events.map((event) => (
                 <EventEntry
                   key={event.id}
@@ -172,9 +179,10 @@ export function CalendarViews({
                 </li>
               ))}
             </ul>
-            {!events.length && !tasks.length && !milestones.length && (
-              <p className={styles.empty}>{cm.empty}</p>
-            )}
+            {!dinner &&
+              !events.length &&
+              !tasks.length &&
+              !milestones.length && <p className={styles.empty}>{cm.empty}</p>}
           </li>
         );
       })}

@@ -1,4 +1,7 @@
 import { z } from 'zod';
+import { calendarDate, dinnerSummary } from './calendar';
+import { weekDate } from './weekly';
+import { taskSchema } from './everyday';
 const validText = (s: string) =>
   !s.includes(String.fromCharCode(0)) && !/[\uD800-\uDFFF]/u.test(s);
 const line = (max: number) =>
@@ -148,7 +151,7 @@ export const mealCommand = z.discriminatedUnion('action', [
 export const mealDTO = z.object({
   date: mealDay,
   revision: uuid,
-  kind: z.enum(['recipe', 'text', 'leftovers', 'out']),
+  kind: dinnerSummary.shape.kind,
   title: optionalText(100),
   servings: slot.servings,
   recipeId: uuid.nullable(),
@@ -175,6 +178,13 @@ const token = z.string().regex(/^[a-f0-9]{64}$/);
 const ref = { id: token, expected: token };
 const fulfillment = z.enum(['open', 'purchased', 'home']);
 export const shoppingCommand = z.discriminatedUnion('action', [
+  z.strictObject({
+    action: z.literal('assign'),
+    requestId: uuid,
+    assigneeId: uuid,
+    plannedDate: calendarDate,
+    expectedVersion: version.nullable(),
+  }),
   z.strictObject({ action: z.literal('add'), requestId: uuid, item: grocery }),
   z.strictObject({
     action: z.literal('recipe'),
@@ -236,6 +246,19 @@ export const shoppingItem = z.object({
   sources: z.array(source),
 });
 export const shoppingList = z.object({
+  assignees: z.array(z.object({ id: z.uuid(), name: z.string() })),
+  task: taskSchema
+    .pick({
+      id: true,
+      title: true,
+      assigneeId: true,
+      assigneeName: true,
+      plannedDate: true,
+      archived: true,
+      status: true,
+      version: true,
+    })
+    .nullable(),
   items: z.array(shoppingItem).max(850),
   additions: z.array(addition).max(500),
 });
@@ -243,3 +266,37 @@ export type Grocery = z.infer<typeof grocery>;
 export type ShoppingCommand = z.infer<typeof shoppingCommand>;
 export type ShoppingItem = z.infer<typeof shoppingItem>;
 export type ShoppingList = z.infer<typeof shoppingList>;
+
+export const foodDashboard = z.object({
+  today: calendarDate,
+  week: weekDate,
+  meals: z
+    .array(
+      dinnerSummary.extend({
+        revision: uuid,
+        servings: recipeContent.shape.servings,
+        prep: minutes,
+        cook: minutes,
+      }),
+    )
+    .max(7),
+  shopping: z.object({
+    total: z.number().int().nonnegative(),
+    remaining: z.number().int().nonnegative(),
+    assignee: z.string().nullable(),
+    plannedDate: z.iso.date().nullable(),
+    former: z.boolean(),
+    items: z
+      .array(
+        shoppingItem.pick({
+          id: true,
+          revision: true,
+          name: true,
+          unit: true,
+          amount: true,
+        }),
+      )
+      .max(4),
+  }),
+});
+export type FoodDashboard = z.infer<typeof foodDashboard>;

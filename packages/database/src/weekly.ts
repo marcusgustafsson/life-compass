@@ -1,5 +1,8 @@
 import type pg from 'pg';
 import {
+  weeklyGuide,
+  weeklyGuideCommand,
+  type WeeklyGuideCommand,
   weeklyPlanInput,
   weeklyPlanSchema,
   weeklyContributionSchema,
@@ -93,6 +96,7 @@ export async function readWeeklyProjection(
     if (direction) directionPlans.push(direction);
   }
   return weeklyView.parse({
+    guide: null,
     plan,
     schedule,
     compassChoices,
@@ -161,7 +165,50 @@ export function createWeeklyStore(pool: pg.Pool, now = () => new Date()) {
       weekDate.parse(week);
       return withActor(pool, actor, async (c) => {
         await c.query('SELECT kompass.lock_content_workspace($1)', [w]);
-        return readWeeklyProjection(c, w, week, now());
+        const view = await readWeeklyProjection(c, w, week, now());
+        if (view.plan) {
+          const result = await c.query(
+            'SELECT step,version FROM kompass.weekly_guides WHERE workspace_id=$1 AND plan_id=$2',
+            [w, view.plan.id],
+          );
+          if (result.rows.length)
+            view.guide = weeklyGuide.parse(result.rows[0]);
+        }
+        return view;
+      });
+    },
+    guide(actor: string, w: string, week: string, values: WeeklyGuideCommand) {
+      weekDate.parse(week);
+      const { step, expectedVersion } = weeklyGuideCommand.parse(values);
+      return withActor(pool, actor, async (c) => {
+        await c.query('SELECT kompass.lock_content_workspace($1)', [w]);
+        const group = await c.query(
+          "SELECT 1 FROM kompass.workspaces WHERE id=$1 AND kind='group'",
+          [w],
+        );
+        if (!group.rowCount) throw new Error('NOT_FOUND');
+        // An explicit start creates an empty plan only if none exists.
+        if (!expectedVersion)
+          await c.query(
+            "INSERT INTO kompass.weekly_plans(workspace_id,week_start,reflection,focus,recovery) VALUES($1,$2,'','','') ON CONFLICT(workspace_id,week_start) DO NOTHING",
+            [w, week],
+          );
+        const result =
+          expectedVersion === 0
+            ? await c.query(
+                `INSERT INTO kompass.weekly_guides(workspace_id,plan_id)
+             SELECT workspace_id,id FROM kompass.weekly_plans WHERE workspace_id=$1 AND week_start=$2
+             ON CONFLICT DO NOTHING RETURNING step,version`,
+                [w, week],
+              )
+            : await c.query(
+                `UPDATE kompass.weekly_guides g SET step=$3,version=g.version+1 FROM kompass.weekly_plans p
+           WHERE (g.workspace_id,g.plan_id)=(p.workspace_id,p.id) AND p.workspace_id=$1 AND p.week_start=$2 AND g.version=$4
+           RETURNING g.step,g.version`,
+                [w, week, step, expectedVersion],
+              );
+        if (!result.rowCount) throw new Error('CONFLICT');
+        return weeklyGuide.parse(result.rows[0]);
       });
     },
     save(actor: string, w: string, week: string, values: WeeklyPlanInput) {

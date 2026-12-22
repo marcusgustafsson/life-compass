@@ -1,0 +1,108 @@
+.assign {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-3);
+}
+.guide,
+.start {
+  min-width: 0;
+  display: grid;
+  padding: var(--space-6);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  background: var(--surface);
+  gap: var(--space-4);
+  overflow-wrap: anywhere;
+}
+.start,
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+.start > div:first-child {
+  flex: 1 1 20rem;
+}
+.header strong {
+  font: 500 1.6rem var(--font-heading);
+}
+.guide h3 {
+  margin: 0 0 var(--space-2);
+  font-size: 1rem;
+}
+.steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  gap: var(--space-2);
+  list-style: none;
+}
+.steps li {
+  display: flex;
+  align-items: center;
+  border-bottom: 2px solid var(--border);
+  padding: var(--space-3) 0;
+  gap: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-small);
+}
+.steps span {
+  background: var(--surface-muted);
+  border-radius: 50%;
+  min-width: 1.75rem;
+  height: 1.75rem;
+  display: grid;
+  place-items: center;
+}
+.steps [aria-current] {
+  color: var(--action);
+  border-color: currentColor;
+  font-weight: 600;
+}
+.steps [aria-current] span {
+  background: var(--action);
+  color: var(--surface);
+}
+.private {
+  background: var(--surface-muted);
+  padding: var(--space-4);
+  border-radius: var(--radius-control);
+}
+.footer {
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-4);
+}
+.guide a {
+  color: var(--action);
+  min-height: var(--control-height);
+  display: inline-flex;
+  align-items: center;
+  text-underline-offset: 0.2em;
+}
+@media (max-width: 60rem) {
+  .steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 40rem) {
+  .start,
+  .guide {
+    padding: var(--space-3);
+  }
+  .assign {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .steps li {
+    gap: var(--space-1);
+    font-size: 0.8rem;
+  }
+  .steps span {
+    min-width: 1.3rem;
+    height: 1.3rem;
+  }
+}

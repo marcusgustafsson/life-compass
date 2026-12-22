@@ -1,0 +1,103 @@
+.food,
+.meals,
+.grid {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-4);
+  overflow-wrap: anywhere;
+}
+.grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+.grid > section {
+  padding: var(--space-5);
+}
+.food h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.header,
+.header h2,
+.scope,
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.header {
+  justify-content: space-between;
+}
+.header svg {
+  width: 1.2rem;
+  height: 1.2rem;
+  color: var(--action);
+}
+.scope,
+.meta,
+.days time {
+  font-size: var(--text-small);
+  color: var(--text-muted);
+}
+.scope {
+  background: var(--surface-muted);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-card);
+}
+.title {
+  font: 500 1.65rem var(--font-heading);
+}
+.meals {
+  gap: var(--space-3);
+}
+.actions {
+  margin-bottom: var(--space-3);
+}
+.days {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.days button {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 35% minmax(0, 1fr);
+  border: none;
+  background: transparent;
+  border-top: 1px solid var(--border);
+  color: var(--action);
+  min-height: var(--control-height);
+  cursor: pointer;
+  align-items: center;
+  text-align: left;
+  padding: var(--space-2);
+  font: inherit;
+  font-weight: 500;
+}
+.days time::first-letter {
+  text-transform: uppercase;
+}
+.days button:hover,
+.days button[aria-current] {
+  background: var(--surface-muted);
+}
+.days button[aria-current] time {
+  color: var(--action);
+  font-weight: 600;
+}
+.food a {
+  color: var(--action);
+  text-underline-offset: 0.2em;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+}
+@media (max-width: 62rem) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .grid > section {
+    padding: var(--space-4);
+  }
+}

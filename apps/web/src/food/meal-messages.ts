@@ -54,3 +54,15 @@ export const mm = {
   hint: 'Lägg till en middag från ett recept så visas mängderna här.',
   allDay: 'Hela dagen',
 };
+
+export function mealTitle({
+  kind,
+  title,
+}: {
+  kind: 'recipe' | 'text' | 'leftovers' | 'out';
+  title: string;
+}) {
+  return kind === 'recipe' || kind === 'text'
+    ? title
+    : [mm[kind], title].filter(Boolean).join(' · ');
+}

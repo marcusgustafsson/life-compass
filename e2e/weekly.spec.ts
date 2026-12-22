@@ -963,3 +963,252 @@ for (const action of ['move', 'remove'] as const)
     );
     await expect(why).toBeFocused();
   });
+
+test('guided week shares progress and assignments but keeps personal check-ins out of the group', async ({
+  page,
+  browser,
+  system,
+}, info) => {
+  const second = await browser.newContext();
+  try {
+    const b = await second.newPage();
+    const a = await login(page, system.url, 'guide-owner@example.test');
+    const member = await login(b, system.url, 'guide-partner@example.test');
+    const group = await command(page, system.url, '/api/groups', {
+      name: 'Hemma',
+    });
+    const invite = await command(
+      page,
+      system.url,
+      '/api/groups/' + group.id + '/invitations',
+      { email: 'guide-partner@example.test' },
+    );
+    await command(
+      b,
+      system.url,
+      '/api/invitations/' +
+        new URL(invite.url).pathname.split('/').pop() +
+        '/accept',
+      {},
+    );
+    const id = (
+      await (
+        await page.request.get(system.url + '/api/groups/' + group.id)
+      ).json()
+    ).workspaceId;
+    const btn = (p: Page, name: string) =>
+      p.getByRole('button', { name, exact: true });
+    const panel = (p: Page) =>
+      p.getByRole('region', { name: 'Vår veckostund', exact: true });
+    await command(page, system.url, apiWeek(a.personalWorkspaceId), {
+      ...blank,
+      reflection: 'En egen tanke',
+    });
+    await command(page, system.url, '/api/workspaces/' + id + '/tasks', {
+      title: 'Hämta paket',
+      plannedDate: week,
+      status: 'planned',
+      description: 'Efter jobbet',
+    });
+    await open(page, system.url, a.personalWorkspaceId);
+    await expect(page.getByText('En egen tanke')).toBeVisible();
+    await expect(panel(page)).toHaveCount(0);
+    await open(page, system.url, id);
+    await expect(btn(page, 'Starta veckostunden')).toBeVisible();
+    await btn(page, 'Starta veckostunden').press('Enter');
+    await expect(
+      panel(page).getByRole('heading', { name: 'Incheckning' }),
+    ).toBeFocused();
+    await expect(
+      panel(page).getByRole('link', { name: 'Öppna min privata vecka' }),
+    ).toHaveAttribute('href', route(a.personalWorkspaceId));
+    await expect(page.getByText('En egen tanke')).toHaveCount(0);
+    await btn(page, 'Skriv min reflektion').click();
+    await page
+      .getByLabel('Min reflektion', { exact: true })
+      .fill('Vi behöver en lugn kväll');
+    await btn(page, 'Spara min reflektion').click();
+    await expect(btn(page, 'Redigera min reflektion')).toBeFocused();
+    await expect(
+      panel(page).getByText('Vi behöver en lugn kväll'),
+    ).toBeVisible();
+    await btn(page, 'Till kalendern').click();
+    await expect(panel(page).getByText('Hämta paket')).toBeVisible();
+    await btn(page, 'Pausa veckostunden').click();
+    await expect(btn(page, 'Fortsätt veckostunden')).toBeFocused();
+    await page.reload();
+    await btn(page, 'Fortsätt veckostunden').click();
+    await expect(panel(page).getByText('Hämta paket')).toBeVisible();
+    await open(b, system.url, id);
+    await btn(b, 'Fortsätt veckostunden').click();
+    await expect(panel(b).getByText('Hämta paket')).toBeVisible();
+    await btn(b, 'Föregående steg').click();
+    await expect(panel(b).getByText('Vi behöver en lugn kväll')).toBeVisible();
+    await expect(b.getByText('En egen tanke')).toHaveCount(0);
+    await expect(btn(b, 'Redigera min reflektion')).toHaveCount(0);
+    await btn(page, 'Till prioriteringar').click();
+    await expect(panel(page).getByRole('alert')).toContainText(
+      'Någon har bytt steg',
+    );
+    await btn(page, 'Visa gruppens steg').click();
+    await expect(
+      panel(page).getByText('Vi behöver en lugn kväll'),
+    ).toBeVisible();
+    await btn(page, 'Till kalendern').click();
+    await btn(page, 'Till prioriteringar').click();
+    await btn(page, 'Redigera veckoplan').click();
+    await btn(page, 'Lägg till prioritering').click();
+    await page.getByLabel('Rubrik', { exact: true }).fill('Middag tillsammans');
+    await btn(page, 'Spara veckoplan').click();
+    await expect(panel(page).getByText('Middag tillsammans')).toBeVisible();
+    await expect(btn(page, 'Redigera veckoplan')).toBeFocused();
+    await btn(page, 'Redigera veckoplan').click();
+    await btn(page, 'Avbryt').click();
+    await expect(btn(page, 'Redigera veckoplan')).toBeFocused();
+    await btn(page, 'Till ansvar').click();
+    const assignee = panel(page).getByLabel('Ansvarig för Hämta paket');
+    await assignee.selectOption(member.id);
+    await btn(page, 'Spara ansvar').click();
+    await expect(panel(page).getByRole('status')).toContainText(
+      'Ansvaret är sparat',
+    );
+    await expect(
+      panel(page).getByRole('link', { name: 'Mat för veckan' }),
+    ).toHaveAttribute('href', '/workspaces/' + id + '/food/week/' + week);
+    await expect(
+      panel(page).getByRole('link', { name: 'Inköpslista' }),
+    ).toHaveAttribute('href', '/workspaces/' + id + '/food/shopping/' + week);
+    expect(
+      (await (await page.request.get(system.url + apiWeek(id))).json()).schedule
+        .tasks,
+    ).toMatchObject([
+      {
+        title: 'Hämta paket',
+        description: 'Efter jobbet',
+        assigneeId: member.id,
+      },
+    ]);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    expect(
+      (
+        await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+          .analyze()
+      ).violations,
+    ).toEqual([]);
+    await panel(page).screenshot({ path: info.outputPath('weekly-guide.png') });
+    await command(
+      page,
+      system.url,
+      '/api/groups/' + group.id + '/members/' + member.id,
+      {},
+      'DELETE',
+    );
+    await b.evaluate(() => window.dispatchEvent(new Event('visibilitychange')));
+    await expect(panel(b)).toHaveCount(0);
+    await expect(b.getByText('Vi behöver en lugn kväll')).toHaveCount(0);
+  } finally {
+    await second.close();
+  }
+});
+
+test('guided week recovers from a failed start and keeps each week separate', async ({
+  page,
+  system,
+}) => {
+  await login(page, system.url, 'retry-guide@example.test');
+  const group = await command(page, system.url, '/api/groups', {
+    name: 'Hemma',
+  });
+  const id = (
+    await (
+      await page.request.get(system.url + '/api/groups/' + group.id)
+    ).json()
+  ).workspaceId;
+  await open(page, system.url, id);
+  await page.route(
+    '**/guide',
+    (route) => route.fulfill({ status: 503, json: { code: 'UNAVAILABLE' } }),
+    { times: 1 },
+  );
+  const start = page.getByRole('button', { name: 'Starta veckostunden' });
+  await start.click();
+  await expect(page.getByRole('alert')).toContainText(
+    'Det gick inte att spara',
+  );
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(
+    '**/guide',
+    async (route) => {
+      await gate;
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  const sent = page.waitForRequest('**/guide');
+  await start.click();
+  await sent;
+  try {
+    await expect(
+      page.getByRole('button', { name: 'Skapa veckoplan' }),
+    ).toBeDisabled();
+  } finally {
+    release();
+  }
+  await expect(
+    page.getByRole('heading', { name: 'Incheckning' }),
+  ).toBeFocused();
+  await page.getByRole('button', { name: 'Pausa veckostunden' }).click();
+  await page.getByRole('link', { name: 'Nästa vecka', exact: true }).click();
+  await expect(start).toBeVisible();
+  await page
+    .getByRole('link', { name: 'Föregående vecka', exact: true })
+    .click();
+  await expect(
+    page.getByRole('button', { name: 'Fortsätt veckostunden' }),
+  ).toBeVisible();
+});
+
+test('guided week restores focus after save even if the frame runs before the editor closes', async ({
+  page,
+  system,
+}) => {
+  await login(page, system.url, 'guide-focus@example.test');
+  const group = await command(page, system.url, '/api/groups', {
+    name: 'Hemma',
+  });
+  const id = (
+    await (
+      await page.request.get(system.url + '/api/groups/' + group.id)
+    ).json()
+  ).workspaceId;
+  const button = (name: string) =>
+    page.getByRole('button', { name, exact: true });
+  await open(page, system.url, id);
+  await button('Starta veckostunden').click();
+  await button('Till kalendern').click();
+  await button('Till prioriteringar').click();
+  await button('Redigera veckoplan').click();
+  await page
+    .getByLabel('Veckans riktning', { exact: true })
+    .fill('En ledig dag');
+  // Reproduce an early frame before React commits the replacement controls.
+  await page.evaluate(() => {
+    const original = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (callback) => {
+      if (!document.querySelector('textarea')) return original(callback);
+      queueMicrotask(() => callback(performance.now()));
+      return 0;
+    };
+  });
+  await button('Spara veckoplan').click();
+  await expect(page.getByText('En ledig dag', { exact: true })).toBeVisible();
+  await expect(button('Redigera veckoplan')).toBeFocused();
+});

@@ -100,7 +100,7 @@ beforeAll(async () => {
     },
   });
   await app.ready();
-  for (const who of ['alex', 'bea', 'outsider']) {
+  for (const who of ['alex', 'bea', 'outsider', 'diner']) {
     const initial = await app.inject('/api/session');
     const cookie = String(initial.headers['set-cookie']).split(';')[0]!;
     const login = await app.inject({
@@ -139,8 +139,20 @@ beforeAll(async () => {
       [oldWorkspace, old.id],
     );
   });
+  await migrateThrough(migrationUrl, 21);
+  const addition = randomUUID();
+  await withActor(runtime, people.outsider!.id, (c) =>
+    c.query(
+      "INSERT INTO kompass.shopping_additions(workspace_id,week_start,id,name,category) VALUES($1,'2027-01-04',$2,'Diskmedel','Hushåll')",
+      [oldWorkspace, addition],
+    ),
+  );
   await migrateDatabase(migrationUrl);
   await migrateDatabase(migrationUrl);
+  expect(await basket(oldWorkspace, 'outsider', '2027-01-04')).toMatchObject({
+    task: null,
+    additions: [{ id: addition, title: 'Diskmedel' }],
+  });
   expect((await basket(oldWorkspace, 'outsider')).items).toMatchObject([
     { name: 'Tomater', amount: '0,25', status: 'open' },
   ]);
@@ -1079,4 +1091,348 @@ it('shares the grocery but hides the command receipt from another active member'
     ),
   ).toBe(0);
   expect((await post('bea', shopping(w), add)).statusCode).toBe(409);
+});
+
+const assign = (
+  who: string,
+  plannedDate = '2026-12-27',
+  expectedVersion: number | null = null,
+) => ({
+  action: 'assign',
+  requestId: randomUUID(),
+  assigneeId: people[who]!.id,
+  plannedDate,
+  expectedVersion,
+});
+it('links one shopping week to a real task and retains task-side edits across reassignment, retries and archival', async () => {
+  const { w } = await shared('Handla tillsammans', true);
+  const url = shopping(w);
+  const tasks = root(w) + '/tasks';
+  const summary = async () =>
+    (await get('bea', root(w) + '/everyday-summary')).json().shopping;
+  const before = await basket(w);
+  expect(before.task).toBeNull();
+  expect(before.assignees.map((m: { id: string }) => m.id).sort()).toEqual(
+    [people.alex!.id, people.bea!.id].sort(),
+  );
+  const first = assign('bea');
+  const result = await command('alex', url, first);
+  const task = result.task;
+  expect(task).toMatchObject({
+    title: 'Handla mat',
+    assigneeName: 'bea',
+    plannedDate: '2026-12-27',
+    status: 'planned',
+    version: 1,
+  });
+  expect(await command('alex', url, first)).toEqual(result);
+  expect(await summary()).toMatchObject({
+    week: day,
+    title: 'Handla mat',
+    assigneeName: 'bea',
+    plannedDate: first.plannedDate,
+  });
+  const readTasks = async () => (await get('alex', tasks)).json().tasks;
+  const [original] = await readTasks();
+  expect(original.id).toBe(task.id);
+  const edit = tasks + '/' + task.id + '/edit';
+  const changed = await command('bea', edit, {
+    ...original,
+    expectedVersion: 1,
+    title: 'Handla på torget',
+    description: 'Kom ihåg väskan',
+    priority: 'high',
+    status: 'in_progress',
+  });
+  expect((await post('alex', url, assign('alex', day, 1))).statusCode).toBe(
+    409,
+  );
+  expect((await basket(w)).task).toMatchObject({
+    version: 2,
+    title: changed.title,
+  });
+  const next = assign('alex', '2027-01-02', 2);
+  const saved = await command('bea', url, next);
+  expect(saved.task).toMatchObject({
+    id: task.id,
+    version: 3,
+    plannedDate: next.plannedDate,
+    assigneeName: 'alex',
+    status: 'in_progress',
+  });
+  expect((await command('alex', url, first)).task).toEqual(saved.task);
+  expect(await readTasks()).toMatchObject([
+    {
+      ...changed,
+      version: 3,
+      assigneeId: next.assigneeId,
+      assigneeName: 'alex',
+      plannedDate: next.plannedDate,
+    },
+  ]);
+  expect(await summary()).toMatchObject({
+    title: changed.title,
+    assigneeName: 'alex',
+    plannedDate: next.plannedDate,
+  });
+  const calendar = (
+    await get('bea', root(w) + '/calendar/view?from=2026-12-26&to=2027-01-04')
+  ).json();
+  expect(calendar.tasks).toMatchObject([
+    { id: task.id, plannedDate: next.plannedDate },
+  ]);
+  expect(calendar.events).toHaveLength(0);
+  await command('alex', edit, {
+    ...(await readTasks())[0],
+    expectedVersion: 3,
+    archived: true,
+  });
+  expect((await basket(w)).task.archived).toBe(true);
+  expect(await summary()).toBeNull();
+  expect((await post('bea', url, assign('bea', day, 4))).statusCode).toBe(409);
+  expect(await readTasks()).toHaveLength(1);
+});
+it('serializes competing shopping assignments, separates weeks and rejects invalid members, departed members and private writes', async () => {
+  const { w, group } = await shared('Inköpsansvar', true);
+  const url = shopping(w);
+  const personal = people.alex!.personalWorkspaceId;
+  expect(
+    (await post('bea', shopping(personal), assign('bea'))).statusCode,
+  ).toBe(404);
+  expect(
+    (await post('alex', shopping(personal), assign('bea'))).statusCode,
+  ).toBe(400);
+  const own = await command('alex', shopping(personal), assign('alex'));
+  expect(own.assignees).toEqual([{ id: people.alex!.id, name: 'alex' }]);
+  expect((await post('alex', url, assign('outsider'))).statusCode).toBe(400);
+  expect(
+    (await post('alex', url, { ...assign('alex'), taskId: own.task.id }))
+      .statusCode,
+  ).toBe(400);
+  const competing = await Promise.all([
+    post('bea', url, assign('bea')),
+    post('alex', url, assign('alex')),
+  ]);
+  expect(competing.map((r) => r.statusCode).sort()).toEqual([200, 409]);
+  const saved = await basket(w);
+  expect(saved.task.id).not.toBe(own.task.id);
+  const week2 = shopping(w, '2027-01-04');
+  const next = assign('bea', '2027-01-04');
+  expect((await command('bea', week2, next)).task.id).not.toBe(saved.task.id);
+  await groups.removeMember(people.alex!.id, group, people.bea!.id);
+  expect((await post('bea', week2, next)).statusCode).toBe(404);
+  expect((await get('bea', root(w) + '/everyday-summary')).statusCode).toBe(
+    404,
+  );
+  expect((await post('alex', week2, assign('bea', day, 1))).statusCode).toBe(
+    400,
+  );
+  expect(
+    (await command('alex', week2, assign('alex', day, 1))).task.assigneeName,
+  ).toBe('alex');
+  expect((await get('alex', root(w) + '/tasks')).json().tasks).toHaveLength(2);
+});
+it('enforces forced RLS, unique task ownership and same-workspace shopping links in PostgreSQL', async () => {
+  const { w } = await shared('Veckolänk');
+  const saved = await command('alex', shopping(w), assign('alex'));
+  const check = await owner.query(
+    "select relforcerowsecurity,relrowsecurity from pg_class where oid='kompass.shopping_tasks'::regclass",
+  );
+  expect(check.rows[0]).toEqual({
+    relforcerowsecurity: true,
+    relrowsecurity: true,
+  });
+  expect(
+    await withActor(
+      runtime,
+      people.bea!.id,
+      async (c) =>
+        (
+          await c.query(
+            'SELECT * FROM kompass.shopping_tasks WHERE workspace_id=$1',
+            [w],
+          )
+        ).rowCount,
+    ),
+  ).toBe(0);
+  const insert = (who: string, workspace: string) =>
+    withActor(runtime, people[who]!.id, (c) =>
+      c.query(
+        "INSERT INTO kompass.shopping_tasks(workspace_id,week_start,task_id) VALUES($1,'2027-01-04',$2)",
+        [workspace, saved.task.id],
+      ),
+    );
+  await expect(insert('bea', w)).rejects.toMatchObject({ code: '42501' });
+  await expect(
+    insert('alex', people.alex!.personalWorkspaceId),
+  ).rejects.toMatchObject({ code: '23503' });
+  await expect(insert('alex', w)).rejects.toMatchObject({ code: '23505' });
+});
+it('highlights the nearest upcoming shopping date, identifies former members and follows task lifecycle', async () => {
+  const { w, group } = await shared('Flera veckor', true);
+  const read = async () =>
+    (await get('alex', root(w) + '/everyday-summary')).json().shopping;
+  const first = await command('alex', shopping(w), assign('bea', '2099-01-03'));
+  const other = await command(
+    'alex',
+    shopping(w, '2027-01-04'),
+    assign('alex', '2099-01-10'),
+  );
+  const edit = async (id: string, patch: object) => {
+    const task = (await get('alex', root(w) + '/tasks'))
+      .json()
+      .tasks.find((t: { id: string }) => t.id === id);
+    return command('alex', root(w) + '/tasks/' + id + '/edit', {
+      ...task,
+      expectedVersion: task.version,
+      ...patch,
+    });
+  };
+  expect((await read()).week).toBe(day);
+  await groups.removeMember(people.alex!.id, group, people.bea!.id);
+  expect(await read()).toMatchObject({
+    week: day,
+    assigneeName: 'bea',
+    former: true,
+  });
+  await edit(first.task.id, { status: 'paused' });
+  expect(await read()).toMatchObject({ week: '2027-01-04', former: false });
+  await edit(other.task.id, { plannedDate: null, assigneeId: null });
+  expect(await read()).toMatchObject({
+    plannedDate: null,
+    assigneeName: null,
+    former: false,
+  });
+  const done = await edit(other.task.id, { status: 'completed' });
+  expect(await read()).toBeNull();
+  expect(
+    (
+      await post(
+        'alex',
+        shopping(w, '2027-01-04'),
+        assign('alex', day, done.version),
+      )
+    ).statusCode,
+  ).toBe(409);
+});
+
+const dashboard = (w: string) => root(w) + '/food/dashboard';
+it('projects only this workspace’s current civil week, bounded open groceries and the actual shopping assignment', async () => {
+  const { w, group } = await shared('Mat på startsidan', true);
+  const scope = dashboard(w);
+  const { currentWeek, asOf } = (
+    await get('alex', root(w) + '/weekly/context')
+  ).json();
+  const r = await command('alex', recipes(w), {
+    ...recipe('Veckopasta'),
+    description: 'Endast i receptet',
+  });
+  await command('bea', dinners(w, currentWeek), {
+    ...dinner(r.id),
+    date: asOf,
+  });
+  const list = shopping(w, currentWeek);
+  const assigned = await command('alex', list, assign('bea', asOf));
+  const read = async (who: string) => {
+    const response = await get(who, scope);
+    expect(response.statusCode, response.body).toBe(200);
+    return response.json();
+  };
+  const initial = await read('bea');
+  expect(initial).toMatchObject({
+    week: currentWeek,
+    today: asOf,
+    meals: [
+      {
+        date: asOf,
+        kind: 'recipe',
+        title: 'Veckopasta',
+        servings: 2,
+        prep: 10,
+        cook: 20,
+      },
+    ],
+    shopping: {
+      total: 1,
+      remaining: 1,
+      assignee: 'bea',
+      plannedDate: asOf,
+      items: [{ name: 'Tomater', unit: 'kg', amount: '0,25' }],
+    },
+  });
+  expect(JSON.stringify(initial)).not.toContain('Endast i receptet');
+  expect(initial.shopping.items[0]).not.toHaveProperty('sources');
+  expect(initial.shopping.items[0].revision).toBe(assigned.items[0].revision);
+  await command('bea', list, mark(initial.shopping.items[0]));
+  for (let i = 1; i <= 5; i++)
+    await command('alex', list, manual('Kaffe ' + i));
+  const fresh = await read('alex');
+  expect(fresh.shopping).toMatchObject({ total: 6, remaining: 5 });
+  expect(fresh.shopping.items).toHaveLength(4);
+  expect(
+    fresh.shopping.items.every((item: { name: string }) =>
+      item.name.startsWith('Kaffe'),
+    ),
+  ).toBe(true);
+  const personal = people.diner!.personalWorkspaceId;
+  await command(
+    'diner',
+    shopping(personal, currentWeek),
+    manual('Privat vara'),
+  );
+  await command('diner', dinners(personal, currentWeek), {
+    ...note,
+    date: asOf,
+    title: 'Privat middag',
+  });
+  expect(JSON.stringify(await read('bea'))).not.toContain('Privat');
+  expect((await get('bea', dashboard(personal))).statusCode).toBe(404);
+  expect((await get('outsider', scope)).statusCode).toBe(404);
+  expect(
+    (await post('bea', shopping(personal, currentWeek), manual())).statusCode,
+  ).toBe(404);
+  await groups.removeMember(people.alex!.id, group, people.bea!.id);
+  expect((await get('bea', scope)).statusCode).toBe(404);
+  expect((await read('alex')).shopping.former).toBe(true);
+});
+it('shows only scoped dinner titles on civil calendar dates and retains the planned version', async () => {
+  const { w, group } = await shared('Middagar', true);
+  const r = recipe('Sparad rätt');
+  await command('alex', recipes(w), r);
+  await command('bea', dinners(w), dinner(r.id));
+  await command('alex', dinners(w), {
+    ...note,
+    date: anotherDay,
+    action: 'leftovers',
+    title: 'Från igår',
+  });
+  await command('alex', recipes(w) + '/' + r.id + '/edit', {
+    ...r,
+    expectedVersion: 1,
+    archived: false,
+    title: 'Oplanerad version',
+  });
+  const view = (workspace: string, to = '2027-01-04') =>
+    root(workspace) + '/calendar/view?from=' + day + '&to=' + to;
+  const full = (await get('bea', view(w))).json();
+  expect(full.dinners).toEqual([
+    { date: day, title: 'Sparad rätt', kind: 'recipe' },
+    { date: anotherDay, title: 'Från igår', kind: 'leftovers' },
+  ]);
+  expect(full.events).toHaveLength(0);
+  expect((await get('bea', view(w, anotherDay))).json().dinners).toHaveLength(
+    1,
+  );
+  const personal = people.alex!.personalWorkspaceId;
+  await command('alex', dinners(personal), {
+    ...note,
+    date: anotherDay,
+    title: 'Privat',
+  });
+  expect((await get('bea', view(personal))).statusCode).toBe(404);
+  expect(JSON.stringify((await get('bea', view(w))).json())).not.toContain(
+    'Privat',
+  );
+  await groups.removeMember(people.alex!.id, group, people.bea!.id);
+  expect((await get('bea', view(w))).statusCode).toBe(404);
 });

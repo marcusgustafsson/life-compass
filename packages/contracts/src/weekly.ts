@@ -114,7 +114,26 @@ export const weeklyContext = z.object({
 const directionPlan = annualPlan.extend({
   timeZone: z.string().min(1).max(80),
 });
+export const guideStep = z.enum([
+  'checkin',
+  'calendar',
+  'priorities',
+  'responsibilities',
+]);
+export const weeklyGuide = z.object({
+  step: guideStep,
+  version: z.number().int().positive(),
+});
+export const weeklyGuideCommand = z
+  .strictObject({
+    step: guideStep,
+    expectedVersion: z.number().int().nonnegative().max(2_147_483_647),
+  })
+  .refine((value) => value.expectedVersion > 0 || value.step === 'checkin');
+export type WeeklyGuide = z.infer<typeof weeklyGuide>;
+export type WeeklyGuideCommand = z.infer<typeof weeklyGuideCommand>;
 export const weeklyView = z.object({
+  guide: weeklyGuide.nullable(),
   plan: weeklyPlanSchema.nullable(),
   contributions: z.array(weeklyContributionSchema).max(1000),
   compassChoices: z.array(compassItem).max(1000),
