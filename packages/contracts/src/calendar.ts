@@ -131,7 +131,14 @@ export const calendarDay = z.object({
 });
 export type CalendarDay = z.infer<typeof calendarDay>;
 export type CalendarMode = z.infer<typeof calendarLocation>['view'];
+export const dinnerSummary = z.object({
+  date: calendarDate,
+  kind: z.enum(['recipe', 'text', 'leftovers', 'out']),
+  title: z.string().max(100),
+});
 export const calendarView = z.object({
+  // Only live calendars include these links. Historical weekly snapshots stay unchanged.
+  dinners: z.array(dinnerSummary).max(42).optional(),
   days: z.array(calendarDay).max(42),
   events: z.array(eventSchema),
   tasks: z.array(taskSchema),

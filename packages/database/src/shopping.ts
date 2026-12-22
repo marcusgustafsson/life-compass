@@ -1,6 +1,7 @@
 import type pg from 'pg';
 import { createHash } from 'node:crypto';
 import {
+  foodDashboard,
   grocery,
   recipeContent,
   shoppingList,
@@ -10,7 +11,8 @@ import {
   type ShoppingList,
 } from '@kompass/contracts/food';
 import { requirements, type Dinner } from '@kompass/contracts/portions';
-import { weekDate } from '@kompass/contracts/weekly';
+import { localDate } from './annual-metrics';
+import { weekDate, normalizeWeek } from '@kompass/contracts/weekly';
 import { readDinners } from './meal-read';
 import { withActor } from './groups';
 import { readTask, saveTaskInTransaction } from './everyday';
@@ -35,7 +37,8 @@ async function marks(c: Client, w: string, week: string) {
   ).rows;
 }
 async function project(c: Client, w: string, week: string) {
-  const inputs: Dinner[] = await readDinners(c, w, week);
+  const dinners = await readDinners(c, w, week);
+  const inputs: Dinner[] = [...dinners];
   const records = (
     await c.query(
       `SELECT a.*,v.content FROM kompass.shopping_additions a LEFT JOIN kompass.meal_recipe_versions v
@@ -95,7 +98,7 @@ async function project(c: Client, w: string, week: string) {
     id: digest(w.toLowerCase(), week, key),
     requirement: digest(signature),
   }));
-  return { rows, additions };
+  return { rows, additions, dinners };
 }
 // Compare exact requirements inside every transaction changing their sources.
 // A change followed by a reversal must not resurrect an earlier completion.
@@ -120,7 +123,7 @@ export async function reconcileShopping(c: Client, w: string, week: string) {
     );
 }
 async function read(c: Client, w: string, week: string) {
-  const { rows, additions } = await project(c, w, week);
+  const { rows, additions, dinners } = await project(c, w, week);
   const states = new Map((await marks(c, w, week)).map((m) => [m.item_key, m]));
   const items = rows.flatMap((row) => {
     const saved = states.get(row.id);
@@ -139,7 +142,7 @@ async function read(c: Client, w: string, week: string) {
       },
     ];
   });
-  return { items, additions };
+  return { items, additions, dinners };
 }
 async function linkedTask(c: Client, w: string, week: string) {
   const link = (
@@ -273,19 +276,68 @@ async function apply(c: Client, w: string, week: string, cmd: ShoppingCommand) {
   await reconcileShopping(c, w, week);
 }
 export function createShoppingStore(pool: pg.Pool) {
-  function authorized(
+  function authorized<T>(
     actor: string,
     w: string,
-    week: string,
-    run: (c: Client) => Promise<ShoppingList>,
+    week: string | null,
+    run: (c: Client) => Promise<T>,
   ) {
-    weekDate.parse(week);
+    if (week !== null) weekDate.parse(week);
     return withActor(pool, actor, async (c) => {
       await c.query('SELECT kompass.lock_content_workspace($1)', [w]);
       return run(c);
     });
   }
   return {
+    dashboard: (actor: string, w: string) =>
+      authorized(actor, w, null, async (c) => {
+        const zone = (
+          await c.query(
+            'SELECT time_zone FROM kompass.workspaces WHERE id=$1',
+            [w],
+          )
+        ).rows[0].time_zone;
+        const today = localDate(new Date(), zone);
+        const week = normalizeWeek(today);
+        const { items, dinners } = await read(c, w, week);
+        const open = items.filter((i) => i.status === 'open');
+        const linked = await linkedTask(c, w, week);
+        const task =
+          linked &&
+          !linked.archived &&
+          linked.status !== 'completed' &&
+          linked.status !== 'paused'
+            ? linked
+            : null;
+        const former =
+          !!task?.assigneeId &&
+          !(await workspaceAssignees(c, w)).some(
+            (m) => m.id === task.assigneeId,
+          );
+        return foodDashboard.parse({
+          today,
+          week,
+          meals: dinners.map(
+            ({ date, kind, title, servings, revision, snapshot }) => ({
+              date,
+              kind,
+              servings,
+              revision,
+              title: snapshot?.title ?? title,
+              prep: snapshot?.prep ?? 0,
+              cook: snapshot?.cook ?? 0,
+            }),
+          ),
+          shopping: {
+            total: items.length,
+            remaining: open.length,
+            items: open.slice(0, 4),
+            assignee: task?.assigneeName ?? null,
+            plannedDate: task?.plannedDate ?? null,
+            former,
+          },
+        });
+      }),
     list: (actor: string, w: string, week: string) =>
       authorized(actor, w, week, (c) => response(c, w, week)),
     save: (actor: string, w: string, week: string, body: unknown) =>

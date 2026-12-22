@@ -100,7 +100,7 @@ beforeAll(async () => {
     },
   });
   await app.ready();
-  for (const who of ['alex', 'bea', 'outsider']) {
+  for (const who of ['alex', 'bea', 'outsider', 'diner']) {
     const initial = await app.inject('/api/session');
     const cookie = String(initial.headers['set-cookie']).split(';')[0]!;
     const login = await app.inject({
@@ -1314,4 +1314,125 @@ it('highlights the nearest upcoming shopping date, identifies former members and
       )
     ).statusCode,
   ).toBe(409);
+});
+
+const dashboard = (w: string) => root(w) + '/food/dashboard';
+it('projects only this workspace’s current civil week, bounded open groceries and the actual shopping assignment', async () => {
+  const { w, group } = await shared('Mat på startsidan', true);
+  const scope = dashboard(w);
+  const { currentWeek, asOf } = (
+    await get('alex', root(w) + '/weekly/context')
+  ).json();
+  const r = await command('alex', recipes(w), {
+    ...recipe('Veckopasta'),
+    description: 'Endast i receptet',
+  });
+  await command('bea', dinners(w, currentWeek), {
+    ...dinner(r.id),
+    date: asOf,
+  });
+  const list = shopping(w, currentWeek);
+  const assigned = await command('alex', list, assign('bea', asOf));
+  const read = async (who: string) => {
+    const response = await get(who, scope);
+    expect(response.statusCode, response.body).toBe(200);
+    return response.json();
+  };
+  const initial = await read('bea');
+  expect(initial).toMatchObject({
+    week: currentWeek,
+    today: asOf,
+    meals: [
+      {
+        date: asOf,
+        kind: 'recipe',
+        title: 'Veckopasta',
+        servings: 2,
+        prep: 10,
+        cook: 20,
+      },
+    ],
+    shopping: {
+      total: 1,
+      remaining: 1,
+      assignee: 'bea',
+      plannedDate: asOf,
+      items: [{ name: 'Tomater', unit: 'kg', amount: '0,25' }],
+    },
+  });
+  expect(JSON.stringify(initial)).not.toContain('Endast i receptet');
+  expect(initial.shopping.items[0]).not.toHaveProperty('sources');
+  expect(initial.shopping.items[0].revision).toBe(assigned.items[0].revision);
+  await command('bea', list, mark(initial.shopping.items[0]));
+  for (let i = 1; i <= 5; i++)
+    await command('alex', list, manual('Kaffe ' + i));
+  const fresh = await read('alex');
+  expect(fresh.shopping).toMatchObject({ total: 6, remaining: 5 });
+  expect(fresh.shopping.items).toHaveLength(4);
+  expect(
+    fresh.shopping.items.every((item: { name: string }) =>
+      item.name.startsWith('Kaffe'),
+    ),
+  ).toBe(true);
+  const personal = people.diner!.personalWorkspaceId;
+  await command(
+    'diner',
+    shopping(personal, currentWeek),
+    manual('Privat vara'),
+  );
+  await command('diner', dinners(personal, currentWeek), {
+    ...note,
+    date: asOf,
+    title: 'Privat middag',
+  });
+  expect(JSON.stringify(await read('bea'))).not.toContain('Privat');
+  expect((await get('bea', dashboard(personal))).statusCode).toBe(404);
+  expect((await get('outsider', scope)).statusCode).toBe(404);
+  expect(
+    (await post('bea', shopping(personal, currentWeek), manual())).statusCode,
+  ).toBe(404);
+  await groups.removeMember(people.alex!.id, group, people.bea!.id);
+  expect((await get('bea', scope)).statusCode).toBe(404);
+  expect((await read('alex')).shopping.former).toBe(true);
+});
+it('shows only scoped dinner titles on civil calendar dates and retains the planned version', async () => {
+  const { w, group } = await shared('Middagar', true);
+  const r = recipe('Sparad rätt');
+  await command('alex', recipes(w), r);
+  await command('bea', dinners(w), dinner(r.id));
+  await command('alex', dinners(w), {
+    ...note,
+    date: anotherDay,
+    action: 'leftovers',
+    title: 'Från igår',
+  });
+  await command('alex', recipes(w) + '/' + r.id + '/edit', {
+    ...r,
+    expectedVersion: 1,
+    archived: false,
+    title: 'Oplanerad version',
+  });
+  const view = (workspace: string, to = '2027-01-04') =>
+    root(workspace) + '/calendar/view?from=' + day + '&to=' + to;
+  const full = (await get('bea', view(w))).json();
+  expect(full.dinners).toEqual([
+    { date: day, title: 'Sparad rätt', kind: 'recipe' },
+    { date: anotherDay, title: 'Från igår', kind: 'leftovers' },
+  ]);
+  expect(full.events).toHaveLength(0);
+  expect((await get('bea', view(w, anotherDay))).json().dinners).toHaveLength(
+    1,
+  );
+  const personal = people.alex!.personalWorkspaceId;
+  await command('alex', dinners(personal), {
+    ...note,
+    date: anotherDay,
+    title: 'Privat',
+  });
+  expect((await get('bea', view(personal))).statusCode).toBe(404);
+  expect(JSON.stringify((await get('bea', view(w))).json())).not.toContain(
+    'Privat',
+  );
+  await groups.removeMember(people.alex!.id, group, people.bea!.id);
+  expect((await get('bea', view(w))).statusCode).toBe(404);
 });

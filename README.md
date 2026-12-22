@@ -46,6 +46,10 @@ Choose **Mat för veckan** from the collection, a recipe or a selected planning 
 
 Expand **Inköpskategori och anteckningar** in the recipe editor and set **Gemensamt inköpsnamn** to the same value in two recipes to confirm a shared ingredient. A renamed row needs confirmation again. Open a quantity under **Veckans ingredienser** to see its contributing meals.
 
+On [Översikt](http://localhost:5173/overview), **Mat & inköp** shows the current week in the workspace's time zone. The combined view uses your only group or, with no groups, your personal workspace. With several groups, choose **Arbetsyta för mat** first. Check the workspace name before adding anything. A specific overview always uses that workspace.
+
+Use **Planera middag** or select a weekday to fill a gap. **Ändra middag** changes the meal or serving count. **Visa recept** opens the saved cooking version. Type a grocery and press Enter, or check off one of the first four remaining items. **Öppna inköpslistan** leads to all items, undo and shopping responsibility. Open a **Middag** link in the day, week or month calendar to reach that meal week.
+
 Open **Inköpslista** from the collection or a selected meal week. Dinners automatically supply their required ingredients. From an open recipe, **Lägg i inköpslistan** adds another copy for a chosen week and serving count without scheduling dinner. Optional ingredients are excluded. Enter a manual item and press Enter, or open **Mängd och kategori** for quantity, unit, a custom store section and an optional matching name. Different recipes and manual rows only sum when the same shopping name and compatible units are confirmed.
 
 Use **Planera inköp** on that list to choose a current workspace member and a shopping date. The date may precede the meal week. **Ändra inköp** updates the same task. **Visa i kalendern** opens the shopping day. The overview shows one open shopping task per workspace and links back to the original list. Use **Uppgifter** to pause, complete, restore or archive the task. Checking groceries and completing a task are independent.

@@ -84,7 +84,26 @@ export function createCalendarStore(pool: pg.Pool, now = () => new Date()) {
     view(actor: string, w: string, range: CalendarQuery) {
       return withActor(pool, actor, async (c) => {
         await c.query('SELECT kompass.lock_content_workspace($1)', [w]);
-        return readCalendarProjection(c, w, range, now());
+        const calendar = await readCalendarProjection(c, w, range, now());
+        const dinners = (
+          await c.query(
+            `SELECT m.day::text AS date,m.kind,coalesce(v.content->>'title',m.title) AS title
+           FROM kompass.planned_meals m LEFT JOIN kompass.meal_recipe_versions v
+           ON (v.workspace_id,v.recipe_id,v.version)=(m.workspace_id,m.recipe_id,m.recipe_version)
+           WHERE m.workspace_id=$1 AND m.day>=$2 AND m.day<$3 AND m.meal_type='dinner'
+           ORDER BY m.day`,
+            [w, range.from, range.to],
+          )
+        ).rows;
+        if (
+          calendar.tasks.length +
+            calendar.events.length +
+            calendar.milestones.length +
+            dinners.length >
+          1000
+        )
+          throw new Error('RANGE_TOO_LARGE');
+        return { ...calendar, dinners };
       });
     },
     save(

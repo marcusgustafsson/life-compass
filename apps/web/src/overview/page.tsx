@@ -1,3 +1,4 @@
+import { FoodOverview } from '../food/dashboard';
 import { f } from '../food/messages';
 import { WorkspaceHighlights } from './highlights';
 import { fm } from '../finance/messages';
@@ -20,7 +21,8 @@ import {
 } from '@kompass/contracts/overview';
 import type { Session } from '@kompass/contracts/accounts';
 import { api, ApiError } from '../account/api';
-import { Loading, ErrorNotice } from '../account/shared';
+import { ErrorNotice } from '../account/shared';
+import { Revalidation, accessDenied } from '../account/revalidation';
 import { m } from './messages';
 import styles from './overview.module.css';
 import scene from '../assets/warm-journal.jpg';
@@ -182,11 +184,15 @@ export function OverviewPage({ session }: { session: Session }) {
         .then(() => client.removeQueries(otherContexts));
     }
   }, [selected.isError, selected.error, client, actor, context]);
-  const error = selected.error ?? choices.error;
+  const error =
+    [selected.error, choices.error].find(accessDenied) ??
+    selected.error ??
+    choices.error;
+  let failure;
   if (error) {
     const denied =
       error instanceof ApiError && [400, 404].includes(error.status);
-    return (
+    failure = (
       <div className={styles.page}>
         <h1>{denied ? m.deniedTitle : m.errorTitle}</h1>
         {denied ? (
@@ -213,78 +219,93 @@ export function OverviewPage({ session }: { session: Session }) {
     context === 'all' ? m.combined : current ? title(current) : m.overview;
   return (
     <div className={styles.page}>
-      <div className={styles.topbar}>
-        <span className={styles.kicker}>{m.kicker}</span>
-        <div className={styles.toolbar}>
-          <Select
-            label={m.selector}
-            value={context}
-            aria-busy={choicesLoading}
-            onChange={(event) =>
-              void navigate(
-                event.target.value === 'all'
-                  ? '/overview'
-                  : '/overview/' + event.target.value,
-              )
-            }
-          >
-            {choicesLoading ? (
-              <option value={context}>{m.loadingChoices}</option>
-            ) : (
-              <>
-                <option value="all">{m.combined}</option>
-                {available.map((w) => (
-                  <option key={w.id} value={w.id}>
-                    {selectorLabel(w, available)}
-                  </option>
-                ))}
-              </>
-            )}
-          </Select>
-        </div>
-      </div>
-      {loading ? (
-        <Loading />
-      ) : (
-        <>
-          <header className={styles.hero}>
-            <div className={styles.heroContent}>
-              <h1>{heading}</h1>
-              <p className={styles.heroAccent}>{m.heroAccent}</p>
-              <p className={styles.lead}>
-                {context === 'all'
-                  ? m.combinedLead
-                  : current?.kind === 'personal'
-                    ? m.personalLead
-                    : m.groupLead}
-              </p>
-              {(context !== 'all'
-                ? current
-                : workspaces.find((w) => w.kind === 'personal')) && (
-                <Link
-                  className={styles.primaryLink}
-                  to={
-                    '/workspaces/' +
-                    (context !== 'all'
-                      ? current!.id
-                      : workspaces.find((w) => w.kind === 'personal')!.id) +
-                    '/week'
-                  }
-                >
-                  {m.planWeek}
-                  <Icon name="arrow" />
-                </Link>
+      {!error && (
+        <div className={styles.topbar}>
+          <span className={styles.kicker}>{m.kicker}</span>
+          <div className={styles.toolbar}>
+            <Select
+              label={m.selector}
+              value={context}
+              aria-busy={choicesLoading}
+              onChange={(event) =>
+                void navigate(
+                  event.target.value === 'all'
+                    ? '/overview'
+                    : '/overview/' + event.target.value,
+                )
+              }
+            >
+              {choicesLoading ? (
+                <option value={context}>{m.loadingChoices}</option>
+              ) : (
+                <>
+                  <option value="all">{m.combined}</option>
+                  {available.map((w) => (
+                    <option key={w.id} value={w.id}>
+                      {selectorLabel(w, available)}
+                    </option>
+                  ))}
+                </>
               )}
-            </div>
-            <img
-              className={styles.scene}
-              data-scene="overview"
-              src={scene}
-              alt=""
-              width="1536"
-              height="1024"
-            />
-          </header>
+            </Select>
+          </div>
+        </div>
+      )}
+      {!error && !loading && (
+        <header className={styles.hero}>
+          <div className={styles.heroContent}>
+            <h1>{heading}</h1>
+            <p className={styles.heroAccent}>{m.heroAccent}</p>
+            <p className={styles.lead}>
+              {context === 'all'
+                ? m.combinedLead
+                : current?.kind === 'personal'
+                  ? m.personalLead
+                  : m.groupLead}
+            </p>
+            {(context !== 'all'
+              ? current
+              : workspaces.find((w) => w.kind === 'personal')) && (
+              <Link
+                className={styles.primaryLink}
+                to={
+                  '/workspaces/' +
+                  (context !== 'all'
+                    ? current!.id
+                    : workspaces.find((w) => w.kind === 'personal')!.id) +
+                  '/week'
+                }
+              >
+                {m.planWeek}
+                <Icon name="arrow" />
+              </Link>
+            )}
+          </div>
+          <img
+            className={styles.scene}
+            data-scene="overview"
+            src={scene}
+            alt=""
+            width="1536"
+            height="1024"
+          />
+        </header>
+      )}
+      <Revalidation pending={loading} error={error} fallback={failure}>
+        {selected.data && (
+          <FoodOverview
+            key={context}
+            session={session}
+            choices={workspaces.map((w) => ({
+              id: w.id,
+              kind: w.kind,
+              label: selectorLabel(w, workspaces),
+            }))}
+          />
+        )}
+      </Revalidation>
+      {!error && !loading && (
+        <>
           <section aria-label={m.workspaces} className={styles.cards}>
             {workspaces.map((workspace) => (
               <Card

@@ -1,3 +1,4 @@
+import { DinnerLink } from './dinner-link';
 import {
   useEffect,
   useRef,
@@ -41,16 +42,18 @@ function project(data: CalendarView, day: CalendarDay) {
     .filter((e) => e.kind === 'timed')
     .sort((a, b) => Date.parse(a.startAt) - Date.parse(b.startAt));
   const allDay = events.filter((e) => e.kind === 'all_day');
+  const dinners = data.dinners?.filter((d) => d.date === day.date) ?? [];
   const tasks = data.tasks.filter((t) => t.plannedDate === day.date);
   const milestones = data.milestones.filter((m) => m.targetDate === day.date);
   return {
     day,
     allDay,
+    dinners,
     tasks,
     milestones,
     timed,
     blocks: layout(day, timed),
-    count: events.length + tasks.length + milestones.length,
+    count: dinners.length + events.length + tasks.length + milestones.length,
   };
 }
 type Projection = ReturnType<typeof project>;
@@ -67,6 +70,7 @@ function DateEntries({
   const [expanded, setExpanded] = useState(false);
   const root = '/workspaces/' + id;
   const entries = [
+    ...item.dinners.map((d) => <DinnerLink key={d.date} dinner={d} id={id} />),
     ...item.allDay.map((e) => (
       <button
         key={e.id}
@@ -302,7 +306,8 @@ export function Week({
     ? []
     : days.filter((item) => item.day.date !== date && item.count);
   const hasEntries = visible.some(
-    (i) => i.allDay.length + i.tasks.length + i.milestones.length,
+    (i) =>
+      i.dinners.length + i.allDay.length + i.tasks.length + i.milestones.length,
   );
   const detailed = visible.filter((i) => i.count || i.blocks === null);
   return (

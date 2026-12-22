@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { calendarDate } from './calendar';
+import { calendarDate, dinnerSummary } from './calendar';
+import { weekDate } from './weekly';
 import { taskSchema } from './everyday';
 const validText = (s: string) =>
   !s.includes(String.fromCharCode(0)) && !/[\uD800-\uDFFF]/u.test(s);
@@ -150,7 +151,7 @@ export const mealCommand = z.discriminatedUnion('action', [
 export const mealDTO = z.object({
   date: mealDay,
   revision: uuid,
-  kind: z.enum(['recipe', 'text', 'leftovers', 'out']),
+  kind: dinnerSummary.shape.kind,
   title: optionalText(100),
   servings: slot.servings,
   recipeId: uuid.nullable(),
@@ -265,3 +266,37 @@ export type Grocery = z.infer<typeof grocery>;
 export type ShoppingCommand = z.infer<typeof shoppingCommand>;
 export type ShoppingItem = z.infer<typeof shoppingItem>;
 export type ShoppingList = z.infer<typeof shoppingList>;
+
+export const foodDashboard = z.object({
+  today: calendarDate,
+  week: weekDate,
+  meals: z
+    .array(
+      dinnerSummary.extend({
+        revision: uuid,
+        servings: recipeContent.shape.servings,
+        prep: minutes,
+        cook: minutes,
+      }),
+    )
+    .max(7),
+  shopping: z.object({
+    total: z.number().int().nonnegative(),
+    remaining: z.number().int().nonnegative(),
+    assignee: z.string().nullable(),
+    plannedDate: z.iso.date().nullable(),
+    former: z.boolean(),
+    items: z
+      .array(
+        shoppingItem.pick({
+          id: true,
+          revision: true,
+          name: true,
+          unit: true,
+          amount: true,
+        }),
+      )
+      .max(4),
+  }),
+});
+export type FoodDashboard = z.infer<typeof foodDashboard>;
