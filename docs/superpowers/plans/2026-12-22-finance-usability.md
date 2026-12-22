@@ -34,6 +34,8 @@ Baseline03dbbb3, existing isolated feat/capital-scenarios/draftPR2; preserve oth
 **Files:** update roadmap, demo guide, implementation log, continuation decisions and this plan.
 **Interfaces:** Task1 output, existing persistent demo and draftPR2.
 
-- [ ] One fresh read-only review of the complete slice and integration. Grade by user impact; one fix pass with failing regressions for Important defects, no re-review.
-- [ ] Exercise the actual demo's grouped graph/table and copy-note draft/cancel in private and group scopes. Before/after accounts/history/planning/scenarios must match exactly; no workspace writes. Update docs and mark the three earlier deferrals resolved only with evidence.
+- [x] One fresh read-only review of the complete slice and integration. Grade by user impact; one fix pass with failing regressions for Important defects, no re-review.
+- [x] Exercise the actual demo's grouped graph/table and copy-note draft/cancel in private and group scopes. Before/after accounts/history/planning/scenarios must match exactly; no workspace writes. Update docs and mark the three earlier deferrals resolved only with evidence.
 - [ ] Push to existing draftPR2, update its description, verify both exact-commit CI runs. Record external results in PR/ledger, preserve preview and clean worktree, remove only this plan's scratch directory.
+
+Local delivery evidence:160 units,56 affected browser cases, static/build checks and actual private/group demo pass. Final review has no Critical/Important issues. One extra direct consecutive-failure retry test is deferred as Minor. Post-push completion of the external delivery step is recorded in PR2 and the execution ledger against the exact commit.
