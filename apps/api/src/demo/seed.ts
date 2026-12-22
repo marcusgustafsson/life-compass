@@ -127,9 +127,7 @@ export async function seedDemo(
       friendRoot + '/compass',
       compassSchema,
     );
-    if (
-      !friendCompass.items.some((row) => row.title === 'Sams privata riktning')
-    )
+    if (!friendCompass.items.some((row) => row.kind === 'mission'))
       await friend.post(
         friendRoot + '/compass',
         {

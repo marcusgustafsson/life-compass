@@ -15,6 +15,8 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type pg from 'pg';
 import { z } from 'zod';
 import {
+  currentMission,
+  missionHistory,
   compassSchema,
   compassItem,
   itemInput,
@@ -31,6 +33,28 @@ export function registerPlanningRoutes(
   actor: (req: FastifyRequest) => string,
 ) {
   const store = createPlanningStore(pool);
+  app.get(
+    '/api/workspaces/:id/mission',
+    {
+      schema: {
+        params: json(workspaceParams),
+        response: { 200: json(currentMission) },
+      },
+    },
+    async (req) =>
+      store.currentMission(actor(req), workspaceParams.parse(req.params).id),
+  );
+  app.get(
+    '/api/workspaces/:id/mission/history',
+    {
+      schema: {
+        params: json(workspaceParams),
+        response: { 200: json(missionHistory) },
+      },
+    },
+    async (req) =>
+      store.missionHistory(actor(req), workspaceParams.parse(req.params).id),
+  );
   const sharing = createSharingStore(pool);
   app.get(
     '/api/workspaces/:id/shared',

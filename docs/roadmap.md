@@ -42,21 +42,25 @@ Make the audience visible before writing in a wheel. A shared copy starts with a
 - [x] FOUNDATION-02.06 Define explicit assessment-sharing rules.
 - [x] FOUNDATION-02.07 Add authorization and workspace isolation tests.
 
-Completed and verified locally using the existing identity, personal workspace, collaborative group and combined summary infrastructure. The [assessment access rules](security.md#assessment-access--foundation-02) and [verification record](implementation-log.md#2026-12-22--foundation-02--personal-and-shared-workspaces) cover selected copies and independent assessments. Next is COMPASS-01, starting with existing compass items and one canonical mission per workspace.
+Completed and verified locally using the existing identity, personal workspace, collaborative group and combined summary infrastructure. The [assessment access rules](security.md#assessment-access--foundation-02) and [verification record](implementation-log.md#2026-12-22--foundation-02--personal-and-shared-workspaces) cover selected copies and independent assessments.
 
 ### COMPASS-01 – Life Compass and mission statements
 
+Acceptance includes one active mission per authorized workspace, separate personal and group copy, optimistic conflict handling and immutable history from upgrade onward. Preserve existing statements, including ambiguous older sets. Show the current mission in overview cards, annual and weekly planning and the Life Wheel. Keep the editor in the compass. Exercise direct access denial, removal, migration replay, mobile layout and keyboard access.
+
 Each person and group can revise one canonical mission with history, values, principles, roles, areas and aspirations. Editing one context updates its dashboard and relevant flows without affecting any other context.
 
-- [ ] COMPASS-01.01 Implement the Life Compass domain.
-- [ ] COMPASS-01.02 Implement personal mission statements.
-- [ ] COMPASS-01.03 Implement shared mission statements.
-- [ ] COMPASS-01.04 Implement guiding principles.
-- [ ] COMPASS-01.05 Implement personal life areas.
-- [ ] COMPASS-01.06 Implement life roles.
-- [ ] COMPASS-01.07 Implement Life Compass interface.
-- [ ] COMPASS-01.08 Implement mission statement dashboard integration.
-- [ ] COMPASS-01.09 Add persistence and authorization tests.
+- [x] COMPASS-01.01 Implement the Life Compass domain.
+- [x] COMPASS-01.02 Implement personal mission statements.
+- [x] COMPASS-01.03 Implement shared mission statements.
+- [x] COMPASS-01.04 Implement guiding principles.
+- [x] COMPASS-01.05 Implement personal life areas.
+- [x] COMPASS-01.06 Implement life roles.
+- [x] COMPASS-01.07 Implement Life Compass interface.
+- [x] COMPASS-01.08 Implement mission statement dashboard integration.
+- [x] COMPASS-01.09 Add persistence and authorization tests.
+
+Completed and verified locally. See [ADR 0025](adr/0025-canonical-missions.md) and [the verification record](implementation-log.md#2026-12-22--compass-01--life-compass-and-mission-statements). Next is WHEEL-01, starting with distinct optional ratings and historical area definitions.
 
 ### WHEEL-01 – Individual Life Wheel
 

@@ -27,6 +27,16 @@ export const compassItem = itemInput.extend({
   archived: z.boolean(),
   version: z.number().int().positive(),
 });
+export const currentMission = z.object({
+  mission: compassItem.pick({ title: true, description: true }).nullable(),
+});
+export const missionHistory = z.object({
+  versions: z.array(
+    compassItem
+      .omit({ workspaceId: true, kind: true })
+      .extend({ recordedAt: z.iso.datetime().nullable() }),
+  ),
+});
 export const compassSchema = z.object({ items: z.array(compassItem) });
 export const workspaceParams = z.object({ id: z.uuid() });
 export const itemParams = workspaceParams.extend({ itemId: z.uuid() });

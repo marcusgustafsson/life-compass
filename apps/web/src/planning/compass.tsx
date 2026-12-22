@@ -12,8 +12,17 @@ import {
 import type { Session } from '@kompass/contracts/accounts';
 import { api } from '../account/api';
 import { Loading } from '../account/shared';
-import { WorkspaceFrame, ReadError, SaveForm, styles } from './shared';
-import { m } from './messages';
+import {
+  WorkspaceFrame,
+  ReadError,
+  SaveForm,
+  useEditor,
+  styles,
+} from './shared';
+import { m, missionMessages as text } from './messages';
+import { Icon } from '../ui/icon';
+import { MissionHistory, missionKey } from './mission';
+import css from './mission.module.css';
 export function CompassPage({ session }: { session: Session }) {
   return (
     <WorkspaceFrame session={session}>
@@ -33,16 +42,145 @@ function Compass({ id, session }: { id: string; session: Session }) {
     refetchOnReconnect: 'always',
   });
   const [reloading, setReloading] = useState(false);
-  const [editor, setEditor] = useState<CompassItem | null>(),
-    [showArchived, setShowArchived] = useState(false);
+  const editing = useEditor<CompassItem | null | 'mission'>();
+  const editor = editing.value === 'mission' ? null : editing.value;
+  const missionEditor =
+    editing.value === 'mission' ||
+    (editor?.kind === 'mission' && !editor.archived);
+  const [showArchived, setShowArchived] = useState(false);
+  const personal = id === session.user!.personalWorkspaceId;
+  const label = personal ? text.mine : text.ours;
+  const scope = { actor: session.user!.id, workspace: id };
+  const [saved, setSaved] = useState(false);
   const refresh = async () => {
-    await client.invalidateQueries({ queryKey: key });
+    await Promise.all([
+      client.invalidateQueries({ queryKey: key }),
+      client.invalidateQueries({ queryKey: missionKey(scope) }),
+    ]);
   };
   const write = async (path: string, body: object) =>
     api(path, compassItem, { method: 'POST', csrf: session.csrfToken, body });
   if (query.error && !query.data)
     return <ReadError error={query.error} retry={() => void query.refetch()} />;
   if (!query.data) return <Loading />;
+  const mission = query.data.items.find(
+    (x) => x.kind === 'mission' && !x.archived,
+  );
+  const begin = (value: CompassItem | null | 'mission') => {
+    setSaved(false);
+    editing.open(value);
+  };
+  const toggle = async (item: CompassItem) => {
+    await write(endpoint + '/' + item.id, {
+      ...item,
+      archived: !item.archived,
+      expectedVersion: item.version,
+    });
+    setSaved(false);
+    await refresh();
+  };
+  const form = (
+    <SaveForm
+      messages={{ MISSION_EXISTS: text.occupied }}
+      label={missionEditor ? text.save : m.save}
+      key={editor?.id + '-' + editor?.version}
+      action={async (data) => {
+        const input = {
+          kind: String(data.get('kind')),
+          title: String(data.get('title')),
+          description: String(data.get('description')),
+          desired: String(data.get('desired')),
+          principles: String(data.get('principles')),
+        };
+        await write(
+          endpoint + (editor ? '/' + editor.id : ''),
+          editor
+            ? {
+                ...input,
+                archived: editor.archived,
+                expectedVersion: editor.version,
+              }
+            : input,
+        );
+        editing.finish();
+        setSaved(input.kind === 'mission');
+        await refresh();
+      }}
+      reload={async () => {
+        setReloading(true);
+        try {
+          const fresh = await api(endpoint, compassSchema);
+          const row = fresh.items.find((x) => x.id === editor?.id);
+          client.setQueryData(key, fresh);
+          if (row) editing.replace(row);
+          else if (missionEditor) {
+            const active = fresh.items.find(
+              (x) => x.kind === 'mission' && !x.archived,
+            );
+            if (active) editing.replace(active);
+          }
+        } catch (error) {
+          if (accessDenied(error))
+            window.dispatchEvent(new Event(accessChanged));
+          throw error;
+        } finally {
+          setReloading(false);
+        }
+      }}
+      secondary={
+        <Button type="button" onClick={() => editing.finish()}>
+          {m.cancel}
+        </Button>
+      }
+    >
+      {editing.value === 'mission' ? (
+        <input type="hidden" name="kind" value="mission" />
+      ) : (
+        <Select
+          label={m.kind}
+          name="kind"
+          defaultValue={editor?.kind ?? (missionEditor ? 'mission' : 'area')}
+        >
+          {itemKind.options
+            .filter(
+              (kind) =>
+                kind !== 'mission' || !mission || editor?.kind === 'mission',
+            )
+            .map((kind) => (
+              <option key={kind} value={kind}>
+                {m.kinds[kind]}
+              </option>
+            ))}
+        </Select>
+      )}
+      <Field
+        autoFocus
+        label={m.title}
+        name="title"
+        required
+        maxLength={80}
+        defaultValue={editor?.title ?? ''}
+      />
+      <Textarea
+        label={missionEditor ? label : m.description}
+        name="description"
+        maxLength={4000}
+        defaultValue={editor?.description ?? ''}
+      />
+      <Textarea
+        label={m.desired}
+        name="desired"
+        maxLength={2000}
+        defaultValue={editor?.desired ?? ''}
+      />
+      <Textarea
+        label={m.principles}
+        name="principles"
+        maxLength={2000}
+        defaultValue={editor?.principles ?? ''}
+      />
+    </SaveForm>
+  );
   return (
     <Revalidation
       pending={query.isFetching || reloading}
@@ -55,92 +193,69 @@ function Compass({ id, session }: { id: string; session: Session }) {
     >
       <h1>{m.compass}</h1>
       <p className={styles.lead}>{m.intro}</p>
-      <p>{m.privacy}</p>
-      {editor === undefined ? (
-        <Button onClick={() => setEditor(null)}>{m.create}</Button>
-      ) : (
-        <section className={styles.card}>
-          <SaveForm
-            key={editor?.id + '-' + editor?.version}
-            action={async (data) => {
-              const input = {
-                kind: String(data.get('kind')),
-                title: String(data.get('title')),
-                description: String(data.get('description')),
-                desired: String(data.get('desired')),
-                principles: String(data.get('principles')),
-              };
-              await write(
-                endpoint + (editor ? '/' + editor.id : ''),
-                editor
-                  ? {
-                      ...input,
-                      archived: editor.archived,
-                      expectedVersion: editor.version,
-                    }
-                  : input,
-              );
-              setEditor(undefined);
-              await refresh();
-            }}
-            reload={async () => {
-              setReloading(true);
-              try {
-                const fresh = await api(endpoint, compassSchema);
-                const row = fresh.items.find((x) => x.id === editor?.id);
-                if (row) setEditor(row);
-              } catch (error) {
-                if (accessDenied(error))
-                  window.dispatchEvent(new Event(accessChanged));
-                throw error;
-              } finally {
-                setReloading(false);
-              }
-            }}
-            secondary={
-              <Button type="button" onClick={() => setEditor(undefined)}>
-                {m.cancel}
+      <section className={css.panel} aria-label={label}>
+        <h2 className={css.label}>
+          <Icon name="compass" />
+          {label}
+        </h2>
+        <p className={css.note}>{personal ? text.privacy : text.shared}</p>
+        {missionEditor ? (
+          form
+        ) : mission ? (
+          <>
+            <h3 className={css.statement}>{mission.title}</h3>
+            {mission.description && (
+              <p className={css.body}>{mission.description}</p>
+            )}
+            {mission.desired && (
+              <p className={css.body}>
+                <strong>{m.desired}</strong> · {mission.desired}
+              </p>
+            )}
+            {mission.principles && (
+              <p className={css.body}>
+                <strong>{m.principles}</strong> · {mission.principles}
+              </p>
+            )}
+            {editor === undefined && (
+              <div className={styles.actions}>
+                <Button className={css.primary} onClick={() => begin(mission)}>
+                  {text.edit}
+                </Button>
+                <div className={css.management}>
+                  <SaveForm
+                    label={m.archive}
+                    action={() => toggle(mission)}
+                    reload={refresh}
+                  />
+                </div>
+              </div>
+            )}
+          </>
+        ) : (
+          <>
+            <p className={css.statement}>
+              {personal ? text.personalPrompt : text.groupPrompt}
+            </p>
+            {query.data.items.some(
+              (x) => x.kind === 'mission' && x.archived,
+            ) && <p>{text.choose}</p>}
+            {editor === undefined && (
+              <Button className={css.primary} onClick={() => begin('mission')}>
+                {text.create}
               </Button>
-            }
-          >
-            <Select
-              label={m.kind}
-              name="kind"
-              defaultValue={editor?.kind ?? 'area'}
-            >
-              {itemKind.options.map((kind) => (
-                <option key={kind} value={kind}>
-                  {m.kinds[kind]}
-                </option>
-              ))}
-            </Select>
-            <Field
-              label={m.title}
-              name="title"
-              required
-              maxLength={80}
-              defaultValue={editor?.title ?? ''}
-            />
-            <Textarea
-              label={m.description}
-              name="description"
-              maxLength={4000}
-              defaultValue={editor?.description ?? ''}
-            />
-            <Textarea
-              label={m.desired}
-              name="desired"
-              maxLength={2000}
-              defaultValue={editor?.desired ?? ''}
-            />
-            <Textarea
-              label={m.principles}
-              name="principles"
-              maxLength={2000}
-              defaultValue={editor?.principles ?? ''}
-            />
-          </SaveForm>
-        </section>
+            )}
+          </>
+        )}
+        {saved && <p role="status">{text.saved}</p>}
+        <MissionHistory {...scope} />
+      </section>
+      <h2>{text.other}</h2>
+      <p>{personal ? m.privacy : text.shared}</p>
+      {editor === undefined ? (
+        <Button onClick={() => begin(null)}>{m.create}</Button>
+      ) : (
+        !missionEditor && <section className={styles.card}>{form}</section>
       )}
       <label className={styles.check}>
         <input
@@ -153,7 +268,7 @@ function Compass({ id, session }: { id: string; session: Session }) {
       {!query.data.items.length && <p>{m.empty}</p>}
       <div className={styles.cards}>
         {query.data.items
-          .filter((x) => showArchived || !x.archived)
+          .filter((x) => x.id !== mission?.id && (showArchived || !x.archived))
           .map((item) => (
             <article
               key={item.id}
@@ -180,16 +295,15 @@ function Compass({ id, session }: { id: string; session: Session }) {
               )}
               <SaveForm
                 label={item.archived ? m.restore : m.archive}
-                action={async () => {
-                  await write(endpoint + '/' + item.id, {
-                    ...item,
-                    archived: !item.archived,
-                    expectedVersion: item.version,
-                  });
-                  await refresh();
-                }}
+                messages={{ MISSION_EXISTS: text.occupied }}
+                action={() => toggle(item)}
+                reload={refresh}
                 secondary={
-                  <Button type="button" onClick={() => setEditor(item)}>
+                  <Button
+                    type="button"
+                    disabled={editor !== undefined}
+                    onClick={() => begin(item)}
+                  >
                     {m.edit}
                   </Button>
                 }

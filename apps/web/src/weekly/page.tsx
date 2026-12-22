@@ -1,3 +1,4 @@
+import { MissionSummary } from '../planning/mission';
 import { mm } from '../food/meal-messages';
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
@@ -279,6 +280,11 @@ function WeekPage({
     <>
       <header>
         <h1>{wm.title}</h1>
+        <MissionSummary
+          actor={session.user!.id}
+          workspace={id}
+          personal={id === session.user!.personalWorkspaceId}
+        />
         <p className={styles.lead}>{wm.intro}</p>
         <p>{caption}</p>
       </header>

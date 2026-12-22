@@ -44,6 +44,8 @@ Hosting remains a deployment adapter choice; local core development needs no AWS
 
 Compass items use optimistic versions, archive state and editable type/text fields. Workspace content writes serialize with assessment capture; group membership changes conflict with the content authorization lock. Forced RLS and composite assessment/area foreign keys provide database boundaries. Submitted assessments have immutable entries with recorded area names; runtime grants and a creation-transaction guard prohibit later mutation or append. See [ADR 0009](adr/0009-core-planning-and-selected-copies.md).
 
+The current mission is the single active mission item per workspace. The mission projection returns only its title and description. The history endpoint reads immutable snapshots under the same workspace permissions. See [ADR 0025](adr/0025-canonical-missions.md) for locking, upgrade behavior and history visibility.
+
 Selected sharing copies only explicitly chosen fields and area labels into a currently authorized group. The server compares the expected preview author name with the current profile before publishing; a mismatch requires a new preview. Recipients cannot edit copies. Authors can list/revoke their own copies after leaving, without reading current group information. Group-list reads still require membership.
 
 Private form subtrees remain mounted, hidden and inert during transient revalidation so unsaved in-memory drafts survive. Successful revalidation restores them; actual denial, logout and identity/workspace changes discard the scoped subtree. Reads resume on reconnect. Conflict-reload reads hide content while pending and trigger the privacy reset on denial. No draft or query content is persisted to browser storage.
