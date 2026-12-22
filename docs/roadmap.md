@@ -258,6 +258,52 @@ Status: planned.
 - [ ] Verify: Cadence changes preserve history; no streak punishment; private entries remain private.
 - [ ] Update documentation and record actual results.
 
+### Epic 7.4 — Food & Household Planning
+
+In progress. The manual recipe and serving flow is verified locally. See the [verification log](implementation-log.md#2026-12-22--manual-recipes-and-cooking) and [ADR 0023](adr/0023-food-and-household.md). P0 covers everyday planning, P1 reuse, P2 optional extensions. A checked row requires passing relevant local tests, typed contracts, error handling, accessibility and desktop/mobile verification. The existing CI job discovers Vitest, PostgreSQL and Playwright files.
+
+#### FOOD-00 · P0 · Discovery · depends on 3.3 and 6.3
+
+- [x] Map workspace, dashboard, calendar, weekly review and task boundaries. Document MVP, journeys, data model, normalization, reconciliation and privacy in ADR 0023.
+- [ ] Verify live prototype interactions when accessible. Saved overview inspected. The written brief drives acceptance.
+
+#### FOOD-01 · P0 · Recipes · depends on FOOD-00
+
+- [x] 01A. Save, reopen, edit, duplicate, archive and restore structured manual recipes. Offer grid and list layouts. Search, filter, favorite and cook in personal/group workspaces. Prove restricted database grants, denied joins and writes, stale version rejection, reload and accessible mobile use.
+- [ ] 01B. Explicit private copy into a selected group, per-user private notes, secure cover storage after file review. Verify no private metadata crosses the boundary.
+
+#### FOOD-02 · P0 · Quantities · depends on 01A
+
+- [x] 02A. Scale decimal and unquantified rows for cooking without mutating saved values. Test 4→2→6, repeating fractions, optional rows and invalid input.
+- [ ] 02B. Next up. Confirm ingredient identities and normalize compatible quantities. Assert 500 g + 0.5 kg = 1 kg, 2 dl + 300 ml = 5 dl and separate pieces, ambiguous names and unknowns.
+
+#### FOOD-03 · P0 · Mat för veckan · depends on 01A, 02A and 6.2
+
+- [ ] Persist a seven-day dinner plan with recipe, free text, leftovers, eating out and open days. Show calendar events, favorites and recent meals. Move, duplicate, replace, remove and change servings.
+- [ ] Verify year boundaries and explicit refresh. Journey 5 preserves a past snapshot after a recipe edit.
+
+#### FOOD-04 · P0 · Inköpslista · depends on FOOD-02 and FOOD-03
+
+- [ ] Journey 1. Scale 4→2→6 from snapshots. Retain exact sources. Journey 6. Reconcile replacements and removals, preserving manual and direct additions. Reconfirm changed quantities and prove replay safety.
+- [ ] Journey 2. Two members see independent edits, with per-item concurrency, optimistic rollback, reconnect and clear offline messaging. Verify store categories, quick add, edit, search, counts, at-home, purchased, undo and confirmed clear on mobile.
+
+#### FOOD-05 · P0 · Integration · depends on FOOD-04 and 6.3
+
+- [ ] Dashboard dinner, week and shopping actions, calendar meals and a unique assigned shopping task. Journey 3 denies indirect reads, references and writes across all projections.
+- [ ] Journey 4. Add resumable Vår veckostund covering check-in, calendar, priorities, responsibilities, meals, groceries and immutable summary. Verify task date and reassignment without duplication.
+
+#### FOOD-06 · P1 · Reuse · depends on FOOD-04
+
+- [ ] Tidigare veckor, selected meal copies, recent recipes, reusable plans and opt-in essentials templates. Test repeat application without duplicates or assumed consumption. Validate cooking steps, ingredient checklist and one-handed shopping with fictional households.
+
+#### FOOD-07 · P2 · Reviewed import · depends on 01B
+
+- [ ] Evaluate text, URL, image and PDF parsing. Require preview before save, public-only validated bounded fetches with redirect checks, content limits and privacy tests before enabling any ingestion.
+
+#### FOOD-08 · P2 · Optional discovery · independent of MVP delivery
+
+- [ ] Evaluate favorites, time and history suggestions, personalized menus, pantry, expiration, waste and cost estimates. Gate provider and retailer connections on explicit decisions and consent.
+
 ## Phase 8 — Infrastructure and operational maturity
 
 Dependencies: 1; move required gates before hosted beta. Exit criteria: Approved cloud environment with tested recovery and secure operation.

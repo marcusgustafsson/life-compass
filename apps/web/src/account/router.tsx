@@ -1,3 +1,4 @@
+import { FoodPage } from '../food/page';
 import { FinancePlanningPage } from '../finance-planning/page';
 import { FinancePage } from '../finance/page';
 import { RemindersPage } from '../reminders/page';
@@ -214,6 +215,26 @@ function AccountRoutes() {
                 element={
                   session.user ? (
                     <EverydayPage session={session} mode="tasks" />
+                  ) : (
+                    <SignInRequired />
+                  )
+                }
+              />
+              <Route
+                path="/food"
+                element={
+                  session.user ? (
+                    <FoodPage session={session} />
+                  ) : (
+                    <SignInRequired />
+                  )
+                }
+              />
+              <Route
+                path="/workspaces/:id/food"
+                element={
+                  session.user ? (
+                    <FoodPage session={session} />
                   ) : (
                     <SignInRequired />
                   )

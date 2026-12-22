@@ -1,3 +1,4 @@
+import { f } from './food/messages';
 import { useRef, useState, type ReactNode, type MouseEvent } from 'react';
 import { sv } from './messages/sv';
 import styles from './shell.module.css';
@@ -18,6 +19,10 @@ export function Shell({
   currentPath?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const workspace = currentPath.match(
+    /^\/(?:overview|workspaces)\/([a-f0-9-]{36})(?:\/|$)/i,
+  )?.[1];
+  const inFood = /\/food\/?$/.test(currentPath);
   const menu = useRef<HTMLButtonElement>(null);
   return (
     <div className={styles.shell}>
@@ -79,13 +84,20 @@ export function Shell({
           <a
             href="/overview"
             aria-current={
-              /^\/(overview|workspaces)(\/|$)/.test(currentPath)
+              /^\/(overview|workspaces)(\/|$)/.test(currentPath) && !inFood
                 ? 'page'
                 : undefined
             }
           >
             <Icon name="overview" />
             {sv.overview}
+          </a>
+          <a
+            href={workspace ? '/workspaces/' + workspace + '/food' : '/food'}
+            aria-current={inFood ? 'page' : undefined}
+          >
+            <Icon name="food" />
+            {f.title}
           </a>
           <a
             href="/groups"

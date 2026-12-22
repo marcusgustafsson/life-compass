@@ -23,7 +23,8 @@
     "./reminders": "./src/reminders.ts",
     "./finance": "./src/finance.ts",
     "./finance-snapshots": "./src/finance-snapshots.ts",
-    "./finance-planning": "./src/finance-planning.ts"
+    "./finance-planning": "./src/finance-planning.ts",
+    "./food": "./src/food.ts"
   },
   "scripts": {
     "test": "vitest run --root ../.. packages/database/src",

@@ -1,4 +1,5 @@
 const paths = {
+  food: 'M4 3v5a3 3 0 0 0 6 0V3 M7 3v18 M19 21V3c-3 1-4 5-4 10h4',
   compass: 'm16 8-3 5-5 3 3-5 5-3 M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0',
   home: 'm3 10 9-7 9 7 M5 9v12h14V9 M9 21v-8h6v8',
   connection: 'M8 12h8 M9 7V3 M15 7V3 M6 7h12v4a6 6 0 0 1-12 0V7 M12 17v4',

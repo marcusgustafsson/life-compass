@@ -1,3 +1,4 @@
+import { f } from '../food/messages';
 import { WorkspaceHighlights } from './highlights';
 import { fm } from '../finance/messages';
 import { nm } from '../reminders/messages';
@@ -97,6 +98,7 @@ function Card({
                 ['projects', em.projects, 'project'],
                 ['calendar', cm.title, 'calendar'],
                 ['week', wm.title, 'calendar'],
+                ['food', f.title, 'food'],
               ],
             },
             {
