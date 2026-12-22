@@ -73,7 +73,13 @@ function Card({
         personal={workspace.kind === 'personal'}
         dashboard
       />
-      {!combined && <WheelSummary actor={actor} workspace={workspace.id} />}
+      {!combined && (
+        <WheelSummary
+          actor={actor}
+          workspace={workspace.id}
+          personal={workspace.kind === 'personal'}
+        />
+      )}
       {!combined && (
         <WorkspaceHighlights
           key={workspace.id}

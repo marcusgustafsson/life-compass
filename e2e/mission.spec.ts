@@ -85,6 +85,7 @@ test('writes a private mission, keeps revisions and reads the same direction in 
   });
   for (const url of [
     system.url + '/overview/' + user.personalWorkspaceId,
+    root + '/goals',
     root + '/week',
     root + '/year/2026',
     root + '/wheel',
@@ -151,6 +152,24 @@ test('separates personal and shared mission cards and keeps the group draft on c
   await expect(ours).toContainText('Gruppens senaste');
   await expect(mine).not.toContainText('Gruppens senaste');
   await expect(ours).not.toContainText('Privat riktning');
+  await page.goto(system.url + '/workspaces/' + group + '/goals');
+  const direction = page.getByRole('region', { name: 'Vårt livsuppdrag' });
+  await expect(direction).toContainText('Gruppens senaste');
+  await expect(page.getByText('Privat riktning')).toHaveCount(0);
+  await expect(direction.getByRole('link')).toHaveAttribute(
+    'href',
+    '/workspaces/' + group + '/compass',
+  );
+  await expect(direction.locator('textarea')).toHaveCount(0);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await direction.getByRole('link').press('Enter');
+  await expect(page).toHaveURL(
+    system.url + '/workspaces/' + group + '/compass',
+  );
 });
 
 test('restores a mission without offering another active one and keeps long summaries compact', async ({

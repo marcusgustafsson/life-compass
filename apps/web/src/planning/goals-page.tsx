@@ -7,6 +7,7 @@ import { Revalidation, accessDenied } from '../account/revalidation';
 import { accessChanged } from '../account/privacy';
 import { WorkspaceFrame, ReadError, styles } from './shared';
 import { GoalPanel } from './goal-panel';
+import { MissionSummary } from './mission';
 import { gm } from './goal-messages';
 export function GoalsPage({ session }: { session: Session }) {
   return (
@@ -53,6 +54,11 @@ function Goals({ id, session }: { id: string; session: Session }) {
       }
     >
       <h1>{gm.title}</h1>
+      <MissionSummary
+        actor={session.user!.id}
+        workspace={id}
+        personal={id === session.user!.personalWorkspaceId}
+      />
       <p className={styles.lead}>{gm.intro}</p>
       <GoalPanel
         id={id}

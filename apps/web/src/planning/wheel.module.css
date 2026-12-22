@@ -169,6 +169,19 @@
   border-radius: var(--radius-control);
   font-size: var(--text-small);
 }
+.question {
+  border-block-start: 1px solid var(--border);
+  padding-block: var(--space-3);
+}
+.question h4 {
+  margin: 0;
+  color: var(--accent-text);
+}
+.summary .question p {
+  margin: var(--space-1) 0 0;
+  color: var(--text);
+  font-size: 1rem;
+}
 .summary .top {
   margin: 0;
 }

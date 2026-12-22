@@ -1,3 +1,4 @@
+import { wheelQuestion } from './wheel-question';
 import { AssessmentRadar, type Dimension } from './radar';
 import visual from '../visuals/visuals.module.css';
 import { useState } from 'react';
@@ -44,20 +45,14 @@ export function AssessmentChart({
     ...new Set([...current.entries.map((e) => e.areaId), ...before.keys()]),
   ];
   const prompts = current.entries.flatMap((e) => {
-    const prior = before.get(e.areaId)?.satisfaction;
-    if (e.satisfaction === null) return [];
-    const question =
-      e.importance !== null && e.importance >= 8 && e.satisfaction <= 5
-        ? m.attention
-        : e.target !== null && e.target - e.satisfaction >= 3
-          ? m.gap
-          : previous &&
-              previous.assessedOn <= current.assessedOn &&
-              prior != null &&
-              e.satisfaction > prior
-            ? m.progress
-            : null;
-    return question ? [{ id: e.areaId, title: e.areaTitle, question }] : [];
+    const prior =
+      previous && previous.assessedOn <= current.assessedOn
+        ? before.get(e.areaId)?.satisfaction
+        : undefined;
+    const question = wheelQuestion(e, prior);
+    return question
+      ? [{ id: e.areaId, title: e.areaTitle, question: m[question] }]
+      : [];
   });
   return (
     <>

@@ -83,6 +83,7 @@ export const wheelMessages = {
   },
   prompts: 'Att fundera på',
   attention: 'Vad skulle ge det här viktiga området mer plats?',
+  groupGap: 'Vilket litet steg skulle ta er närmare det läge ni önskar?',
   gap: 'Vilket litet steg skulle ta dig närmare det läge du önskar?',
   progress: 'Vad har hjälpt dig att känna dig mer nöjd sedan förra gången?',
   earlier: 'Tidigare namn',

@@ -146,7 +146,9 @@ First slice implemented. [Group compass conversation](adr/0030-group-compass-con
 The [overview checklist](adr/0031-overview-checklist.md) adds scoped capture, reversible completion, optional details, checklist entries and recovery from stale edits directly on the dashboard. This is a separate task workflow. Converting a reflection into a task or weekly priority remains open.
 
 - [ ] INTEGRATION-01.01 Integrate authorized insights with the dashboard.
-- [ ] INTEGRATION-01.02 Connect mission statements with future planning.
+  - [x] INTEGRATION-01.01a Show the first relevant reflection question from the selected personal or group wheel. Skip missing ratings, notes and the combined view. Verify both viewports and workspace switching.
+  - [ ] INTEGRATION-01.01b Verify the dashboard path to a new assessment and to explicitly shared insights, including revocation and empty states.
+- [x] INTEGRATION-01.02 Connect the current mission to goal, annual and weekly planning. Show only the selected workspace's current mission, with a link back to its compass. Keep goal creation explicit and historical reviews unchanged.
 - [ ] INTEGRATION-01.03 Enable reflection-to-action workflows where supported.
 - [ ] INTEGRATION-01.04 Validate personal and shared user journeys.
 - [ ] INTEGRATION-01.05 Validate the complete mobile experience.

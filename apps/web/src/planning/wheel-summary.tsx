@@ -1,3 +1,4 @@
+import { wheelQuestion } from './wheel-question';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { Button } from '@kompass/design-system';
@@ -9,9 +10,11 @@ import css from './wheel.module.css';
 export function WheelSummary({
   actor,
   workspace,
+  personal,
 }: {
   actor: string;
   workspace: string;
+  personal: boolean;
 }) {
   const query = useQuery({
     queryKey: ['latest-wheel', actor, workspace],
@@ -31,6 +34,8 @@ export function WheelSummary({
     return <Button onClick={() => void query.refetch()}>{w.retry}</Button>;
   const latest = query.data?.latest;
   if (!latest || query.isFetching) return null;
+  const entry = latest.entries.find((e) => wheelQuestion(e));
+  const question = entry && wheelQuestion(entry);
   return (
     <section aria-label={w.latest} className={css.summary}>
       <div className={css.top}>
@@ -56,6 +61,15 @@ export function WheelSummary({
           </li>
         ))}
       </ul>
+      {entry && question && (
+        <section aria-label={w.prompts} className={css.question}>
+          <h4>{w.prompts}</h4>
+          <p>
+            <strong>{entry.areaTitle}</strong> ·{' '}
+            {question === 'gap' && !personal ? w.groupGap : w[question]}
+          </p>
+        </section>
+      )}
       <Link to={'/workspaces/' + workspace + '/wheel'}>{w.openWheel}</Link>
     </section>
   );
