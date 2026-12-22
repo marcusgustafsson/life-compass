@@ -1,3 +1,4 @@
+import { sm } from '../finance-scenarios/messages';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import {
@@ -242,6 +243,9 @@ function PlanningWorkspace({ id, session }: { id: string; session: Session }) {
         <p>{pm.planningOnly}</p>
         <div className={styles.actions}>
           <Link to={'/workspaces/' + id + '/finance'}>{pm.back}</Link>
+          <Link to={'/workspaces/' + id + '/finance/scenarios'}>
+            {sm.title}
+          </Link>
           <Link to={'/workspaces/' + id + '/goals'}>{pm.goals}</Link>
         </div>
       </header>

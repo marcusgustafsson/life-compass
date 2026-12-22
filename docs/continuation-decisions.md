@@ -229,3 +229,42 @@ The single final review found one misleading error state and one heading-hierarc
 The independent reviewer returned no Critical finding and no declined behavior. Two Important UI findings were corrected; concurrent demo overwrite and missing simultaneous-member coverage were regraded Important by their preservation/acceptance effects. No review finding remains deferred. All658 local tests pass after corrections. Reviewed0017 and actual authenticated proxy verification pass, preserving previous balances/history. Both remote results are recorded for the pushed commit through PR1 and the delivery response.
 
 - Final: Ruling: increase the quality job budget from20 to30 minutes — run50825693723 explicitly exceeded20m after all286 app and69 catalog tests passed, while sibling50825684364 succeeded — cost:a stalled job can consume10 additional runner minutes; individual test deadlines, assertions and retries remain unchanged.
+
+## Capital scenarios continuation
+
+- Continue inline under the user's explicit ongoing authorization; calculator defaults are executor decisions and can be adjusted later.
+- Isolate this work in a separate branch because calendar implementation is active in the previous worktree; delivery is a separate draft PR for later integration.
+- Build a complete in-memory what-if comparison before saved named scenarios. Cost: leaving/reloading loses assumptions; that behavior is stated on the page.
+- Use nominal annual rates divided by12, monthly half-up cent rounding, end-of-month deposits and exact annual inflation discounting. Cost: results differ from effective-annual-rate or end-only-rounding calculators; the model is explicitly described.
+
+Capital final review: no Critical finding and no declined behavior. Navigation separation was regraded Important because distinct destinations appeared as a single string/adjacent targets; a focused desktop/mobile spacing and keyboard test precedes the wrapping-actions fix. Cost: one additional regression. Swedish thousands grouping remains a deferred Minor; amounts stay exact and contained but are harder to scan at extremes. Actor isolation retains the existing tested authenticated routing plus explicit actor/workspace keys; a future shared-boundary change should add a direct calculator actor-switch test. The incomplete pre-correction regression was stopped; only the completed corrected run counts as final evidence.
+
+Final delivery uses the isolated reviewed commit and records post-push local/remote results in the PR and execution ledger, avoiding a self-referential documentation-only commit cycle. Cost: remote completion is evidenced by checks/PR rather than inferred from a pre-push checkbox.
+
+CI port-race ruling: correct the inherited test fixture after a real `EADDRINUSE` startup failure rather than relying on a lucky rerun. Hold the API port while the preview binds, use the actual preview origin, and verify an occupied-port case with real servers. Cost: one shared test-harness change and two characterization/regression cases; no product/API behavior or test deadlines/retries/assertions change.
+
+## Saved scenarios continuation — 2026-12-21
+
+The user's repeated request to continue authorizes inline implementation and delivery to the existing draft PR2 without another plan handoff. Continue on the isolated capital worktree; preserve the separate foundation/calendar branch. This does not authorize merge, paid AWS provisioning or deployment. The cost if this scope assumption were wrong is an unwanted draft feature, reversible before merge.
+
+Use a named comparison of both A/B paths as the saved object, with the existing model1 and explicit save only. Personal/group ownership follows the selected workspace. Keep canonical integer basis points and decimal-string money. No balance import, automatic sharing or new demo seed is implied. See ADR0022 and the saved-scenarios plan for acceptance and final verification.
+
+Final review decisions: accept the Important lifecycle coverage gap and add held-response cases for actual in-app workspace navigation and canceled/denied conflict reload. The guards already satisfy these cases; report passing acceptance coverage rather than claim a production bug was reproduced. The remaining risk is behavior outside the exercised lifetimes. Defer the Minor copy-note omission: the original note remains intact and the copy form shows an editable empty note. Earlier exact-number grouping remains deferred, with reduced readability at large magnitudes. Persistent upgrade/preservation and exact-commit CI are verified separately as delivery gates; the reviewer did not execute them. Concurrent food/calendar work remains untouched and requires separate history integration.
+
+## Savings-input continuation — 2026-12-21
+
+Use an explicit one-time selected-month copy with session-only source disclosure, retaining constant-deposit model1. This connects planning and comparison without pretending to model changing schedules. Cost: future source changes do not update a comparison, and saved records do not retain the source list; both limits are disclosed before applying. Persistent provenance, goal/balance imports and scheduled contributions remain separate work.
+
+Continue inline and deliver to existing draftPR2 under retained user authorization, preserving the isolated worktree and separate foundation/food changes. Cost if that scope assumption were wrong: a reversible draft feature before merge. No merge, provisioning or AWS deployment is authorized by this continuation. Correct the month-fallback test's simulation using the existing planning regression approach; product behavior and all partial-input assertions remain unchanged.
+
+Final review decisions: accept the Important stale-content retry finding. Keep the error display until fresh loading succeeds, and retain a held-response regression asserting that names, amounts and checkboxes remain absent during retry. Accept the Important concurrency-test gap; the new held verification/change/review/second-confirmation case already passes on the existing guards, so this is added verification rather than a claimed production correction.
+
+Defer the Minor failed-month retry behavior: after a failed change to another month, retry returns to the last successfully displayed month. The period is explicitly labelled and prevents silently applying a different month; the user must select the desired month again. Cost: extra month selection during this recovery path. Keep prior copy-note and number-grouping deferrals; cost remains extra copy-note entry and reduced readability for extreme projected amounts. No other behavior was declined by the reviewer.
+
+## Capital finance usability continuation — 2026-12-22
+
+Close the three explicitly deferred usability issues before adding financial-goal imports. This follows the prior delivery's remaining work and improves existing journeys; the cost is that financial-goal integration remains a later slice. Continue inline in the existing isolated branch and draftPR2 under retained authorization. The reversible draft scope does not include merging, AWS deployment or editing concurrent worktrees.
+
+Retain retry operation identity (requested month and selection reset) instead of deriving it from the previous successful response or an unsubmitted input edit. Copy the opened comparison's note into a new editable record without reusing the original identity. Group projection result decimal strings directly using Swedish separators, keeping signed cents exact above Number's safe range. Formatting is scoped to the projection view; other balance/source displays retain their existing formatting. No API/schema/model or automatic-write behavior changes.
+
+Final review has no Critical/Important finding or declined behavior. Retain the reviewer's Minor grading for the additional consecutive-failure test sequence: the code updates retry intent on every accepted request, and the reported gap does not demonstrate incorrect behavior. Defer that extra regression; the cost is missing direct coverage for two failed month submissions without a successful retry between them. The original three usability deferrals are resolved.

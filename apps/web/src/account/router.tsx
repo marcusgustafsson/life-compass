@@ -1,3 +1,4 @@
+import { FinanceScenariosPage } from '../finance-scenarios/page';
 import { FinancePlanningPage } from '../finance-planning/page';
 import { FinancePage } from '../finance/page';
 import { RemindersPage } from '../reminders/page';
@@ -157,6 +158,16 @@ function AccountRoutes() {
             <Onboarding session={session} refresh={() => query.refetch()} />
           ) : (
             <Routes>
+              <Route
+                path="/workspaces/:id/finance/scenarios"
+                element={
+                  session.user ? (
+                    <FinanceScenariosPage session={session} />
+                  ) : (
+                    <SignInRequired />
+                  )
+                }
+              />
               <Route
                 path="/workspaces/:id/finance/planning"
                 element={

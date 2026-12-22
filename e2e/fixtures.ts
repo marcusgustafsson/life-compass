@@ -1,23 +1,11 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
 import { test as base } from '@playwright/test';
-import { preview } from 'vite';
-import { createServer } from 'node:net';
+import { reservePort, startPreview } from './preview-server';
 import pg from 'pg';
 import { randomUUID } from 'node:crypto';
 import { migrateDatabase } from '../packages/database/src/migrate';
 import { runReminderBatch } from '../packages/database/src/reminder-worker';
-async function freePort() {
-  const server = createServer();
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const address = server.address();
-  if (!address || typeof address === 'string') throw new Error('No port');
-  const port = address.port;
-  await new Promise<void>((resolve, reject) =>
-    server.close((error) => (error ? reject(error) : resolve())),
-  );
-  return port;
-}
 export const test = base.extend<{
   system: {
     url: string;
@@ -29,6 +17,7 @@ export const test = base.extend<{
       workspace: string,
       kind: 'savings' | 'expenses',
     ) => Promise<void>;
+    seedScenarioCapacity: (workspace: string) => Promise<void>;
     seedFinanceCapacity: (workspace: string) => Promise<void>;
   };
 }>({
@@ -44,14 +33,23 @@ export const test = base.extend<{
     owner.pathname = '/' + name;
     const control = new pg.Pool({ connectionString: owner.toString() });
     let api: ChildProcess | undefined;
-    let web: Awaited<ReturnType<typeof preview>> | undefined;
+    let web: Awaited<ReturnType<typeof startPreview>>['server'] | undefined;
+    let reservation: Awaited<ReturnType<typeof reservePort>> | undefined;
     try {
       await migrateDatabase(owner.toString());
-      const apiPort = await freePort();
-      const port = await freePort();
+      // Hold the API port while the preview binds its own actual socket.
+      // Probing and releasing a preview port before API startup races with
+      // unrelated connections that may claim the same ephemeral port.
+      reservation = await reservePort();
+      const apiPort = reservation.port;
+      const started = await startPreview(apiPort);
+      web = started.server;
+      const origin = started.origin;
       const runtime = new URL(owner);
       runtime.username = 'kompass_app';
       runtime.password = 'local_app_only';
+      await reservation.release();
+      reservation = undefined;
       api = spawn(process.execPath, ['apps/api/dist/server.js'], {
         env: {
           ...process.env,
@@ -59,7 +57,7 @@ export const test = base.extend<{
           PORT: String(apiPort),
           NODE_ENV: 'test',
           AUTH_MODE: 'development',
-          PUBLIC_ORIGIN: `http://127.0.0.1:${port}`,
+          PUBLIC_ORIGIN: origin,
         },
         stdio: ['ignore', 'pipe', 'pipe'],
       });
@@ -84,23 +82,8 @@ export const test = base.extend<{
         });
         api!.stderr!.on('data', (data: Buffer) => process.stderr.write(data));
       });
-      web = await preview({
-        configFile: false,
-        root: 'apps/web',
-        preview: {
-          host: '127.0.0.1',
-          port,
-          strictPort: true,
-          proxy: Object.fromEntries(
-            ['/health', '/api', '/auth'].map((path) => [
-              path,
-              `http://127.0.0.1:${apiPort}`,
-            ]),
-          ),
-        },
-      });
       await use({
-        url: `http://127.0.0.1:${port}`,
+        url: origin,
         deliverReminders: async (workspace, fail = false) => {
           await control.query(
             "UPDATE kompass.reminders SET due_at=date_trunc('minute',clock_timestamp()-interval '1 minute'),local_start=(date_trunc('minute',clock_timestamp()-interval '1 minute') AT TIME ZONE 'UTC')+source_offset::interval,next_attempt_at=clock_timestamp()-interval '1 second' WHERE workspace_id=$1 AND state IN('pending','retry')",
@@ -153,6 +136,13 @@ export const test = base.extend<{
             [workspace],
           );
         },
+        seedScenarioCapacity: async (workspace) => {
+          await control.query(
+            `INSERT INTO kompass.capital_scenarios(id,workspace_id,title,note,currency,start_amount,monthly_amount,years,rate_a,rate_b,inflation,initial_payload,archived,created_at)
+            SELECT gen_random_uuid(),$1,'Fixture '||n,'','SEK',100,10,10,200,500,200,'{}'::jsonb,n>99,'2026-01-01' FROM generate_series(1,154)n`,
+            [workspace],
+          );
+        },
         seedFinanceCapacity: async (workspace) => {
           await control.query(
             `INSERT INTO kompass.finance_accounts(id,workspace_id,kind,title,note,currency,amount,archived,initial_payload) SELECT gen_random_uuid(),$1,'asset','Kapacitet '||n,'','SEK',n,n=100,'{}'::jsonb FROM generate_series(1,100)n`,
@@ -178,6 +168,7 @@ export const test = base.extend<{
         },
       });
     } finally {
+      if (reservation) await reservation.release();
       // Vite also closes browser preconnections and runs preview cleanup hooks.
       if (web) await web.close();
       if (api && api.exitCode === null) {
