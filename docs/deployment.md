@@ -17,12 +17,13 @@ The repository is currently public, allowing a simpler GitHub environment approv
 
 ## Two-person Stockholm pilot
 
-The working target is below 100 SEK/month including assumed tax. No spending has been approved. The first candidate for a two-person trial is one Linux Lightsail instance hosting static assets, the Fastify API and local PostgreSQL. Build off-host and develop locally. This trades high availability for low fixed cost. The owner must manage OS and database updates, TLS, backups and recovery. Revisit managed hosting if downtime is unacceptable or maintenance outweighs the savings.
+The working target is below 100 SEK/month including assumed tax. No spending has been approved. The lowest-cost candidate that passed the local headroom and latency checks is one 1 GB Linux Lightsail instance hosting static assets, the Fastify API and local PostgreSQL. Build off-host and develop locally. This trades high availability for low fixed cost. The owner must manage OS and database updates, TLS, backups and recovery. Revisit managed hosting if downtime is unacceptable or maintenance outweighs the savings.
 
 Run `pnpm pilot:budget` or `pnpm pilot:budget 11` to change the exchange rate. Planning inputs reviewed 2026-12-22 for [Stockholm](https://docs.aws.amazon.com/general/latest/gr/lightsail.html):
 
 | Always-on [Lightsail](https://aws.amazon.com/lightsail/pricing/) including public IPv4 | Average billable [snapshot storage](https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-faq-snapshots.html) | Monthly USD before tax including DB backups | SEK at 10 per USD and assumed 25% VAT |
 | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------: | ------------------------------------------: | ------------------------------------: |
+| 512 MB, $5                                                                             |                                                                                                                            0 GB |                                     5.03465 |                                 62.93 |
 | 1 GB, $7                                                                               |                                                                                                                            0 GB |                                     7.03465 |                                 87.93 |
 | 1 GB, $7                                                                               |                                                                                                                           10 GB |                                     7.53465 |                                 94.18 |
 | 1 GB, $7                                                                               |                                                                                                                           20 GB |                                     8.03465 |                                100.43 |
@@ -31,6 +32,12 @@ Run `pnpm pilot:budget` or `pnpm pilot:budget 11` to change the exchange rate. P
 Every row includes 30 daily logical backups averaging 0.05 GB each, 1.5 GB steady state and 30 single PUTs. [S3 Standard in eu-north-1, regional price file](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonS3/current/eu-north-1/index.csv) uses $0.023/GB-month and $0.005 per thousand PUTs. These are size assumptions. The drill uses a much smaller fixture. Server snapshots are optional and cost $0.05/GB-month across retained copies. Automatic snapshots retain the latest seven. A machine snapshot and a separately recoverable database dump serve different purposes.
 
 With 10 GB of snapshots, the margin is about 5.82 SEK. Another $0.50/month or an exchange rate of 11 SEK/USD pushes the estimate above target. This assumes available [Cognito Lite/Essentials free allowance](https://aws.amazon.com/cognito/pricing/) for two direct sign-ins, existing DNS/domain, included traffic, no paid messaging, external logging, extra environments, paid support or promotional credits. Reprice all extras, actual tax, currency conversion and account-wide usage before approval. Alerts cannot cap a bill.
+
+### Sizing decision
+
+Use the [1 GB profile](../infrastructure/pilot/README.md#local-serving-profile) for a future approved test. Budget for independent database backups. Use the 87.93 SEK scenario only if an automated rebuild and restore including configuration and secrets meets the agreed downtime target. Until then allow for snapshots as well. The 10 GB example costs 94.18 SEK. No separately paid load balancer, NAT gateway, managed database or always-on staging VM is included.
+
+The 512 MB profile saved 25 SEK at identical backup settings but missed the local memory margin during the [comparison](adr/0033-household-pilot.md). [Lightsail CPU baselines](https://docs.aws.amazon.com/lightsail/latest/userguide/baseline-cpu-performance.html) are 5% for 512 MB and 10% for 1 GB. Check real burst capacity, memory and API latency during an approved trial. Investigate sustained slow requests, memory pressure or depleted credits before paying for the next tier.
 
 ### Operating conditions before a hosted trial
 

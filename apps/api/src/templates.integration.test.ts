@@ -332,6 +332,19 @@ it('summarizes only authorized active tasks and uses explicit per-project denomi
     ],
   });
   expect((await get('bea', p + '/everyday-summary')).statusCode).toBe(404);
+  const checklist = p + '/tasks?view=checklist';
+  const visible = await get('alex', checklist);
+  expect(visible.statusCode).toBe(200);
+  expect(visible.headers['cache-control']).toBe('no-store');
+  expect(
+    visible
+      .json()
+      .tasks.map((t: { title: string }) => t.title)
+      .sort(),
+  ).toEqual(['Framtid', 'Inkorg', 'Klart']);
+  expect((await get('alex', p + '/tasks')).json().tasks).toHaveLength(5);
+  expect((await get('bea', checklist)).statusCode).toBe(404);
+  expect((await get('alex', p + '/tasks?view=unknown')).statusCode).toBe(400);
   const other = (await get('alex', root('alex') + '/everyday-summary')).json();
   expect(JSON.stringify(other)).not.toContain('Helgen');
 });

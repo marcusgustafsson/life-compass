@@ -15,13 +15,13 @@ export function estimatePilot(overrides: Partial<typeof defaults> = {}) {
     inputs;
   if (
     Object.values(inputs).some((n) => !Number.isFinite(n) || n < 0) ||
-    ![1, 2].includes(ramGB) ||
+    ![0.5, 1, 2].includes(ramGB) ||
     !Number.isInteger(uploads) ||
     !sekPerUSD
   ) {
     throw new Error('Invalid pilot cost assumptions');
   }
-  const server = ramGB === 1 ? 7 : 12;
+  const server = ramGB === 0.5 ? 5 : ramGB === 1 ? 7 : 12;
   const usd =
     server +
     snapshotGB * 0.05 +
@@ -36,7 +36,13 @@ if (import.meta.main) {
   const sekPerUSD = Number(process.argv[2] ?? defaults.sekPerUSD);
   console.log('Monthly assumptions', { ...defaults, sekPerUSD });
   console.table(
-    [{ snapshotGB: 0 }, {}, { snapshotGB: 20 }, { ramGB: 2 }].map((change) => {
+    [
+      { ramGB: 0.5, snapshotGB: 0 },
+      { snapshotGB: 0 },
+      {},
+      { snapshotGB: 20 },
+      { ramGB: 2 },
+    ].map((change) => {
       const { ramGB, snapshotGB } = { ...defaults, ...change };
       const { usd, sek, underTarget } = estimatePilot({
         ramGB,

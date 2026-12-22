@@ -14,7 +14,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import cookie from '@fastify/cookie';
 import session from '@fastify/session';
 import csrf from '@fastify/csrf-protection';
-import rateLimit from '@fastify/rate-limit';
+import rateLimit, { normalizeIP } from '@fastify/rate-limit';
 import { z } from 'zod';
 import { createHash, randomBytes } from 'node:crypto';
 import type pg from 'pg';
@@ -96,7 +96,26 @@ export async function accountRoutes(
         ? req.headers['x-csrf-token']
         : undefined,
   });
-  await app.register(rateLimit, { max: 120, timeWindow: '1 minute' });
+  await app.register(rateLimit, {
+    max: 120,
+    timeWindow: '1 minute',
+    keyGenerator(req) {
+      // Members on one network often open several dashboard widgets at once.
+      // Use only the server-side identity, never an id from a path or header.
+      const path = req.routeOptions.url;
+      if (
+        (req.method === 'GET' || req.method === 'HEAD') &&
+        (path === '/api/overview' ||
+          path?.startsWith('/api/overview/') ||
+          path?.startsWith('/api/workspaces/')) &&
+        req.session.actorId &&
+        req.session.expiresAt &&
+        req.session.expiresAt > Date.now()
+      )
+        return 'workspace-read:' + req.session.actorId;
+      return normalizeIP(req.ip);
+    },
+  });
   app.setErrorHandler((error, _req, reply) => {
     const e = error as Error & {
       statusCode?: number;

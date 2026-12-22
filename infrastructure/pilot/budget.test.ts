@@ -1,5 +1,11 @@
 import { expect, test } from 'vitest';
 import { estimatePilot } from './budget';
+test('prices the smallest IPv4 plan with the same daily backup policy', () => {
+  expect(estimatePilot({ ramGB: 0.5, snapshotGB: 0 }).sek).toBeCloseTo(
+    62.93,
+    2,
+  );
+});
 
 test('quotes one month including 30 daily backups and 10 GB of snapshots', () => {
   const quote = estimatePilot();

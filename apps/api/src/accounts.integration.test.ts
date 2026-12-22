@@ -312,3 +312,39 @@ it('keeps CSRF tokens from simultaneous tabs valid immediately after sign-in', a
     sessionReadBarrier = undefined;
   }
 });
+
+it('separates authenticated workspace read quotas on a shared IP while keeping the same actor limited across sessions', async () => {
+  const first = browser(),
+    second = browser(),
+    sameAccount = browser();
+  const user = await first.login('pilot-one@example.test');
+  await second.login('pilot-two@example.test');
+  await sameAccount.login('pilot-one@example.test');
+  const read = (cookie: string, url = '/api/overview') =>
+    app.inject({
+      method: 'GET',
+      url,
+      remoteAddress: '127.0.0.42',
+      headers: { cookie },
+    });
+  for (let i = 0; i < 120; i++)
+    expect((await read(first.cookie)).statusCode).toBe(200);
+  expect(
+    (
+      await read(
+        sameAccount.cookie,
+        '/api/workspaces/' + user.personalWorkspaceId + '/tasks',
+      )
+    ).statusCode,
+  ).toBe(429);
+  expect((await read(second.cookie)).statusCode).toBe(200);
+  expect(
+    (
+      await read(
+        second.cookie,
+        '/api/workspaces/' + user.personalWorkspaceId + '/tasks',
+      )
+    ).statusCode,
+  ).toBe(404);
+  expect((await read('')).statusCode).toBe(401);
+});

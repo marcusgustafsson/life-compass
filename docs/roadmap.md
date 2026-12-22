@@ -470,7 +470,7 @@ Dependencies: 1; move required gates before hosted beta. Exit criteria: Approved
 
 ### Epic 8.1: Deployment decision
 
-Status: in progress. The two-person [local capacity and restore exercise](../infrastructure/pilot/README.md) and [recurring cost scenarios](deployment.md#two-person-stockholm-pilot) are verified locally. Hosted measurements, account-specific estimate, budget approval, network and trust review and backend infrastructure remain open.
+Status: in progress. The two-person [local capacity and restore exercise](../infrastructure/pilot/README.md) and [recurring cost scenarios](deployment.md#two-person-stockholm-pilot) are verified locally. The [1 GB profile](adr/0033-household-pilot.md) passed the concurrent local trial with Caddy, the 512 MB profile missed the memory margin. Hosted measurements, account-specific estimate, budget approval, network and trust review and backend infrastructure remain open.
 
 - [x] Define local pilot acceptance and write/run failing budget and recovery checks.
 - [ ] Implement: Exact Stockholm estimate, account/budget, compute spike, networking/IAM/OIDC and CDK assertions.
