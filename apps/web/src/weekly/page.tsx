@@ -1,5 +1,7 @@
+import { WeeklyGuidePanel } from './guide';
+import { taskSchema, taskUpdate } from '@kompass/contracts/everyday';
 import { mm } from '../food/meal-messages';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import type { z } from 'zod';
@@ -11,6 +13,8 @@ import {
   normalizeWeek,
   weeklyContext,
   weeklyView,
+  weeklyGuide,
+  type WeeklyGuide,
   weeklyReviewList,
   weeklyPlanSchema,
   weeklyContributionSchema,
@@ -158,6 +162,8 @@ function WeekPage({
   currentWeek: string;
   session: Session;
 }) {
+  const [moving, setMoving] = useState(false);
+  const [active, setActive] = useState<WeeklyGuide>();
   const root = '/api/workspaces/' + id + '/weekly/' + week;
   const scope = useRef(new AbortController());
   useEffect(() => {
@@ -165,6 +171,7 @@ function WeekPage({
     return () => scope.current.abort();
   }, []);
   const query = useQuery({
+    refetchInterval: active ? 12000 : false,
     queryKey: ['weekly', session.user!.id, id, week],
     queryFn: ({ signal }) => api(root, weeklyView, undefined, signal),
     retry: false,
@@ -186,7 +193,7 @@ function WeekPage({
   const [editor, setEditor] = useState<Editor>(),
     [notice, setNotice] = useState('');
   const counter = useRef(0),
-    trigger = useRef<HTMLElement | null>(null);
+    restore = useRef<Editor['kind'] | undefined>(undefined);
   const planButton = useRef<HTMLButtonElement>(null),
     contributionButton = useRef<HTMLButtonElement>(null),
     reviewButton = useRef<HTMLButtonElement>(null);
@@ -196,24 +203,41 @@ function WeekPage({
       | Omit<Extract<Editor, { kind: 'contribution' }>, 'key'>
       | { kind: 'review' },
   ) => {
-    trigger.current = document.activeElement as HTMLElement;
+    restore.current = undefined;
     setNotice('');
     setEditor({ ...value, key: ++counter.current });
   };
   const close = () => {
-    const kind = editor?.kind;
+    restore.current = editor?.kind;
     setEditor(undefined);
-    requestAnimationFrame(() => {
-      if (trigger.current?.isConnected) trigger.current.focus();
-      else
-        (kind === 'review'
-          ? reviewButton
-          : kind === 'contribution'
-            ? contributionButton
-            : planButton
-        ).current?.focus();
-    });
   };
+  // The replacement action exists only after React commits the closed editor.
+  useLayoutEffect(() => {
+    const kind = restore.current;
+    if (
+      !kind ||
+      editor ||
+      query.isFetching ||
+      history.isFetching ||
+      query.error ||
+      history.error
+    )
+      return;
+    const target =
+      kind === 'review'
+        ? reviewButton
+        : kind === 'contribution'
+          ? contributionButton
+          : planButton;
+    restore.current = undefined;
+    target.current?.focus();
+  }, [
+    editor,
+    query.isFetching,
+    history.isFetching,
+    query.error,
+    history.error,
+  ]);
   const refresh = async () => {
     const [fresh, records] = await Promise.all([
       query.refetch(),
@@ -275,6 +299,69 @@ function WeekPage({
     close();
     setNotice(message);
   };
+  const planAction = (
+    <Button
+      disabled={moving}
+      ref={planButton}
+      onClick={() => open({ kind: 'plan', initial: data.plan })}
+    >
+      {data.plan ? wm.edit : wm.create}
+    </Button>
+  );
+  const contributionAction = (
+    <Button
+      disabled={moving}
+      ref={contributionButton}
+      onClick={() => open({ kind: 'contribution', initial: contribution })}
+    >
+      {contribution ? wm.editContribution : wm.writeContribution}
+    </Button>
+  );
+  const editorForm = editor && (
+    <>
+      {editor?.kind === 'plan' && (
+        <PlanForm
+          key={editor.key}
+          initial={editor.initial}
+          data={data}
+          cancel={close}
+          submit={(input) => mutate(root, weeklyPlanSchema, input)}
+          saved={() => saved(wm.saved)}
+          reload={reload}
+        />
+      )}
+      {editor?.kind === 'contribution' && (
+        <ContributionForm
+          key={editor.key}
+          initial={editor.initial}
+          cancel={close}
+          submit={(input) =>
+            mutate(root + '/contribution', weeklyContributionSchema, input)
+          }
+          saved={() => saved(wm.contributionSaved)}
+          reload={reload}
+        />
+      )}
+    </>
+  );
+  const reflections = (
+    <>
+      {data.plan && (
+        <section className={styles.card}>
+          <h2>{wm.contributionTitle}</h2>
+          <p>{wm.contributionHint}</p>
+          {!data.contributions.length && <p>{wm.noContributions}</p>}
+          {data.contributions.map((entry) => (
+            <div key={entry.id} className={styles.row}>
+              <h3>{entry.authorName}</h3>
+              <p className={css.notes}>{entry.body}</p>
+            </div>
+          ))}
+        </section>
+      )}
+    </>
+  );
+  const personal = session.user!.personalWorkspaceId;
   return (
     <>
       <header>
@@ -282,137 +369,132 @@ function WeekPage({
         <p className={styles.lead}>{wm.intro}</p>
         <p>{caption}</p>
       </header>
-      <Link to={'/workspaces/' + id + '/food/week/' + week}>{mm.title}</Link>
-      <WeekNavigation id={id} week={week} currentWeek={currentWeek} />
+      {!active && (
+        <>
+          <Link to={'/workspaces/' + id + '/food/week/' + week}>
+            {mm.title}
+          </Link>
+          <WeekNavigation id={id} week={week} currentWeek={currentWeek} />
+        </>
+      )}
       <Revalidation
-        pending={query.isFetching || history.isFetching}
+        pending={(!active && query.isFetching) || history.isFetching}
         error={error}
         fallback={fallback}
       >
-        <p>{wm.emptyHint}</p>
-        {notice && <p role="status">{notice}</p>}
-        {!editor && (
-          <div className={styles.actions}>
-            <Button
-              ref={planButton}
-              onClick={() => open({ kind: 'plan', initial: data.plan })}
-            >
-              {data.plan ? wm.edit : wm.create}
-            </Button>
-            {data.plan && (
-              <Button
-                ref={contributionButton}
-                onClick={() =>
-                  open({ kind: 'contribution', initial: contribution })
-                }
-              >
-                {contribution ? wm.editContribution : wm.writeContribution}
-              </Button>
-            )}
-            {data.plan && week <= data.schedule.asOf && (
-              <Button
-                ref={reviewButton}
-                onClick={() => open({ kind: 'review' })}
-              >
-                {wm.review}
-              </Button>
-            )}
-          </div>
-        )}
-        {editor?.kind === 'plan' && (
-          <PlanForm
-            key={editor.key}
-            initial={editor.initial}
+        {id.toLowerCase() !== personal && (!editor || active) && (
+          <WeeklyGuidePanel
             data={data}
-            cancel={close}
-            submit={(input) => mutate(root, weeklyPlanSchema, input)}
-            saved={() => saved(wm.saved)}
-            reload={reload}
-          />
-        )}
-        {editor?.kind === 'contribution' && (
-          <ContributionForm
-            key={editor.key}
-            initial={editor.initial}
-            cancel={close}
-            submit={(input) =>
-              mutate(root + '/contribution', weeklyContributionSchema, input)
-            }
-            saved={() => saved(wm.contributionSaved)}
-            reload={reload}
-          />
-        )}
-        {editor?.kind === 'review' && (
-          <ReviewForm
-            key={editor.key}
             workspace={id}
-            week={week}
-            caption={caption}
-            session={session}
-            cancel={close}
-            submit={(input) =>
-              mutate(root + '/reviews', weeklyReviewSchema, input)
-            }
-            saved={() => saved(wm.reviewSaved)}
+            personal={personal}
+            active={active}
+            show={(value) => {
+              setNotice('');
+              setActive(value);
+            }}
+            save={(input) => mutate(root + '/guide', weeklyGuide, input)}
+            refresh={refresh}
+            assign={async (task, assigneeId) => {
+              await mutate(
+                '/api/workspaces/' + id + '/tasks/' + task.id + '/edit',
+                taskSchema,
+                taskUpdate.parse({
+                  ...task,
+                  assigneeId,
+                  expectedVersion: task.version,
+                }),
+              );
+            }}
+            pending={moving}
+            wait={setMoving}
+            planAction={planAction}
+            contributionAction={contributionAction}
+            editor={editorForm}
+            reflections={reflections}
+            notice={notice}
           />
         )}
-        <div className={css.layout}>
-          <section className={styles.card}>
-            <h2>{wm.planTitle}</h2>
-            {data.plan ? <PlanFacts plan={data.plan} /> : <p>{wm.empty}</p>}
-          </section>
-          <div className={css.stack}>
-            <div className={styles.card}>
-              <Directions
-                plans={data.directionPlans}
-                week={week}
-                workspace={id}
-              />
-            </div>
-            <div className={styles.card}>
-              <ScheduleFacts
-                schedule={data.schedule}
-                overlaps={data.overlaps}
-                workspace={id}
-              />
-            </div>
-          </div>
-        </div>
-        {data.plan && (
-          <section className={styles.card}>
-            <h2>{wm.contributionTitle}</h2>
-            <p>{wm.contributionHint}</p>
-            {!data.contributions.length && <p>{wm.noContributions}</p>}
-            {data.contributions.map((entry) => (
-              <div key={entry.id} className={styles.row}>
-                <h3>{entry.authorName}</h3>
-                <p className={css.notes}>{entry.body}</p>
+        {!active && (
+          <>
+            <p>{wm.emptyHint}</p>
+            {notice && <p role="status">{notice}</p>}
+            {!editor && (
+              <div className={styles.actions}>
+                {planAction}
+                {data.plan && contributionAction}
+                {data.plan && week <= data.schedule.asOf && (
+                  <Button
+                    disabled={moving}
+                    ref={reviewButton}
+                    onClick={() => open({ kind: 'review' })}
+                  >
+                    {wm.review}
+                  </Button>
+                )}
               </div>
-            ))}
-          </section>
+            )}
+            {editorForm}
+            {editor?.kind === 'review' && (
+              <ReviewForm
+                key={editor.key}
+                workspace={id}
+                week={week}
+                caption={caption}
+                session={session}
+                cancel={close}
+                submit={(input) =>
+                  mutate(root + '/reviews', weeklyReviewSchema, input)
+                }
+                saved={() => saved(wm.reviewSaved)}
+              />
+            )}
+            <div className={css.layout}>
+              <section className={styles.card}>
+                <h2>{wm.planTitle}</h2>
+                {data.plan ? <PlanFacts plan={data.plan} /> : <p>{wm.empty}</p>}
+              </section>
+              <div className={css.stack}>
+                <div className={styles.card}>
+                  <Directions
+                    plans={data.directionPlans}
+                    week={week}
+                    workspace={id}
+                  />
+                </div>
+                <div className={styles.card}>
+                  <ScheduleFacts
+                    schedule={data.schedule}
+                    overlaps={data.overlaps}
+                    workspace={id}
+                  />
+                </div>
+              </div>
+            </div>
+            {reflections}
+            <section className={styles.card}>
+              <h2>{wm.history}</h2>
+              {week > data.schedule.asOf && <p>{wm.futureReview}</p>}
+              {!history.data.reviews.length && <p>{wm.noReviews}</p>}
+              {history.data.reviews.map((review) => (
+                <article
+                  key={review.id}
+                  aria-label={wm.revision(review.revision)}
+                  className={styles.row}
+                >
+                  <h3>{wm.revision(review.revision)}</h3>
+                  <p className={styles.meta}>
+                    {wm.recorded(review.authorName, review.recordedAt)}
+                  </p>
+                  <p className={css.notes}>{review.snapshot.conclusion}</p>
+                  <details className={css.details}>
+                    <summary>{wm.showSnapshot}</summary>
+                    <SnapshotFacts snapshot={review.snapshot} />
+                  </details>
+                </article>
+              ))}
+            </section>
+          </>
         )}
-        <section className={styles.card}>
-          <h2>{wm.history}</h2>
-          {week > data.schedule.asOf && <p>{wm.futureReview}</p>}
-          {!history.data.reviews.length && <p>{wm.noReviews}</p>}
-          {history.data.reviews.map((review) => (
-            <article
-              key={review.id}
-              aria-label={wm.revision(review.revision)}
-              className={styles.row}
-            >
-              <h3>{wm.revision(review.revision)}</h3>
-              <p className={styles.meta}>
-                {wm.recorded(review.authorName, review.recordedAt)}
-              </p>
-              <p className={css.notes}>{review.snapshot.conclusion}</p>
-              <details className={css.details}>
-                <summary>{wm.showSnapshot}</summary>
-                <SnapshotFacts snapshot={review.snapshot} />
-              </details>
-            </article>
-          ))}
-        </section>
       </Revalidation>
     </>
   );

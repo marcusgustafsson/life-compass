@@ -11,6 +11,8 @@ import type pg from 'pg';
 import { z } from 'zod';
 import { workspaceParams } from '@kompass/contracts/planning';
 import {
+  weeklyGuide,
+  weeklyGuideCommand,
   weekDate,
   weeklyContext,
   weeklyView,
@@ -46,6 +48,29 @@ export function registerWeeklyRoutes(
     (req) => {
       const p = params.parse(req.params);
       return store.read(actor(req), p.id, p.week);
+    },
+  );
+  app.post(
+    root + '/:week/guide',
+    {
+      // Reject foreign fields before Fastify can strip them.
+      preValidation: async (req) => {
+        weeklyGuideCommand.parse(req.body);
+      },
+      schema: {
+        params: json(params),
+        body: json(weeklyGuideCommand),
+        response: { 200: json(weeklyGuide) },
+      },
+    },
+    (req) => {
+      const p = params.parse(req.params);
+      return store.guide(
+        actor(req),
+        p.id,
+        p.week,
+        weeklyGuideCommand.parse(req.body),
+      );
     },
   );
   app.post(

@@ -4,6 +4,7 @@ import {
   weekDate,
   weekRange,
   normalizeWeek,
+  weeklyGuideCommand,
   weeklyPlanInput,
   weeklyPlanSchema,
 } from './weekly';
@@ -113,4 +114,29 @@ it('allows only valid weekly return paths after sign-in', async () => {
     '/2026-12-28/extra',
   ])
     expect(returnPath.safeParse(root + suffix).success).toBe(false);
+});
+
+it('accepts only known guide steps, a reviewed version and check-in for a new guide', () => {
+  const start = { step: 'checkin', expectedVersion: 0 };
+  expect(weeklyGuideCommand.safeParse(start).success).toBe(true);
+  for (const step of [
+    'checkin',
+    'calendar',
+    'priorities',
+    'responsibilities',
+  ]) {
+    expect(
+      weeklyGuideCommand.safeParse({ step, expectedVersion: 3 }).success,
+    ).toBe(true);
+  }
+  for (const body of [
+    { ...start, step: 'calendar' },
+    { ...start, step: 'unknown' },
+    { ...start, expectedVersion: -1 },
+    { ...start, expectedVersion: 2_147_483_648 },
+    { ...start, expectedVersion: 1.5 },
+    { ...start, body: 'private' },
+    { ...start, planId: randomUUID() },
+  ])
+    expect(weeklyGuideCommand.safeParse(body).success).toBe(false);
 });

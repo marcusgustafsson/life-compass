@@ -22,7 +22,9 @@ const identities: Record<
   string,
   { id: string; personalWorkspaceId: string; cookie: string }
 > = {};
-let beforeUpgrade: unknown;
+let beforeUpgrade: unknown, oldContribution: unknown, oldReview: unknown;
+let upgradedGroup: string, upgradedPlan: unknown;
+
 beforeEach(() => {
   remoteAddress = '127.0.0.' + ++nextAddress;
 });
@@ -207,6 +209,46 @@ beforeAll(async () => {
     );
   });
   beforeUpgrade = await legacySnapshot();
+  const preGuide = await mkdtemp(join(tmpdir(), 'kompass-pre-guide-'));
+  try {
+    await cp('packages/database/migrations', preGuide, { recursive: true });
+    const path = join(preGuide, 'meta/_journal.json');
+    const journal = JSON.parse(await readFile(path, 'utf8'));
+    journal.entries = journal.entries.filter(
+      (entry: { idx: number }) => entry.idx <= 22,
+    );
+    await writeFile(path, JSON.stringify(journal));
+    await migrateDatabase(migrationUrl, { migrationsFolder: preGuide });
+  } finally {
+    await rm(preGuide, { recursive: true, force: true });
+  }
+  upgradedGroup = (await shared('Före veckostunden')).id;
+  upgradedPlan = await save(
+    upgradedGroup,
+    {
+      ...blank(),
+      focus: 'Bevara',
+      priorities: [priority()],
+    },
+    'alex',
+    reviewWeek,
+  );
+  const old = reviewEndpoint(upgradedGroup);
+  oldContribution = (
+    await post('alex', old + '/contribution', {
+      body: 'Ord före uppgraderingen',
+      expectedVersion: 0,
+    })
+  ).json();
+  const preview = await reviewPreview(upgradedGroup);
+  const review = await post('alex', old + '/reviews', {
+    ...reviewNotes,
+    expectedContext: preview.expectedContext,
+    requestId: randomUUID(),
+  });
+  expect(review.statusCode).toBe(200);
+  oldReview = review.json();
+  await migrateDatabase(migrationUrl);
   await migrateDatabase(migrationUrl);
 });
 afterAll(async () => {
@@ -1044,4 +1086,182 @@ it('compares derived linked-goal progress when an off-week milestone changes wit
   expect(fresh.snapshot.goals[0].version).toBe(
     preview.snapshot.goals[0].version,
   );
+});
+
+it('starts one shared guide per Monday, without replacing the plan or accepting stale steps', async () => {
+  const { id } = await shared('Veckostund', true);
+  const plan = await save(id, {
+    ...blank(),
+    focus: 'Familjetid',
+    priorities: [priority()],
+  });
+  const path = endpoint(id) + '/guide';
+  const step = { step: 'checkin', expectedVersion: 0 };
+  expect(
+    (await post('alex', path, { ...step, expectedVersion: 2_147_483_648 }))
+      .statusCode,
+  ).toBe(400);
+  const competing = await Promise.all([
+    post('alex', path, step),
+    post('bea', path, step),
+  ]);
+  expect(competing.map((r) => r.statusCode).sort()).toEqual([200, 409]);
+  expect((await get('bea', endpoint(id))).json()).toMatchObject({
+    plan,
+    guide: { step: 'checkin', version: 1 },
+  });
+  expect(
+    (await post('bea', path, { step: 'calendar', expectedVersion: 1 })).json(),
+  ).toEqual({ step: 'calendar', version: 2 });
+  expect(
+    (await post('alex', path, { step: 'priorities', expectedVersion: 1 }))
+      .statusCode,
+  ).toBe(409);
+  expect((await get('alex', endpoint(id))).json()).toMatchObject({
+    plan,
+    guide: { step: 'calendar', version: 2 },
+  });
+  const other = endpoint(id, '2027-01-04');
+  expect((await get('alex', other)).json()).toMatchObject({
+    plan: null,
+    guide: null,
+  });
+  expect(
+    (
+      await post('alex', other + '/guide', {
+        step: 'calendar',
+        expectedVersion: 0,
+      })
+    ).statusCode,
+  ).toBe(400);
+  expect((await post('alex', other + '/guide', step)).statusCode).toBe(200);
+  expect(
+    (
+      await post('bea', other + '/contribution', {
+        body: 'Tillsammans',
+        expectedVersion: 0,
+      })
+    ).statusCode,
+  ).toBe(200);
+  expect((await get('alex', other)).json()).toMatchObject({
+    plan: { version: 1 },
+    guide: { step: 'checkin', version: 1 },
+    contributions: [{ authorId: identities.bea!.id, body: 'Tillsammans' }],
+  });
+  expect(
+    (await post('alex', path, { step: 'unknown', expectedVersion: 2 }))
+      .statusCode,
+  ).toBe(400);
+  expect(
+    (await post('alex', endpoint(id, '2027-01-05') + '/guide', step))
+      .statusCode,
+  ).toBe(400);
+  expect(
+    (
+      await post('alex', path, {
+        step: 'calendar',
+        expectedVersion: 2,
+        body: 'Unwanted',
+      })
+    ).statusCode,
+  ).toBe(400);
+  expect(
+    (await app.inject('/openapi.json')).json().paths[
+      '/api/workspaces/{id}/weekly/{week}/guide'
+    ].post,
+  ).toBeDefined();
+});
+it('protects the group guide through revocation, RLS and composite plan ownership', async () => {
+  const { id, group } = await shared('Skyddad veckostund', true);
+  const path = endpoint(id) + '/guide';
+  const start = { step: 'checkin', expectedVersion: 0 };
+  expect((await post('alex', path, start)).statusCode).toBe(200);
+  const planId = (await get('bea', endpoint(id))).json().plan.id;
+  const privateId = identities.alex!.personalWorkspaceId;
+  const privateWeek = endpoint(privateId, '2029-01-01');
+  expect((await post('alex', privateWeek + '/guide', start)).statusCode).toBe(
+    404,
+  );
+  expect((await get('alex', privateWeek)).json()).toMatchObject({
+    plan: null,
+    guide: null,
+  });
+  expect((await post('outsider', path, start)).statusCode).toBe(404);
+  await groups.removeMember(identities.alex!.id, group, identities.bea!.id);
+  expect((await get('bea', endpoint(id))).statusCode).toBe(404);
+  expect(
+    (await post('bea', path, { step: 'calendar', expectedVersion: 1 }))
+      .statusCode,
+  ).toBe(404);
+  const sql =
+    'INSERT INTO kompass.weekly_guides(workspace_id,plan_id) VALUES($1,$2)';
+  const other = await shared('Annan grupp');
+  await expect(
+    withActor(runtime, identities.alex!.id, (c) =>
+      c.query(sql, [other.id, planId]),
+    ),
+  ).rejects.toMatchObject({ code: '23503' });
+  const privatePlan = await save(privateId, blank(), 'alex', '2029-01-01');
+  await expect(
+    withActor(runtime, identities.alex!.id, (c) =>
+      c.query(sql, [privateId, privatePlan.id]),
+    ),
+  ).rejects.toMatchObject({ code: '42501' });
+  await withActor(runtime, identities.bea!.id, async (c) => {
+    expect(
+      (
+        await c.query(
+          'SELECT * FROM kompass.weekly_guides WHERE workspace_id=$1',
+          [id],
+        )
+      ).rows,
+    ).toEqual([]);
+    expect(
+      (
+        await c.query(
+          "UPDATE kompass.weekly_guides SET step='calendar' WHERE workspace_id=$1",
+          [id],
+        )
+      ).rowCount,
+    ).toBe(0);
+  });
+  expect(
+    (
+      await runtime.query(
+        "SELECT relforcerowsecurity,relrowsecurity FROM pg_class WHERE oid='kompass.weekly_guides'::regclass",
+      )
+    ).rows[0],
+  ).toEqual({ relforcerowsecurity: true, relrowsecurity: true });
+});
+
+it('preserves the plan on upgrade and creates no implicit guide', async () => {
+  const path = reviewEndpoint(upgradedGroup);
+  expect((await get('alex', path)).json()).toMatchObject({
+    plan: upgradedPlan,
+    guide: null,
+    contributions: [oldContribution],
+  });
+  expect(
+    (
+      await post('alex', path + '/guide', {
+        step: 'checkin',
+        expectedVersion: 0,
+      })
+    ).statusCode,
+  ).toBe(200);
+  expect(
+    (
+      await post('alex', path + '/guide', {
+        step: 'calendar',
+        expectedVersion: 1,
+      })
+    ).statusCode,
+  ).toBe(200);
+  expect((await get('alex', path)).json()).toMatchObject({
+    plan: upgradedPlan,
+    contributions: [oldContribution],
+  });
+  expect((await get('alex', path + '/reviews')).json().reviews).toEqual([
+    oldReview,
+  ]);
 });

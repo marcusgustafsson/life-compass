@@ -64,6 +64,16 @@ Read cooking and editing details only on demand. The editor keeps the meal revis
 
 Only the live calendar adds the dinner date, kind and saved title for the requested half-open range. Join through the full workspace, recipe and version key. Count meals against the same 1,000-entry projection limit. Link to the Monday containing that date. No event is created. The weekly review continues to read the original projection and historical snapshots remain untouched. Capturing a guided household summary requires a separate explicit save.
 
+## 2026-12-22 — Resumable shared weekly planning
+
+Use the existing weekly plan and Monday boundary from [ADR 0014](0014-weekly-planning.md). Each group has a single shared position per plan. Migration 0025 appends one table to the foundation journal after 0024. The table stores only the composite plan reference, current step and independent version. Forced RLS restricts reads and writes to visible group workspaces. The runtime cannot change the reference or delete progress. The workspace lock, group check and composite foreign key enforce the same scope on writes. No change to a weekly plan or historical review is required to move between steps.
+
+An ordinary week read never starts the guide. An explicit POST to `/api/workspaces/{id}/weekly/{week}/guide` starts at check-in with expected version zero. Create an empty weekly plan in the same transaction only if absent, so even the first reflection can use the existing contribution route. An existing plan keeps its version and contents. Later commands must match the group's last reviewed guide version. A second start or stale move returns a conflict. Reload the live week to reconcile rather than replaying writes blindly.
+
+Pausing exits locally. Other members can continue working. Resuming reads the latest shared step from the server. A visible guide rechecks the week every twelve seconds. Keep each open editor on its reviewed version when the group changes steps. A stale step change requires an explicit reload. Form drafts remain local to the open page. Switching workspace or week and losing access discard them. No offline writes are queued.
+
+The check-in links to the actor's personal week for private thoughts. The shared screen never requests personal reflections. Shared contributions remain visible to the group and editable only by the author. Reuse the weekly calendar and plan editor. Update task responsibility through the existing versioned task endpoint and keep membership choices scoped to the group. The final step currently links to the selected meal and shopping week. Integrated food steps and an immutable planning summary remain separate work. The existing end-of-week review excludes the guide position.
+
 ## Design direction and remaining decisions
 
 1. Ingredient matching uses a workspace-scoped confirmed identity and dimension. NFC, whitespace and case normalization can suggest names. Unknown matches and ambiguous package sizes stay separate. Mass uses g, kg ×1000. Volume uses ml, dl ×100, l ×1000, tsp ×5, tbsp ×15. Pieces and packages remain separate. Retain decimal inputs and exact rational factors until display. No density guesses. Optional rows require opt-in. Unquantified items stay labelled and separate.
