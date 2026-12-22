@@ -1,11 +1,16 @@
 import type { Assessment } from '@kompass/contracts/planning';
 import css from '../visuals/visuals.module.css';
 import { wheelMessages as m } from './messages';
+export type Dimension = 'satisfaction' | 'importance' | 'target';
 export function AssessmentRadar({
   current,
   previous,
+  dimension = 'satisfaction',
+  overlay,
 }: {
   current: Assessment;
+  dimension?: Dimension;
+  overlay?: Dimension | undefined;
   previous?: Assessment | undefined;
 }) {
   const rows = current.entries,
@@ -21,11 +26,20 @@ export function AssessmentRadar({
   const polygon = (values: number[]) =>
     values.map((v, i) => point(i, v).join(',')).join(' ');
   const before = rows.map((e) =>
-    previous?.entries.find((p) => p.areaId === e.areaId),
+    overlay
+      ? e[overlay]
+      : previous?.entries.find((p) => p.areaId === e.areaId)?.[dimension],
   );
+  const values = rows.map((e) => e[dimension]);
+  const complete = (
+    series: (number | null | undefined)[],
+  ): series is number[] => series.every((v) => v != null);
+  const title = overlay
+    ? m.modes[dimension] + ' + ' + m.modes[overlay]
+    : m.modes[dimension];
   return (
     <figure className={css.figure}>
-      <svg viewBox="0 0 320 320" role="img" aria-label={m.radial}>
+      <svg viewBox="0 0 320 320" role="img" aria-label={m.radarTitle(title)}>
         {[2, 4, 6, 8, 10].map((v) => (
           <polygon
             key={v}
@@ -52,47 +66,50 @@ export function AssessmentRadar({
             </text>
           </g>
         ))}
-        {previous && before.every(Boolean) && (
-          <polygon
-            points={polygon(before.map((e) => e!.satisfaction))}
-            className={css.previous}
-          />
+        {complete(before) && (
+          <polygon points={polygon(before)} className={css.previous} />
         )}
-        <polygon
-          points={polygon(rows.map((e) => e.satisfaction))}
-          className={css.area}
-        />
+        {complete(values) && (
+          <polygon points={polygon(values)} className={css.area} />
+        )}
         {before.map(
-          (e, i) =>
-            e && (
+          (v, i) =>
+            v != null && (
               <circle
-                key={e.areaId}
-                cx={point(i, e.satisfaction)[0]}
-                cy={point(i, e.satisfaction)[1]}
-                r="4"
+                key={rows[i]!.areaId}
+                cx={point(i, v)[0]}
+                cy={point(i, v)[1]}
+                r="6"
                 className={css.previous}
               />
             ),
         )}
-        {rows.map((e, i) => (
-          <circle
-            key={e.areaId}
-            cx={point(i, e.satisfaction)[0]}
-            cy={point(i, e.satisfaction)[1]}
-            r="4"
-            className={css.dot}
-          />
-        ))}
+        {values.map(
+          (v, i) =>
+            v != null && (
+              <circle
+                key={rows[i]!.areaId}
+                cx={point(i, v)[0]}
+                cy={point(i, v)[1]}
+                r="4"
+                className={css.dot}
+              />
+            ),
+        )}
       </svg>
       <figcaption>
         <div className={css.legend}>
           <span>
-            {m.current} · {current.assessedOn}
+            {m.modes[dimension]} · {current.assessedOn}
           </span>
-          {previous && (
-            <span>
-              {m.previous} · {previous.assessedOn}
-            </span>
+          {overlay ? (
+            <span>{m.modes[overlay]}</span>
+          ) : (
+            previous && (
+              <span>
+                {m.previous} · {previous.assessedOn}
+              </span>
+            )
           )}
         </div>
         <p>{m.radialHint}</p>

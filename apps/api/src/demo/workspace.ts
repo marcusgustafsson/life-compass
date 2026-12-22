@@ -172,6 +172,9 @@ export async function seedWorkspace(
           entries: areas.map((area, index) => ({
             areaId: area.id,
             satisfaction: ratings[index],
+            target: [9, 9, 8, 7, 9, 9][index],
+            working: 'Små återkommande stunder i veckan.',
+            nextAction: 'Avsätt en stund på söndag.',
             importance: [9, 10, 7, 6, 8, 9][index],
             desired: 'Mer kontinuitet och mindre stress.',
             priority:

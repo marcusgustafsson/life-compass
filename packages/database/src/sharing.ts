@@ -78,7 +78,10 @@ export function createSharingStore(pool: pg.Pool) {
           const out: Record<string, string | number> = {
             areaTitle: e.areaTitle,
           };
-          for (const field of input.fields) out[field] = e[field];
+          for (const field of input.fields) {
+            const value = e[field];
+            if (value !== null) out[field] = value;
+          }
           return out;
         });
         const author = (

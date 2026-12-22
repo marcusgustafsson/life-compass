@@ -60,24 +60,28 @@ Each person and group can revise one canonical mission with history, values, pri
 - [x] COMPASS-01.08 Implement mission statement dashboard integration.
 - [x] COMPASS-01.09 Add persistence and authorization tests.
 
-Completed and verified locally. See [ADR 0025](adr/0025-canonical-missions.md) and [the verification record](implementation-log.md#2026-12-22--compass-01--life-compass-and-mission-statements). Next is WHEEL-01, starting with distinct optional ratings and historical area definitions.
+Completed and verified locally. See [ADR 0025](adr/0025-canonical-missions.md) and [the verification record](implementation-log.md#2026-12-22--compass-01--life-compass-and-mission-statements).
 
 ### WHEEL-01 – Individual Life Wheel
 
 Support nine default areas and stable identities across add, rename, reorder and archive. Preserve historical labels, definitions, scores and text. Keep optional 1–10 importance, satisfaction and desired state distinct from missing data. Compare dimensions and history in radar and text with qualitative prompts, without a composite score.
 
-- [ ] WHEEL-01.01 Define the Life Wheel domain model.
-- [ ] WHEEL-01.02 Implement customizable life areas.
-- [ ] WHEEL-01.03 Implement importance assessments.
-- [ ] WHEEL-01.04 Implement current satisfaction assessments.
-- [ ] WHEEL-01.05 Implement desired state assessments.
-- [ ] WHEEL-01.06 Implement qualitative reflections.
-- [ ] WHEEL-01.07 Implement assessment editing.
-- [ ] WHEEL-01.08 Implement radar visualization.
-- [ ] WHEEL-01.09 Implement accessible comparison tables.
-- [ ] WHEEL-01.10 Implement historical assessment snapshots.
-- [ ] WHEEL-01.11 Implement dashboard overview.
-- [ ] WHEEL-01.12 Add unit, integration and component tests.
+Acceptance for WHEEL-01 includes explicit setup of nine areas in an empty compass, workspace-scoped order changes with conflict detection, editable copies that leave the original intact, optional scores and qualitative notes. Verify sparse and historical charts against the table, a minimal selected-workspace summary, privacy on direct reads and sharing, upgrades, keyboard access and small screens.
+
+- [x] WHEEL-01.01 Define the Life Wheel domain model.
+- [x] WHEEL-01.02 Implement customizable life areas.
+- [x] WHEEL-01.03 Implement importance assessments.
+- [x] WHEEL-01.04 Implement current satisfaction assessments.
+- [x] WHEEL-01.05 Implement desired state assessments.
+- [x] WHEEL-01.06 Implement qualitative reflections.
+- [x] WHEEL-01.07 Implement assessment editing.
+- [x] WHEEL-01.08 Implement radar visualization.
+- [x] WHEEL-01.09 Implement accessible comparison tables.
+- [x] WHEEL-01.10 Implement historical assessment snapshots.
+- [x] WHEEL-01.11 Implement dashboard overview.
+- [x] WHEEL-01.12 Add unit, integration and component tests.
+
+Completed and verified locally. See [ADR 0026](adr/0026-life-wheel-dimensions.md) and [the verification record](implementation-log.md#2026-12-22--wheel-01--individual-life-wheel). Next is WHEEL-02, starting with explicit field selection and revocable access before comparing partners.
 
 ### WHEEL-02 – Shared insights and partner comparison
 

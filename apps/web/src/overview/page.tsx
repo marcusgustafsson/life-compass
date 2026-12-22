@@ -1,3 +1,4 @@
+import { WheelSummary } from '../planning/wheel-summary';
 import { MissionSummary } from '../planning/mission';
 import { f } from '../food/messages';
 import { WorkspaceHighlights } from './highlights';
@@ -55,6 +56,7 @@ function Card({
         personal={workspace.kind === 'personal'}
         dashboard
       />
+      {!combined && <WheelSummary actor={actor} workspace={workspace.id} />}
       {!combined && (
         <WorkspaceHighlights
           key={workspace.id}

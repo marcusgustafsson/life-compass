@@ -50,6 +50,52 @@ export const wheelMessages = {
   intro:
     'En stund att känna efter. Siffrorna beskriver din egen upplevelse, inte ett betyg på livet.',
   new: 'Ny reflektion',
+  defaults: 'Använd nio startområden',
+  manage: 'Anpassa områden i Livskompassen',
+  order: 'Ordna livsområden',
+  up: 'Flytta upp',
+  down: 'Flytta ned',
+  saveOrder: 'Spara ordning',
+  orderSaved: 'Ordningen har sparats.',
+  revise: 'Redigera som ny version',
+  reviseNote:
+    'Du arbetar med en kopia. Originalet ligger kvar i historiken. Aktuella namn och beskrivningar används.',
+  excluded: 'Områden som inte längre är aktiva finns bara kvar i originalet.',
+  requiredArea: 'Välj minst ett område och fyll i något för varje valt område.',
+  dimensionHelp:
+    'Nöjdhet handlar om hur det känns just nu. Betydelse handlar om hur viktigt området är för dig. Önskat läge är hur nöjd du vill känna dig framöver.',
+  scale:
+    '1 är lägst och 10 är högst. Lämna det du inte vill bedöma tomt. Du kan också skriva enbart text.',
+  target: 'Önskat läge (1–10)',
+  inactive:
+    'Området är inte längre aktivt. Kopiera det du vill behålla och ta bort området ur utkastet för att fortsätta.',
+  remove: 'Ta bort ur utkastet',
+  working: 'Vad fungerar bra?',
+  nextAction: 'Möjligt nästa steg',
+  chartMode: 'Visa i diagrammet',
+  modes: {
+    satisfaction: 'Nöjdhet',
+    importance: 'Betydelse',
+    target: 'Önskat läge',
+    currentTarget: 'Nöjdhet och önskat läge',
+    currentImportance: 'Nöjdhet och betydelse',
+  },
+  prompts: 'Att fundera på',
+  attention: 'Vad skulle ge det här viktiga området mer plats?',
+  gap: 'Vilket litet steg skulle ta dig närmare det läge du önskar?',
+  progress: 'Vad har hjälpt dig att känna dig mer nöjd sedan förra gången?',
+  earlier: 'Tidigare namn',
+  definition: 'Områdets betydelse för dig',
+  latest: 'Senaste livshjulet',
+  openWheel: 'Öppna livshjulet',
+  retry: 'Försök hämta livshjulet igen',
+  blank: 'Ej angivet',
+  historyHint:
+    'Tabellen visar förändringen för alla tre värden. Välj en enda dimension för att visa jämförelsen i diagrammet.',
+  noScore: 'Ett streck betyder att värdet saknas.',
+  radarTitle: (name: string) =>
+    'Livshjul – ' + name.toLocaleLowerCase('sv-SE') + ' per område',
+
   empty: 'Du har inte sparat någon reflektion än.',
   needAreas: 'Lägg till ett livsområde i din livskompass innan du reflekterar.',
   title: 'Rubrik',
@@ -63,7 +109,7 @@ export const wheelMessages = {
   desired: 'Önskad framtid',
   priority: 'Vad är viktigast nu?',
   reflection: 'Egna tankar',
-  improvement: 'En möjlig förbättring',
+  improvement: 'Vad vill du förändra?',
   show: 'Visa reflektion',
   compare: 'Jämför med',
   none: 'Ingen jämförelse',
@@ -80,7 +126,8 @@ export const wheelMessages = {
   recorded: 'Sparad',
   missing: '—',
   selected: 'Valt område',
-  rating: (name: string, value: number) => `${name}: ${value} av 10`,
+  rating: (name: string, value: number | null) =>
+    value === null ? name + ': ej angivet' : `${name}: ${value} av 10`,
 } as const;
 export const sharingMessages = {
   defaultTitle: 'Delad reflektion',

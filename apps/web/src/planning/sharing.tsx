@@ -114,7 +114,9 @@ function Composer({
     .filter((e) => areas.includes(e.areaId))
     .map((e) => ({
       areaTitle: e.areaTitle,
-      ...Object.fromEntries(fields.map((f) => [f, e[f]])),
+      ...Object.fromEntries(
+        fields.filter((f) => e[f] !== null).map((f) => [f, e[f]]),
+      ),
     }));
   if (preview && group)
     return (
