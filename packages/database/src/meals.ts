@@ -1,20 +1,13 @@
 import type pg from 'pg';
 import { mealCommand, mealWeek, type Meal } from '@kompass/contracts/food';
-import { weekRange } from '@kompass/contracts/weekly';
+import { readDinners } from './meal-read';
+import { reconcileShopping } from './shopping';
+import { weekRange, normalizeWeek } from '@kompass/contracts/weekly';
 import { withActor } from './groups';
 import { localDate } from './annual-metrics';
 
 async function readWeek(c: pg.PoolClient, w: string, week: string) {
-  const { from, toExclusive } = weekRange(week);
-  const meals = (
-    await c.query(
-      `SELECT m.day::text AS date,m.revision,m.kind,m.title,m.servings,m.recipe_id AS "recipeId",m.recipe_version AS "recipeVersion",v.content AS snapshot
- FROM kompass.planned_meals m LEFT JOIN kompass.meal_recipe_versions v
- ON (v.workspace_id,v.recipe_id,v.version)=(m.workspace_id,m.recipe_id,m.recipe_version)
- WHERE m.workspace_id=$1 AND m.day>=$2 AND m.day<$3 AND m.meal_type='dinner' ORDER BY m.day`,
-      [w, from, toExclusive],
-    )
-  ).rows;
+  const meals = await readDinners(c, w, week);
   const zone = (
     await c.query('SELECT time_zone FROM kompass.workspaces WHERE id=$1', [w])
   ).rows[0].time_zone;
@@ -91,6 +84,9 @@ export function createMealStore(pool: pg.Pool) {
             recipeVersion: null,
           });
         }
+        await reconcileShopping(c, w, week);
+        if ('target' in change && normalizeWeek(change.target) !== week)
+          await reconcileShopping(c, w, normalizeWeek(change.target));
         return readWeek(c, w, week);
       }),
   };

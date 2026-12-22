@@ -161,3 +161,85 @@ export const mealWeek = z.object({
 });
 export type Meal = z.infer<typeof mealDTO>;
 export type MealCommand = z.infer<typeof mealCommand>;
+
+export const grocery = z
+  .strictObject({
+    name: line(100),
+    category: line(60),
+    shoppingName: line(100).optional(),
+    quantity: quantity.nullable(),
+    unit: unit.nullable(),
+  })
+  .refine((row) => (row.unit === null) === (row.quantity === null));
+const token = z.string().regex(/^[a-f0-9]{64}$/);
+const ref = { id: token, expected: token };
+const fulfillment = z.enum(['open', 'purchased', 'home']);
+export const shoppingCommand = z.discriminatedUnion('action', [
+  z.strictObject({ action: z.literal('add'), requestId: uuid, item: grocery }),
+  z.strictObject({
+    action: z.literal('recipe'),
+    requestId: uuid,
+    recipeId: uuid,
+    recipeVersion: version,
+    servings: recipeContent.shape.servings,
+  }),
+  z.strictObject({
+    action: z.literal('edit'),
+    requestId: uuid,
+    id: uuid,
+    expected: uuid,
+    item: grocery,
+  }),
+  z.strictObject({
+    action: z.literal('drop'),
+    requestId: uuid,
+    id: uuid,
+    expected: uuid,
+  }),
+  z.strictObject({
+    action: z.literal('mark'),
+    requestId: uuid,
+    ...ref,
+    status: fulfillment,
+  }),
+  z.strictObject({
+    action: z.literal('clear'),
+    requestId: uuid,
+    purchased: z.array(z.strictObject(ref)).min(1).max(850),
+  }),
+]);
+const addition = z.object({
+  id: uuid,
+  revision: uuid,
+  item: grocery.nullable(),
+  title: z.string(),
+  servings: recipeContent.shape.servings.nullable(),
+});
+const source = z.object({
+  origin: z.enum(['manual', 'recipe', 'meal']),
+  additionId: uuid.nullable(),
+  date: z.string(),
+  line: z.number().int().nonnegative(),
+  name: z.string(),
+  title: z.string(),
+  amount: z.string(),
+  unit: unit.nullable(),
+});
+export const shoppingItem = z.object({
+  id: token,
+  revision: token,
+  name: z.string(),
+  category: z.string(),
+  amount: z.string(),
+  unit: unit.nullable(),
+  status: fulfillment,
+  sources: z.array(source),
+});
+export const shoppingList = z.object({
+  items: z.array(shoppingItem).max(850),
+  additions: z.array(addition).max(500),
+});
+export type Grocery = z.infer<typeof grocery>;
+export type ShoppingCommand = z.infer<typeof shoppingCommand>;
+export type ShoppingItem = z.infer<typeof shoppingItem>;
+export type ShoppingList = z.infer<typeof shoppingList>;

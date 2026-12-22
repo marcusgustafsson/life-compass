@@ -44,3 +44,9 @@ it('allows only valid Monday meal plan returns across a year boundary', () => {
   expect(returnPath.safeParse(url + '/2026-12-28').success).toBe(true);
   expect(returnPath.safeParse(url + '/2027-01-01').success).toBe(false);
 });
+it('preserves a shopping destination only for a valid week after sign in', () => {
+  const path = '/workspaces/11111111-1111-4111-8111-111111111111/food/shopping';
+  expect(returnPath.safeParse(path).success).toBe(true);
+  expect(returnPath.safeParse(path + '/2026-12-28').success).toBe(true);
+  expect(returnPath.safeParse(path + '/2027-01-01').success).toBe(false);
+});
