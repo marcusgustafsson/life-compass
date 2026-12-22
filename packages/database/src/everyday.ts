@@ -32,11 +32,17 @@ export async function readProjects(
 export async function readTasks(
   c: pg.PoolClient,
   w: string,
-  range?: { from: string; to: string },
+  scope?: { from: string; to: string } | 'checklist',
 ): Promise<Task[]> {
+  const range = typeof scope === 'object' ? scope : undefined;
+  const filter = range
+    ? 'AND NOT archived AND planned_date >= $2::date AND planned_date < $3::date'
+    : scope === 'checklist'
+      ? "AND NOT archived AND status <> 'paused'"
+      : '';
   return (
     await c.query(
-      `SELECT ${taskColumns} FROM kompass.tasks WHERE workspace_id=$1 ${range ? 'AND NOT archived AND planned_date >= $2::date AND planned_date < $3::date' : ''} ORDER BY due_date NULLS LAST,title,id ${range ? 'LIMIT 1001' : ''}`,
+      `SELECT ${taskColumns} FROM kompass.tasks WHERE workspace_id=$1 ${filter} ORDER BY due_date NULLS LAST,title,id ${range ? 'LIMIT 1001' : ''}`,
       range ? [w, range.from, range.to] : [w],
     )
   ).rows.map((t) => ({
@@ -171,12 +177,12 @@ export function createEverydayStore(pool: pg.Pool, now = () => new Date()) {
         return { projects: await readProjects(c, w) };
       });
     },
-    tasks(actor: string, w: string) {
+    tasks(actor: string, w: string, view?: 'checklist') {
       return withActor(pool, actor, async (c) => {
         await c.query('SELECT kompass.lock_content_workspace($1)', [w]);
         const { timeZone } = await settings(c, w);
         return {
-          tasks: await readTasks(c, w),
+          tasks: await readTasks(c, w, view),
           timeZone,
           asOf: localDate(now(), timeZone),
         };
@@ -185,23 +191,39 @@ export function createEverydayStore(pool: pg.Pool, now = () => new Date()) {
     summary(actor: string, w: string) {
       return withActor(pool, actor, async (c) => {
         await c.query('SELECT kompass.lock_content_workspace($1)', [w]);
-        const { timeZone } = await settings(c, w),
-          asOf = localDate(now(), timeZone),
-          tasks = (await readTasks(c, w)).filter((t) => !t.archived),
-          open = tasks.filter(
-            (t) => t.status !== 'completed' && t.status !== 'paused',
-          );
+        const { timeZone } = await settings(c, w);
+        const asOf = localDate(now(), timeZone);
+        const counts = await c.query<{
+          inbox: number;
+          open: number;
+          attention: number;
+        }>(
+          `SELECT count(*) FILTER (WHERE status='inbox')::int AS inbox,
+                  count(*)::int AS open,
+                  count(*) FILTER (WHERE due_date < $2::date)::int AS attention
+           FROM kompass.tasks
+           WHERE workspace_id=$1 AND NOT archived AND status NOT IN ('completed','paused')`,
+          [w, asOf],
+        );
+        const projects = await c.query<
+          ReturnType<typeof projectProgress>[number]
+        >(
+          `SELECT p.id,p.title,p.status,
+                  count(*) FILTER (WHERE t.status='completed')::int AS completed,
+                  count(*) FILTER (WHERE t.status<>'paused')::int AS eligible,
+                  count(*) FILTER (WHERE t.status='paused')::int AS paused
+           FROM kompass.projects p LEFT JOIN kompass.tasks t
+             ON t.workspace_id=p.workspace_id AND t.project_id=p.id AND NOT t.archived
+           WHERE p.workspace_id=$1 AND NOT p.archived
+           GROUP BY p.id ORDER BY p.title,p.id`,
+          [w],
+        );
         return {
           timeZone,
           asOf,
           shopping: await shoppingHighlight(c, w, asOf),
-          inbox: tasks.filter((t) => t.status === 'inbox').length,
-          open: open.length,
-          attention: open.filter((t) => t.dueDate && t.dueDate < asOf).length,
-          projects: projectProgress(
-            tasks,
-            (await readProjects(c, w)).filter((p) => !p.archived),
-          ),
+          ...counts.rows[0]!,
+          projects: projects.rows,
         };
       });
     },

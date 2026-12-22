@@ -27,6 +27,7 @@ import { workspaceParams } from '@kompass/contracts/planning';
 import { createEverydayStore } from '@kompass/database/everyday';
 const json = (schema: z.ZodType) =>
   z.toJSONSchema(schema, { target: 'draft-7' });
+const taskQuery = z.object({ view: z.literal('checklist').optional() });
 export function registerEverydayRoutes(
   app: FastifyInstance,
   pool: pg.Pool,
@@ -203,10 +204,16 @@ export function registerEverydayRoutes(
     {
       schema: {
         params: json(workspaceParams),
+        querystring: json(taskQuery),
         response: { 200: json(tasksRead) },
       },
     },
-    (req) => store.tasks(actor(req), workspaceParams.parse(req.params).id),
+    (req) =>
+      store.tasks(
+        actor(req),
+        workspaceParams.parse(req.params).id,
+        taskQuery.parse(req.query).view,
+      ),
   );
   app.post(
     root + '/tasks',

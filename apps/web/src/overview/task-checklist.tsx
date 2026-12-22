@@ -87,7 +87,8 @@ function WorkspaceTasks({ session, id }: { session: Session; id: string }) {
   const endpoint = '/api/workspaces/' + id + '/tasks';
   const query = useQuery({
     queryKey,
-    queryFn: ({ signal }) => api(endpoint, tasksRead, undefined, signal),
+    queryFn: ({ signal }) =>
+      api(endpoint + '?view=checklist', tasksRead, undefined, signal),
     gcTime: 0,
     retry: false,
     networkMode: 'always',

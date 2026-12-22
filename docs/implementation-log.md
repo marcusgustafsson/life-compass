@@ -545,3 +545,24 @@ After consolidation on main, the dashboard shows one question for the first qual
 Standalone goal planning now uses the current mission summary from [ADR 0025](adr/0025-canonical-missions.md), as annual and weekly planning already do. The link opens the same workspace's compass. Goal creation stays explicit. A mission change cannot rewrite a saved goal or historical review.
 
 The new browser checks initially found no question on either viewport and no current mission on personal or group goal pages. A characterization test verified chart prompt order, thresholds, missing values and earlier ratings before extracting the shared rules. After implementation, all 201 unit and component tests and 68 Chromium cases across overview, wheel, comparison, mission, goals, annual planning and data visuals passed. Checks include keyboard navigation, scoped assessment requests, axe and layout at 320 and 1280 CSS pixels. Both dashboard screenshots were inspected. Type checking, lint, formatting and build passed with the existing bundle warning. The broader dashboard path to shared insights and assessment entry remains open. Physical devices and manual screen reader review were outside this run.
+
+## 2026-12-22 — Epic 8.1, two-person pilot
+
+[Local drill and acceptance](../infrastructure/pilot/README.md) and [operating estimates](deployment.md#two-person-stockholm-pilot). The budget tests first failed on the missing module. A negative restore with task rows deliberately omitted from the fictional dump failed on an empty private list. The HTTP probe uses the existing 201 creation contracts for groups and invitations.
+
+On Linux arm64 under Docker Desktop, Node 26 and PostgreSQL 17.7 ran with respective 384 and 320 MiB limits and one CPU each. The final complete run made 80 timed reads before and 80 after recovery (loopback p95 8.6 and 11.3 ms). Source peaks were 119 MiB for Node and 84 MiB for PostgreSQL including the 382,719-byte logical dump. Recovered peaks were 122 and 79 MiB. No cgroup OOM kills. Both reminder scans had zero candidates. Each user saw only their own personal tasks and the shared task. Cross-user private reads and writes returned 404. After restoring to a new cluster, a member added a shared task and the owner read it.
+
+The result supports testing the 1 GB option. It does not measure OS maintenance, reverse proxy, real identities, cloud traffic, S3 transfers, larger datasets or sustained operation. No AWS resources were created. Existing CDK synthesis covers the frontend alone. Production UI, schema and authentication behavior are unchanged.
+
+## 2026-12-22 — Two-person performance and operating cost
+
+[Decision](adr/0033-household-pilot.md) and [repeatable drill](../infrastructure/pilot/README.md). Tests first exposed archived and paused checklist rows, the shared-IP 429, the unsupported 512 MB budget and missing asset preparation. The original task payload was 371,632 bytes on a 501-row private list. The equivalent checklist returned 101 rows and 74,540 bytes after filtering. A separate integration test verifies the full list still returns archived and paused tasks. The 811,318-byte JS entry was served as 196,398 bytes with Brotli and 234,529 bytes with gzip. Vite still warns about the size of the uncompressed JS bundle.
+
+After restoring the fictional database, adding 1,500 historical tasks and checking the local Caddy proxy, two clients on the same IP completed 20 six-request batches and 20 authenticated shared writes. Measurements include JSON parsing and the CSRF request for each write.
+
+| Local profile | Batch p95 | Write p95 | Peak MiB in load phase, Node / PostgreSQL / Caddy | Result                                                |
+| ------------- | --------: | --------: | ------------------------------------------------- | ----------------------------------------------------- |
+| 512 MiB       |   86.1 ms |   20.3 ms | 126 / 86 / 22                                     | Failed the 20% headroom check for Node and PostgreSQL |
+| 1024 MiB      |   77.1 ms |   53.5 ms | 131 / 87 / 25                                     | Passed                                                |
+
+These are single short runs on Docker Desktop, with no public ports, cloud services or real accounts. The write timings vary across runs. They do not establish which machine is faster. Both completed the workload with no unexpected HTTP status or memory kills. The budget comparison uses equal backup assumptions. Hosted HTTPS, CPU credits, steady-state load and long-term recovery remain unverified.
