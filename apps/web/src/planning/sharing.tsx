@@ -90,7 +90,7 @@ function Composer({
   const [destination, setDestination] = useState(''),
     [title, setTitle] = useState<string>(s.defaultTitle),
     [areas, setAreas] = useState<string[]>([]),
-    [fields, setFields] = useState<SharedField[]>([]),
+    [byArea, setByArea] = useState<Record<string, SharedField[]>>({}),
     [preview, setPreview] = useState(false),
     [published, setPublished] = useState(false),
     [validation, setValidation] = useState(false);
@@ -110,14 +110,17 @@ function Composer({
         </Link>
       </div>
     );
-  const entries = assessment.entries
-    .filter((e) => areas.includes(e.areaId))
-    .map((e) => ({
-      areaTitle: e.areaTitle,
-      ...Object.fromEntries(
-        fields.filter((f) => e[f] !== null).map((f) => [f, e[f]]),
-      ),
-    }));
+  const selected = assessment.entries.filter((e) => areas.includes(e.areaId));
+  const selections = selected.map((e) => ({
+    areaId: e.areaId,
+    fields: byArea[e.areaId] ?? [],
+  }));
+  const entries = selected.map((e) => ({
+    areaTitle: e.areaTitle,
+    ...Object.fromEntries(
+      (byArea[e.areaId] ?? []).map((field) => [field, e[field]]),
+    ),
+  }));
   if (preview && group)
     return (
       <section aria-label={s.previewTitle} className={styles.card}>
@@ -153,8 +156,7 @@ function Composer({
                   title,
                   destinationWorkspaceId: destination,
                   expectedAuthorName: session.user!.displayName,
-                  areaIds: areas,
-                  fields,
+                  selections,
                 },
               },
             );
@@ -178,7 +180,11 @@ function Composer({
           className={styles.form}
           onSubmit={(e) => {
             e.preventDefault();
-            if (!destination || !areas.length || !fields.length) {
+            if (
+              !destination ||
+              !selections.length ||
+              selections.some((row) => !row.fields.length)
+            ) {
               setValidation(true);
               return;
             }
@@ -214,37 +220,50 @@ function Composer({
                 <input
                   type="checkbox"
                   checked={areas.includes(e.areaId)}
-                  onChange={(event) =>
+                  onChange={(event) => {
+                    setByArea({ ...byArea, [e.areaId]: [] });
                     setAreas(
                       event.target.checked
                         ? [...areas, e.areaId]
                         : areas.filter((id) => id !== e.areaId),
-                    )
-                  }
+                    );
+                  }}
                 />
                 {e.areaTitle}
               </label>
             ))}
           </fieldset>
-          <fieldset className={styles.fieldset}>
-            <legend>{s.fields}</legend>
-            {sharedField.options.map((field) => (
-              <label key={field} className={styles.check}>
-                <input
-                  type="checkbox"
-                  checked={fields.includes(field)}
-                  onChange={(e) =>
-                    setFields(
-                      e.target.checked
-                        ? [...fields, field]
-                        : fields.filter((f) => f !== field),
-                    )
-                  }
-                />
-                {w[field]}
-              </label>
-            ))}
-          </fieldset>
+          {selected.map((entry) => {
+            const fields = byArea[entry.areaId] ?? [];
+            return (
+              <fieldset key={entry.areaId} className={styles.fieldset}>
+                <legend>
+                  {s.fields} · {entry.areaTitle}
+                </legend>
+                {sharedField.options
+                  .filter(
+                    (field) => entry[field] !== null && entry[field] !== '',
+                  )
+                  .map((field) => (
+                    <label key={field} className={styles.check}>
+                      <input
+                        type="checkbox"
+                        checked={fields.includes(field)}
+                        onChange={(event) =>
+                          setByArea({
+                            ...byArea,
+                            [entry.areaId]: event.target.checked
+                              ? [...fields, field]
+                              : fields.filter((f) => f !== field),
+                          })
+                        }
+                      />
+                      {w[field]}
+                    </label>
+                  ))}
+              </fieldset>
+            );
+          })}
           {validation && <p role="alert">{s.missing}</p>}
           <div className={styles.actions}>
             <Button type="submit">{s.preview}</Button>

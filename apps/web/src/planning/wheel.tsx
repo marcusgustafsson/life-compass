@@ -1,3 +1,5 @@
+import { WheelViews } from './wheel-views';
+import type { WorkspaceView } from '../workspace-navigation';
 import css from './wheel.module.css';
 import { AreaControls, WheelEditor } from './wheel-editor';
 import { MissionSummary } from '../planning/mission';
@@ -17,10 +19,20 @@ import { Loading } from '../account/shared';
 import { WorkspaceFrame, ReadError, styles } from './shared';
 import { AssessmentChart } from './chart';
 import { m, wheelMessages as w } from './messages';
-export function WheelPage({ session }: { session: Session }) {
+export function WheelPage({
+  session,
+  view,
+}: {
+  session: Session;
+  view: WorkspaceView;
+}) {
   return (
     <WorkspaceFrame session={session}>
-      {(id) => <Wheel key={id} id={id} session={session} />}
+      {(id) => (
+        <WheelViews key={id} id={id} session={session} view={view}>
+          <Wheel id={id} session={session} />
+        </WheelViews>
+      )}
     </WorkspaceFrame>
   );
 }

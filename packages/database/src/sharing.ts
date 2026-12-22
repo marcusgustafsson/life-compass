@@ -2,21 +2,7 @@ import type pg from 'pg';
 import { withActor } from './groups';
 import { requireWorkspace } from './planning';
 import { readAssessments } from './assessments';
-const fields = [
-  'satisfaction',
-  'importance',
-  'desired',
-  'priority',
-  'reflection',
-  'improvement',
-] as const;
-interface ShareInput {
-  destinationWorkspaceId: string;
-  expectedAuthorName: string;
-  title: string;
-  areaIds: string[];
-  fields: (typeof fields)[number][];
-}
+import { sharedField, type ShareInput } from '@kompass/contracts/planning';
 const columns =
   'id,title,assessed_on::text AS "assessedOn",published_at AS "publishedAt",author_id AS "authorId",author_name AS "authorName",destination_name AS "destinationName",entries';
 interface CopyRow {
@@ -64,24 +50,30 @@ export function createSharingStore(pool: pg.Pool) {
           await readAssessments(c, workspace, assessmentId)
         )[0];
         if (!assessment) throw new Error('NOT_FOUND');
-        const selected = assessment.entries.filter((e) =>
-          input.areaIds.includes(e.areaId),
+        const selections =
+          input.selections ??
+          input.areaIds?.map((areaId) => ({
+            areaId,
+            fields: input.fields ?? [],
+          })) ??
+          [];
+        const chosen = new Map(
+          selections.map((row) => [row.areaId, row.fields]),
         );
-        if (
-          !selected.length ||
-          selected.length !== input.areaIds.length ||
-          !input.fields.length ||
-          input.fields.some((f) => !fields.includes(f))
-        )
+        const selected = assessment.entries.filter((e) => chosen.has(e.areaId));
+        if (!selected.length || selected.length !== selections.length)
           throw new Error('INVALID_INPUT');
         const entries = selected.map((e) => {
           const out: Record<string, string | number> = {
             areaTitle: e.areaTitle,
           };
-          for (const field of input.fields) {
+          for (const field of chosen.get(e.areaId)!) {
+            if (!sharedField.options.includes(field))
+              throw new Error('INVALID_INPUT');
             const value = e[field];
             if (value !== null) out[field] = value;
           }
+          if (Object.keys(out).length < 2) throw new Error('INVALID_INPUT');
           return out;
         });
         const author = (

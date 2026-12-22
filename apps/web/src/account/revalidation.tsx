@@ -11,11 +11,13 @@ export function Revalidation({
   error,
   children,
   fallback,
+  reserveSpace = false,
 }: {
   pending: boolean;
   error?: unknown;
   children: ReactNode;
   fallback?: ReactNode;
+  reserveSpace?: boolean;
 }) {
   const busy = pending || !!error,
     container = useRef<HTMLDivElement>(null),
@@ -35,7 +37,8 @@ export function Revalidation({
       {busy && (fallback ?? <Loading />)}
       <div
         ref={container}
-        hidden={busy}
+        hidden={busy && !reserveSpace}
+        style={busy && reserveSpace ? { visibility: 'hidden' } : undefined}
         inert={busy}
         onFocusCapture={(e) => {
           focus.current = e.target as HTMLElement;

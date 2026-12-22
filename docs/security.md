@@ -50,6 +50,8 @@ Migrations 0003–0005 force RLS on compass items, assessments/entries and share
 
 Sharing reconstructs explicit selected fields from the owner's personal snapshot and checks current group authorization. Copy responses exclude private source IDs/notes unless that text field was selected. A changed author name invalidates the preview. Recipients cannot edit or revoke others' copies. The author-management exception exposes only one's own copies and recorded destination name, including after departure; it does not restore group reads. Revocation deletes the published copy only. See [ADR 0009](adr/0009-core-planning-and-selected-copies.md).
 
+Partner comparison uses only active copies in the selected group. Fields are opted into separately for each area, with the older uniform selection format still supported. A partner picker filters the view inside a group. All current members can read the original publication, including later joiners. Access is checked again on each read. See [ADR 0027](adr/0027-shared-wheel-comparison.md) for revalidation, matching and revocation limits.
+
 ## Implemented annual boundaries
 
 Migrations 0006–0008 force RLS on annual plans, goals, plan links, milestones, individual contributions and recorded reviews. Composite references constrain workspace and plan/year; runtime grants cannot move existing resources. New goal/area links require active authorized records. New assignments require an active workspace member; unchanged departed assignments retain attribution but confer no access.
