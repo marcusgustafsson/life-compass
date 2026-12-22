@@ -324,6 +324,7 @@ export function Calculator({
           assumptions={saving.assumptions}
           initial={saving.initial}
           copyTitle={record?.title ?? ''}
+          copyNote={record?.note ?? ''}
           cancel={() => {
             restoreSave.current = true;
             setSaving(undefined);

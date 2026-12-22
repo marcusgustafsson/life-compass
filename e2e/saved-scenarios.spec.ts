@@ -104,9 +104,33 @@ test('saves, opens, updates, copies, archives and restores with accessible respo
   await expect
     .poll(async () => (await list(page, system.url, w))[0].assumptions.monthly)
     .toBe('2000.00');
+  const original = (await list(page, system.url, w))[0];
   await button(page, 'Spara som kopia').click();
+  await expect(page.getByLabel('Anteckning', { exact: true })).toHaveValue(
+    'Fiktivt långsiktigt exempel',
+  );
   await page.getByLabel('Namn', { exact: true }).fill('Alternativ');
+  await page
+    .getByLabel('Anteckning', { exact: true })
+    .fill('Kopians egen anteckning');
   await button(page, 'Spara scenario').click();
+  await expect(row(page, 'Alternativ')).toBeVisible();
+  const saved = await list(page, system.url, w);
+  expect(saved.find((r: { id: string }) => r.id === original.id)).toEqual(
+    original,
+  );
+  const copy = saved.find((r: { title: string }) => r.title === 'Alternativ');
+  expect(copy.id).not.toBe(original.id);
+  expect(copy.note).toBe('Kopians egen anteckning');
+  await page.reload();
+  await row(page, 'Alternativ')
+    .getByRole('button', { name: 'Öppna', exact: true })
+    .click();
+  await button(page, 'Uppdatera jämförelse').click();
+  await expect(page.getByLabel('Anteckning', { exact: true })).toHaveValue(
+    'Kopians egen anteckning',
+  );
+  await button(page, 'Avbryt sparande').click();
   await row(page, 'Alternativ')
     .getByRole('button', { name: 'Arkivera', exact: true })
     .click();

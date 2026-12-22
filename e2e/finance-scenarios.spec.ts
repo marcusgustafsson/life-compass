@@ -138,11 +138,19 @@ test('validates partial input, removes stale results and supports fictional exam
   await expect(field(page, 'Startkapital')).toHaveValue('100000');
   await expect(result(page)).toHaveCount(0);
   await calculate(page).click();
-  await expect(result(page)).toContainText('280000,00 SEK');
+  await expect(result(page)).toContainText('280 000,00 SEK');
+  await expect(result(page)).toContainText('Startkapital: 100 000,00 SEK');
+  await page.getByText('Visa årsöversikt', { exact: true }).click();
+  await expect(page.getByRole('table')).toContainText('280 000,00 SEK');
+  await expect(
+    result(page)
+      .locator('figure > p')
+      .filter({ hasText: /^Kapital/ }),
+  ).toHaveText('Kapital · 397 624,36 SEK');
   await field(page, 'Valuta').selectOption('USD');
   await expect(result(page)).toHaveCount(0);
   await calculate(page).click();
-  await expect(result(page)).toContainText('280000,00 USD');
+  await expect(result(page)).toContainText('280 000,00 USD');
   await page
     .getByRole('button', { name: 'Nollställ kalkylen', exact: true })
     .click();

@@ -43,7 +43,11 @@ export function SavingsInput({
     busy = useRef(false),
     heading = useRef<HTMLHeadingElement>(null),
     monthField = useRef<HTMLInputElement>(null),
-    focusRevision = useRef(0);
+    focusRevision = useRef(0),
+    retryIntent = useRef<{ month: string | undefined; reset: boolean }>({
+      month: undefined,
+      reset: false,
+    });
   const eligible = (view: View, ids: string[]) =>
     ids.filter((id) =>
       view.savings.some(
@@ -91,6 +95,7 @@ export function SavingsInput({
   }
   const load = (requested?: string, reset = false) =>
     void act(async (signal) => {
+      retryIntent.current = { month: requested, reset };
       const fresh = await read(requested, signal);
       if (signal.aborted) return;
       const ids = reset ? [] : eligible(fresh, selected);
@@ -155,6 +160,7 @@ export function SavingsInput({
   const verify = () =>
     void act(async (signal, focus) => {
       if (!data || !preview || month !== data.context.month) return;
+      retryIntent.current = { month: data.context.month, reset: false };
       const previous = preview,
         fresh = await read(data.context.month, signal);
       if (signal.aborted) return;
@@ -223,7 +229,12 @@ export function SavingsInput({
       {error ? (
         <div role="alert">
           <p>{sim.failed}</p>
-          <Button disabled={pending} onClick={() => load(data?.context.month)}>
+          <Button
+            disabled={pending}
+            onClick={() =>
+              load(retryIntent.current.month, retryIntent.current.reset)
+            }
+          >
             {sim.retry}
           </Button>
         </div>

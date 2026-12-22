@@ -485,3 +485,67 @@ for (const mode of ['cancel', 'workspace', 'denied'] as const)
       ).toHaveCount(0);
     },
   );
+
+test('retries the latest requested month and resets the previous selection only after recovery', async ({
+  page,
+  system,
+}) => {
+  const { w } = await setup(page, system.url);
+  await open(page);
+  for (const month of ['2027-02', '2027-03']) {
+    await select(page);
+    await page.route('**' + planning(w) + '**', (r) =>
+      r.fulfill({ status: 503, json: { code: 'UNAVAILABLE' } }),
+    );
+    await page.getByLabel('Sparmånad', { exact: true }).fill(month);
+    await button(page, 'Visa sparmånad').click();
+    await expect(panel(page).getByRole('alert')).toBeVisible();
+    await expect(panel(page).getByRole('checkbox')).toHaveCount(0);
+    await page.unroute('**' + planning(w) + '**');
+    const request = page.waitForRequest(
+      (r) => r.method() === 'GET' && new URL(r.url()).pathname === planning(w),
+    );
+    await button(page, 'Försök igen').click();
+    expect(new URL((await request).url()).searchParams.get('month')).toBe(
+      month,
+    );
+    await expect(page.getByLabel('Sparmånad', { exact: true })).toHaveValue(
+      month,
+    );
+    await expect(panel(page)).toContainText('Underlag för ' + month);
+    await expect(
+      panel(page).getByRole('checkbox', { name: /Första sparandet/ }),
+    ).not.toBeChecked();
+    await expect(apply(page)).toBeDisabled();
+    await expect(
+      page.getByLabel('Månadssparande', { exact: true }),
+    ).toHaveValue('9');
+  }
+  await select(page);
+  await apply(page).click();
+  await expect(page.getByLabel('Månadssparande', { exact: true })).toHaveValue(
+    '0.10',
+  );
+});
+test('retries an initial savings read without a previous successful month', async ({
+  page,
+  system,
+}) => {
+  const { w } = await setup(page, system.url);
+  const current = await (
+    await page.request.get(system.url + planning(w))
+  ).json();
+  await page.route('**' + planning(w) + '**', (r) =>
+    r.fulfill({ status: 503, json: { code: 'UNAVAILABLE' } }),
+  );
+  await button(page, 'Hämta från sparplaner').click();
+  await expect(panel(page).getByRole('alert')).toBeVisible();
+  await expect(panel(page).getByRole('checkbox')).toHaveCount(0);
+  await page.unroute('**' + planning(w) + '**');
+  await button(page, 'Försök igen').click();
+  await expect(page.getByLabel('Sparmånad', { exact: true })).toHaveValue(
+    current.context.month,
+  );
+  await expect(panel(page).getByRole('checkbox')).toHaveCount(2);
+  await expect(apply(page)).toBeDisabled();
+});

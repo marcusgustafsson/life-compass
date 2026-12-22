@@ -2,8 +2,7 @@ import { useId, type Ref } from 'react';
 import { cents, decimal, type Projection } from './model';
 import { sm } from './messages';
 import css from './styles.module.css';
-const money = (value: string, currency: string) =>
-  value.replace('.', ',') + ' ' + currency;
+import { scenarioMoney as money } from './format-money';
 const percent = (basisPoints: number) =>
   (basisPoints / 100).toLocaleString('sv-SE', { maximumFractionDigits: 2 });
 export function ScenarioResults({

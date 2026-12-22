@@ -47,6 +47,7 @@ export function SaveScenarioForm({
   assumptions,
   initial,
   copyTitle,
+  copyNote,
   done,
   cancel,
   reload,
@@ -56,13 +57,14 @@ export function SaveScenarioForm({
   assumptions: CapitalAssumptions;
   initial: SavedScenario | undefined;
   copyTitle: string;
+  copyNote: string;
   done: (row: SavedScenario, focus: boolean) => void;
   cancel: () => void;
   reload: (row: SavedScenario, focus: boolean) => void;
 }) {
   const [id] = useState(() => initial?.id ?? crypto.randomUUID()),
     [title, setTitle] = useState(initial?.title ?? copyTitle),
-    [note, setNote] = useState(initial?.note ?? ''),
+    [note, setNote] = useState(initial?.note ?? copyNote),
     [pending, setPending] = useState(false),
     [error, setError] = useState<unknown>(),
     [uncertain, setUncertain] = useState<SavedScenarioInput>();
