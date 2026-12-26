@@ -51,3 +51,15 @@ The exact regression scenarios and test layers are in [testing strategy](testing
 - Current group members can see and edit a shared schedule for seven days and compare the selected week with the next three weeks.
 - Choose drop-off and pickup independently. Each trip can be undecided, unnecessary or assigned to one current member with an optional time. Copy the preceding week into empty cells without overwriting decisions.
 - The calendar and weekly plan agree after refresh. Reject stale saves, cross-household access and assignments outside the household. Keep personal calendars and recorded agreements independent. See [ADR 0044](adr/0044-household-handoffs.md).
+
+## Household responsibilities · prototype scope
+
+- Evaluate mental ownership, planning and execution across 39 example areas in five categories. Permit mental-only responsibilities, delegation, an undecided state and an optional weekly estimate.
+- Support a first guided allocation and later reviews with pause, resume, editable proposals and explicit confirmation. No automatic reassignment.
+- Keep role counts, time and self-reported experience distinct. Show the underlying areas and historical examples, with shared, rotating and unallocated responsibilities visible.
+- Let each persona select individual weekly answers to share or withdraw. Only visible answers may drive joint suggestions. Try a one-off calendar change and discuss how responsibilities relate to goals, recovery and family time.
+- The [interactive example](demo-data.md#try-household-responsibilities) is for fictional data only. Production controls remain pending under [ADR 0049](adr/0049-household-responsibility-prototype.md).
+
+## Signed-in household agreements
+
+The reviewed experience is also available in a group workspace. Persist the three roles, plan a single calendar occurrence, continue a paused review from a second account and inspect the household's own history. Share selected weekly fields with one current member, retain the ability to revoke old grants and keep all other answers out of joint planning and aggregate results. [Storage and retention](adr/0051-household-agreements.md).

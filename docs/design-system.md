@@ -46,7 +46,7 @@ Verification includes actual built-browser keyboard navigation, 320px layout, li
 
 The glass palette is checked on actual app and catalog surfaces under both operating-system preferences. Header text uses a dark scrim over decorative imagery; other content uses tinted or solid surfaces. Status is always conveyed in text.
 
-Review identified suppressed focus outlines on anchor destinations. A built-browser regression reproduced the missing outline before replacing it with token-based `:focus-visible` styles. Keyboard-only tests cover skip-to-content, the following Tab to retry, mobile disclosure, Escape focus return and section navigation. Axe also scans the expanded mobile navigation.
+On keyboard navigation, anchor destinations and interactive cards use a gold side marker. Guided headings use an underline. Retain the native or token outline in forced colors, where shadows disappear. Keep visible rings on fields, checkboxes and compact controls. Keyboard-only tests cover skip-to-content, the following Tab to retry, mobile disclosure, Escape focus return and section navigation. Axe also scans the expanded mobile navigation.
 
 ## Contextual page help
 
@@ -145,3 +145,7 @@ The Storybook pattern **Patterns/Handoffs** uses a semantic table with dates acr
 ## Samtid identity
 
 Pair the two overlapping champagne outlines in [samtid.svg](../apps/web/public/samtid.svg) with the live text **Samtid**. Use the existing sans-serif body stack at 1.4375rem, weight 550 and tracking −0.05em. Leave an 8px gap. The 32px mark is decorative next to the wordmark. The browser tab uses the mark alone. Keep the offline sheet's inline vector in sync so the downloaded file needs no network. Use **Livskompassen** for the planning feature and **Vårt framtidssamtal** for the shared exercise.
+
+## Responsibility balance
+
+The **Patterns / Responsibilities** story pairs horizontal distribution bars with named, keyboard-operable controls and initials. Use text labels and values alongside color. Open the source list on activation. Show time, counts and five-level self-reports separately. The [prototype](demo-data.md#try-household-responsibilities) uses native dialogs, fieldsets, radios and explicit sharing checkboxes.
