@@ -1,3 +1,4 @@
+import { readHandoffs } from './handoffs';
 import type pg from 'pg';
 import {
   eventSchema,
@@ -95,15 +96,17 @@ export function createCalendarStore(pool: pg.Pool, now = () => new Date()) {
             [w, range.from, range.to],
           )
         ).rows;
+        const handoffs = await readHandoffs(c, w, range.from, range.to);
         if (
-          calendar.tasks.length +
+          handoffs.length +
+            calendar.tasks.length +
             calendar.events.length +
             calendar.milestones.length +
             dinners.length >
           1000
         )
           throw new Error('RANGE_TOO_LARGE');
-        return { ...calendar, dinners };
+        return { ...calendar, dinners, handoffs };
       });
     },
     save(

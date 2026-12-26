@@ -1,3 +1,4 @@
+import { useDraftGuard } from '../weekly/draft-guard';
 import { useState } from 'react';
 import { Button, Select } from '@kompass/design-system';
 import type { Task } from '@kompass/contracts/everyday';
@@ -30,6 +31,10 @@ export function Responsibility({
     (draft.version !== task.version ||
       (!!id && !members.some((m) => m.id === id)));
   const busy = state === 'pending';
+  useDraftGuard(
+    task.status !== 'completed' &&
+      ((!!draft && id !== (task.assigneeId ?? '')) || busy),
+  );
   const disabled = !draft || stale || busy || id === (task.assigneeId ?? '');
   return (
     <div className={styles.row}>

@@ -49,7 +49,16 @@ test('groups working destinations and follows workspace, keyboard and history', 
     .getByRole('combobox', { name: 'Visa arbetsyta' });
   await expect(select).toHaveValue(user.personalWorkspaceId);
   const nav = await menu(page);
-  for (const name of ['Vardag', 'Riktning', 'Uppföljning'])
+  const headings = [
+    'Överblick',
+    'Vi tillsammans',
+    'Vår riktning',
+    'Vår vardag',
+    'Reflektion',
+    'Inställningar',
+  ];
+  await expect(nav.getByRole('heading', { level: 2 })).toHaveText(headings);
+  for (const name of headings)
     await expect(nav.getByRole('heading', { name, exact: true })).toBeVisible();
   await expect(page.locator('nav [aria-current=page]:visible')).toHaveCount(1);
   const current = nav.locator('[aria-current=page]');
@@ -57,20 +66,25 @@ test('groups working destinations and follows workspace, keyboard and history', 
   for (const [name, path] of [
     ['Veckoplanering', 'week'],
     ['Kalender', 'calendar'],
-    ['Uppgifter', 'tasks'],
+    ['Uppgifter & checklistor', 'tasks'],
     ['Mat & inköp', 'food'],
+    ['Familjen', 'family'],
+    ['Vår relation', 'relationship'],
+    ['Mående & behov', 'check-ins'],
     ['Livskompassen', 'compass'],
     ['Livshjulet', 'wheel'],
+    ['Drömmar & vision', 'dreams'],
+    ['Historik', 'history/2020'],
     ['Mål', 'goals'],
     ['Ekonomi', 'finance'],
-    ['Reflektioner', 'shared'],
+    ['Delade reflektioner', 'shared'],
   ] as const) {
     await expect(nav.getByRole('link', { name, exact: true })).toHaveAttribute(
       'href',
       personal + '/' + path,
     );
   }
-  await expect(nav.getByRole('link', { name: 'Drömmar' })).toHaveCount(0);
+  await expect(nav.getByRole('link', { name: 'Drömmar' })).toHaveCount(1);
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
@@ -127,7 +141,7 @@ test('offers actor-bound settings and remembers only the device menu preference'
   await page.goto(system.url + '/overview');
   await expect(page.getByRole('article')).toHaveCount(1);
   const nav = await menu(page);
-  await nav.getByRole('link', { name: 'Profil och inställningar' }).click();
+  await nav.getByRole('link', { name: 'Min profil' }).click();
   const field = page.getByLabel('Namn', { exact: true });
   await field.fill('Alexandra');
   await page.getByRole('button', { name: 'Spara namn' }).click();
@@ -144,7 +158,7 @@ test('offers actor-bound settings and remembers only the device menu preference'
     '/workspaces/' + user.personalWorkspaceId + '/shared',
   );
   await menu(page);
-  await nav.getByRole('link', { name: 'Grupper och medlemskap' }).click();
+  await nav.getByRole('link', { name: 'Hushåll och grupper' }).click();
   await expect(page).toHaveURL(system.url + '/groups');
 });
 test('denied modules do not offer destinations or workspace labels from a previous scope', async ({
@@ -176,16 +190,18 @@ test('starts a deep link at the skip link and keeps short desktop navigation rea
     system.url + '/workspaces/' + user.personalWorkspaceId + '/shared',
   );
   const nav = await menu(page);
-  await expect(nav.locator('[aria-current=page]')).toHaveText('Reflektioner');
+  await expect(nav.locator('[aria-current=page]')).toHaveText(
+    'Delade reflektioner',
+  );
   await page.keyboard.press('Tab');
   await expect(
     page.getByRole('link', { name: 'Hoppa till innehåll' }),
   ).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('main')).toBeFocused();
-  await nav.getByRole('link', { name: 'Grupper och medlemskap' }).focus();
+  await nav.getByRole('link', { name: 'Hushåll och grupper' }).focus();
   await expect(
-    nav.getByRole('link', { name: 'Grupper och medlemskap' }),
+    nav.getByRole('link', { name: 'Hushåll och grupper' }),
   ).toBeInViewport();
   await page.setViewportSize({ width: 320, height: 740 });
   await expect(
@@ -218,4 +234,118 @@ test('recovers the workspace selector from a failed account projection without l
     sidebar.locator('option[value="' + user.personalWorkspaceId + '"]'),
   ).toHaveText('Mitt liv');
   await expect(profile).toHaveValue('Alexandra');
+});
+
+test('opens contextual help by keyboard without losing a draft, then resets on a new topic or workspace', async ({
+  page,
+  system,
+}, info) => {
+  const user = await login(page, system.url);
+  const group = await command(page, system.url, '/api/groups', {
+    name: 'Hemma',
+  });
+  const { workspaceId } = await (
+    await page.request.get(system.url + '/api/groups/' + group.id)
+  ).json();
+  const personal = '/workspaces/' + user.personalWorkspaceId;
+  await page.goto(system.url + personal + '/tasks');
+  const draft = page.getByLabel('Fånga en uppgift');
+  await draft.fill('Ett osparat förslag');
+  const help = page.getByRole('button', {
+    name: 'Hjälp med Uppgifter',
+    exact: true,
+  });
+  await expect(help).toHaveAttribute('aria-expanded', 'false');
+  await help.press('Enter');
+  const panel = page
+    .getByRole('region', { name: 'Uppgifter', exact: true })
+    .filter({ hasText: 'Börja här' });
+  await expect(panel).toBeVisible();
+  await expect(panel).toContainText('inkorgen');
+  await expect(panel).toContainText('projekt');
+  await expect(help).toHaveAttribute('aria-expanded', 'true');
+  await help.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: info.outputPath('help.png') });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  expect(
+    (
+      await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze()
+    ).violations,
+  ).toEqual([]);
+  await help.press('Escape');
+  await expect(help).toBeFocused();
+  await expect(panel).toHaveCount(0);
+  await expect(draft).toHaveValue('Ett osparat förslag');
+  await help.press('Space');
+  await page
+    .getByRole('combobox', { name: 'Visa arbetsyta' })
+    .selectOption(workspaceId);
+  await expect(page).toHaveURL(
+    system.url + '/workspaces/' + workspaceId + '/tasks',
+  );
+  await expect(help).toHaveAttribute('aria-expanded', 'false');
+  await expect(draft).toHaveValue('');
+  const nav = await menu(page);
+  await nav.getByRole('link', { name: 'Livskompassen', exact: true }).click();
+  await page.getByRole('button', { name: 'Hjälp med Livskompassen' }).click();
+  await expect(
+    page.getByRole('region', { name: 'Livskompassen', exact: true }),
+  ).toContainText('livsuppdrag');
+  await menu(page);
+  await nav.getByRole('link', { name: 'Övningar', exact: true }).click();
+  const exercises = page.getByRole('button', { name: 'Hjälp med Övningar' });
+  await expect(exercises).toHaveAttribute('aria-expanded', 'false');
+  await exercises.click();
+  await expect(
+    page.getByRole('region', { name: 'Övningar', exact: true }),
+  ).toContainText('utkast');
+  await page.goBack();
+  await expect(
+    page.getByRole('button', { name: 'Hjälp med Livskompassen' }),
+  ).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('connects membership to the group overview and explains shared versus private wheels', async ({
+  page,
+  system,
+}) => {
+  const user = await login(page, system.url);
+  const group = await command(page, system.url, '/api/groups', {
+    name: 'Hemma',
+  });
+  const { workspaceId } = await (
+    await page.request.get(system.url + '/api/groups/' + group.id)
+  ).json();
+  await page.goto(system.url + '/groups/' + group.id);
+  const link = page.getByRole('link', { name: 'Öppna gruppens överblick' });
+  await expect(link).toHaveAttribute('href', '/overview/' + workspaceId);
+  await link.click();
+  await expect(
+    page.getByRole('button', { name: 'Hjälp med Överblick' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('combobox', { name: 'Visa arbetsyta' }),
+  ).toHaveValue(workspaceId);
+  await expect(
+    page.getByRole('heading', { name: 'Hemma', level: 1 }),
+  ).toBeVisible();
+  const nav = await menu(page);
+  await nav.getByRole('link', { name: 'Livshjulet', exact: true }).click();
+  const help = page.getByRole('button', { name: 'Hjälp med Livshjulet' });
+  await help.click();
+  const panel = page.getByRole('region', { name: 'Livshjulet', exact: true });
+  await expect(panel).toContainText('Alla i gruppen');
+  await page
+    .getByRole('combobox', { name: 'Visa arbetsyta' })
+    .selectOption(user.personalWorkspaceId);
+  await expect(help).toHaveAttribute('aria-expanded', 'false');
+  await help.click();
+  await expect(panel).toContainText('Bara du');
+  await expect(panel).toContainText('Planera nästa steg');
 });

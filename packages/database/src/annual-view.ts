@@ -1,3 +1,4 @@
+import { readFamilyYear, readRecurringYear } from './family';
 import type pg from 'pg';
 import { withActor } from './groups';
 import { readPlan, readGoals } from './annual';
@@ -25,6 +26,8 @@ export function createAnnualViewStore(pool: pg.Pool) {
           instant = new Date();
         return {
           plan,
+          recurringEvents: await readRecurringYear(c, w, year),
+          familyEvents: await readFamilyYear(c, w, year),
           goals: plan ? await readGoals(c, w, plan.id) : [],
           allGoals: await readGoals(c, w),
           assignees: await workspaceAssignees(c, w),

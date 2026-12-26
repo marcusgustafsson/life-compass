@@ -13,9 +13,11 @@ import { em } from './messages';
 export function EverydaySummary({
   actor,
   workspace,
+  compact = false,
 }: {
   actor: string;
   workspace: string;
+  compact?: boolean;
 }) {
   const query = useQuery({
       queryKey: ['everyday-summary', actor, workspace],
@@ -40,7 +42,11 @@ export function EverydaySummary({
   if (query.error && !query.data)
     return <ReadError error={query.error} retry={() => void query.refetch()} />;
   if (!query.data) return <Loading />;
-  const shopping = query.data.shopping;
+  const { shopping, projects } = query.data;
+  const shown = compact
+    ? projects.filter((p) => p.eligible > 0).slice(0, 2)
+    : projects;
+  if (compact && !shopping && !shown.length) return null;
   return (
     <Revalidation
       pending={query.isFetching}
@@ -52,22 +58,26 @@ export function EverydaySummary({
       }
     >
       <section aria-label={em.summary} className={styles.summary}>
-        <h3>{em.summary}</h3>
-        <p className={styles.summaryCounts}>
-          <span>
-            {em.inbox}: <strong>{query.data.inbox}</strong>
-          </span>
-          <span>
-            {em.open}: <strong>{query.data.open}</strong>
-          </span>
-          <span>
-            {em.attention}: <strong>{query.data.attention}</strong>
-          </span>
-        </p>
-        <p className={styles.meta}>
-          {em.asOf}: {query.data.asOf} · {query.data.timeZone}
-        </p>
-        <Link to={'/workspaces/' + workspace + '/tasks'}>{em.tasks}</Link>
+        {!compact && (
+          <>
+            <h3>{em.summary}</h3>
+            <p className={styles.summaryCounts}>
+              <span>
+                {em.inbox}: <strong>{query.data.inbox}</strong>
+              </span>
+              <span>
+                {em.open}: <strong>{query.data.open}</strong>
+              </span>
+              <span>
+                {em.attention}: <strong>{query.data.attention}</strong>
+              </span>
+            </p>
+            <p className={styles.meta}>
+              {em.asOf}: {query.data.asOf} · {query.data.timeZone}
+            </p>
+            <Link to={'/workspaces/' + workspace + '/tasks'}>{em.tasks}</Link>
+          </>
+        )}
         {shopping && (
           <Link
             to={'/workspaces/' + workspace + '/food/shopping/' + shopping.week}
@@ -77,10 +87,13 @@ export function EverydaySummary({
             {shopping.plannedDate ?? sm.unscheduled}
           </Link>
         )}
-        {query.data.projects.length > 0 && (
-          <ul className={visual.grid} style={{ listStyle: 'none', padding: 0 }}>
-            {query.data.projects.map((p) => (
-              <li key={p.id} className={visual.card}>
+        {shown.length > 0 && (
+          <ul
+            className={compact ? visual.rows : visual.grid}
+            style={{ listStyle: 'none', padding: 0 }}
+          >
+            {shown.map((p) => (
+              <li key={p.id} className={compact ? undefined : visual.card}>
                 <Link to={'/workspaces/' + workspace + '/projects/' + p.id}>
                   {p.title}
                 </Link>
@@ -88,6 +101,11 @@ export function EverydaySummary({
               </li>
             ))}
           </ul>
+        )}
+        {compact && projects.length > shown.length && (
+          <Link to={'/workspaces/' + workspace + '/projects'}>
+            {em.projects}
+          </Link>
         )}
       </section>
     </Revalidation>

@@ -2,7 +2,13 @@
 
 The [original brief](source/kompass-brief.md) is preserved verbatim from the supplied attachment. It ends midway through section 37, item 2. No missing text has been inferred. Requirements below organize it; deferred capabilities remain requirements for their respective phases.
 
+## Household chores added 2026-12-25
+
+The calendar should support repeating chores in private and shared workspaces. One person is responsible for a chore. Each occurrence can be completed independently. Accept daily, weekly and monthly repeats with a configurable interval. The local [phase 8 design](adr/0043-direction-and-chores.md) preserves the existing preview, finite horizon and workspace editing rights.
+
 ## Source precedence
+
+The 2026-12-23 next-generation brief sets the active product direction. See the [phase plan and decisions](../DEVELOPMENT_PLAN.md) and [technical inventory](next-generation-inventory.md). Sections 2–6 inform product structure and the overview, 7 covers direct check-ins, 8–11 cover relationship, compass, exercises and family, and 12–15 connect weekly life and longer-term planning. Sections 16–21 govern design, architecture, tests, acceptance and phase review. The table below retains the original brief's numbering.
 
 Explicit subsequent user direction takes precedence. On 2026-12-20 the user selected `marcusgustafsson/life-compass`, accepted its public visibility, and selected the user's own AWS account in `eu-north-1`. Account ID, budget and production provisioning approval have not been provided. Later that day the user generalized families to groups (including friends), selected shareable email-bound invitation links without mail delivery, and chose read-only personal sharing plus separately editable group content. These choices supersede family-only terminology; content sharing is implemented with its own modules.
 
@@ -39,3 +45,9 @@ The exact regression scenarios and test layers are in [testing strategy](testing
 - GitHub metadata reported public visibility; user explicitly accepted it before publication.
 - Live prototype web/browser access remains unavailable. A later read-only Sites lookup supplied its saved reference image, inspected in [prototype notes](prototype-reference.md); interactions and responsive behavior remain unverified. Use the brief as the permitted functional fallback.
 - Local command checks found Git, Node, pnpm and Docker CLI; Docker daemon availability and a supported project toolchain are not yet verified. GitHub CLI is absent.
+
+## Household handoffs
+
+- Current group members can see and edit a shared schedule for seven days and compare the selected week with the next three weeks.
+- Choose drop-off and pickup independently. Each trip can be undecided, unnecessary or assigned to one current member with an optional time. Copy the preceding week into empty cells without overwriting decisions.
+- The calendar and weekly plan agree after refresh. Reject stale saves, cross-household access and assignments outside the household. Keep personal calendars and recorded agreements independent. See [ADR 0044](adr/0044-household-handoffs.md).

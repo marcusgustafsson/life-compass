@@ -72,6 +72,9 @@ it('offers explicit demo sign-in only in development when requested', () => {
     </MemoryRouter>,
   );
   expect(
+    screen.getByRole('heading', { name: 'Utforska Samtid med Alex Demo' }),
+  ).toBeVisible();
+  expect(
     screen.getByRole('button', { name: 'Öppna demokontot' }),
   ).toBeVisible();
   expect(
@@ -88,4 +91,30 @@ it('offers explicit demo sign-in only in development when requested', () => {
   expect(
     screen.queryByRole('button', { name: 'Öppna demokontot' }),
   ).not.toBeInTheDocument();
+});
+
+it('shows only sign-in on an invitation-only account and preserves the group link', () => {
+  const path = '/join/' + 'A'.repeat(43);
+  render(
+    <MemoryRouter
+      initialEntries={['/account?returnTo=' + encodeURIComponent(path)]}
+    >
+      <AccountPage
+        {...preferences}
+        session={{
+          mode: 'cognito',
+          inviteOnly: true,
+          user: null,
+          csrfToken: 'test',
+        }}
+      />
+    </MemoryRouter>,
+  );
+  expect(
+    screen.queryByRole('link', { name: 'Skapa konto' }),
+  ).not.toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Logga in' })).toHaveAttribute(
+    'href',
+    '/auth/start?intent=login&returnTo=' + encodeURIComponent(path),
+  );
 });

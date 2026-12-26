@@ -8,6 +8,13 @@ export const c = {
   pickGroup: 'Välj grupp',
   refresh: 'Uppdatera delningar',
   share: 'Hantera mina delningar',
+  audience: 'Vilka delningar vill du se?',
+  direct: 'Mellan två personer',
+  directHelp:
+    'Här ser du kopior som någon har delat med just dig. För att jämföra behöver ni båda dela med varandra i samma grupp.',
+  noDirect: 'Ingen har delat ett livshjul direkt med dig här än.',
+  noPair:
+    'Du har ingen delning till den här personen. Du kan välja någon annan eller dela från Mitt livshjul.',
   help: 'Här visas bara kopior som någon aktivt har delat med den här gruppen. Även andra gruppmedlemmar kan läsa dem.',
   compareHelp:
     'Ni ser varsin bild av vardagen. Här jämför du endast kopior som ni båda har valt att dela med gruppen.',

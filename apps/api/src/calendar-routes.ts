@@ -1,3 +1,10 @@
+import { createHandoffStore } from '@kompass/database/handoffs';
+import {
+  handoffParams,
+  handoffSchedule,
+  handoffUpdate,
+  handoffWeek,
+} from '@kompass/contracts/handoffs';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type pg from 'pg';
 import { z } from 'zod';
@@ -21,6 +28,43 @@ export function registerCalendarRoutes(
 ) {
   const store = createCalendarStore(pool),
     root = '/api/workspaces/:id/calendar';
+  const handoffs = createHandoffStore(pool),
+    path = root + '/handoffs/:week';
+  app.get(
+    path,
+    {
+      schema: {
+        params: json(handoffParams),
+        response: { 200: json(handoffSchedule) },
+      },
+    },
+    (req) => {
+      const p = handoffParams.parse(req.params);
+      return handoffs.read(actor(req), p.id, p.week);
+    },
+  );
+  app.post(
+    path,
+    {
+      preValidation: async (req) => {
+        handoffUpdate.parse(req.body);
+      },
+      schema: {
+        params: json(handoffParams),
+        body: json(handoffUpdate),
+        response: { 200: json(handoffWeek) },
+      },
+    },
+    (req) => {
+      const p = handoffParams.parse(req.params);
+      return handoffs.save(
+        actor(req),
+        p.id,
+        p.week,
+        handoffUpdate.parse(req.body),
+      );
+    },
+  );
   app.get(
     root + '/context',
     {

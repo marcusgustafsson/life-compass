@@ -43,7 +43,7 @@
 .scope {
   background: var(--surface-muted);
   padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-pill);
 }
 .title {
   font: 500 1.65rem var(--font-heading);

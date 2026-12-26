@@ -1,3 +1,5 @@
+import { WeeklyHandoffs } from '../calendar/handoff-table';
+import { PageHeading } from '../page-help';
 import { MissionSummary } from '../planning/mission';
 import { WeeklyGuidePanel } from './guide';
 import { taskSchema, taskUpdate } from '@kompass/contracts/everyday';
@@ -366,7 +368,20 @@ function WeekPage({
   return (
     <>
       <header>
-        <h1>{wm.title}</h1>
+        <PageHeading
+          firstStep={
+            !active &&
+            !editor &&
+            !moving &&
+            !error &&
+            !query.isFetching &&
+            !history.isFetching
+              ? planButton
+              : undefined
+          }
+        >
+          {wm.title}
+        </PageHeading>
         <MissionSummary
           actor={session.user!.id}
           workspace={id}
@@ -390,6 +405,8 @@ function WeekPage({
       >
         {id.toLowerCase() !== personal && (!editor || active) && (
           <WeeklyGuidePanel
+            session={session}
+            actor={session.user!.id}
             data={data}
             workspace={id}
             personal={personal}
@@ -398,7 +415,16 @@ function WeekPage({
               setNotice('');
               setActive(value);
             }}
-            save={(input) => mutate(root + '/guide', weeklyGuide, input)}
+            save={(input) =>
+              input.notes
+                ? api(
+                    root + '/guide',
+                    weeklyGuide,
+                    { method: 'POST', csrf: session.csrfToken, body: input },
+                    scope.current.signal,
+                  )
+                : mutate(root + '/guide', weeklyGuide, input)
+            }
             refresh={refresh}
             assign={async (task, assigneeId) => {
               await mutate(
@@ -452,6 +478,14 @@ function WeekPage({
                   mutate(root + '/reviews', weeklyReviewSchema, input)
                 }
                 saved={() => saved(wm.reviewSaved)}
+              />
+            )}
+            {id.toLowerCase() !== personal && (
+              <WeeklyHandoffs
+                week={week}
+                workspace={id}
+                slots={data.handoffs ?? []}
+                members={data.schedule.assignees}
               />
             )}
             <div className={css.layout}>

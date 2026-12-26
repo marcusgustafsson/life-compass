@@ -1,0 +1,14 @@
+[Unit]
+Description=Back up the Samtid household database
+After=docker.service network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/samtid/current
+EnvironmentFile=/etc/samtid/host.env
+ExecStart=/usr/bin/flock -w 1800 /run/samtid-release.lock /bin/bash snapshot.sh daily
+TimeoutStartSec=45min
+UMask=0077
+PrivateTmp=true
+NoNewPrivileges=true

@@ -1,3 +1,4 @@
+import { ReflectionEditor } from './reflection-editor';
 import { c } from './conversation-messages';
 import { Hours, TimeComparison } from './exercise-time';
 import { ExerciseGuide } from './exercise-guide';
@@ -10,6 +11,8 @@ import {
   type ExerciseEntry,
   type ExerciseInput,
   type ExerciseKind,
+  type ClassicKind,
+  isReflection,
   type ExerciseSession,
 } from '@kompass/contracts/exercises';
 import { ApiError } from '../account/api';
@@ -22,6 +25,7 @@ export function questions(personal: boolean) {
   return personal ? x.questions : x.groupQuestions;
 }
 export function fields(kind: ExerciseKind, personal: boolean) {
+  if (isReflection(kind)) return [];
   const prompts = {
     mission: {},
     value: x.valueFields,
@@ -34,7 +38,10 @@ export function fields(kind: ExerciseKind, personal: boolean) {
     future: personal ? x.futureFields : { ...x.futureFields, ...x.ourFuture },
   };
   return Object.entries(prompts[kind]) as [
-    keyof Omit<ExerciseEntry, 'important' | 'title' | 'wheel' | 'effect'>,
+    keyof Omit<
+      ExerciseEntry,
+      'important' | 'title' | 'wheel' | 'effect' | 'rating'
+    >,
     string,
   ][];
 }
@@ -68,16 +75,9 @@ function begin(
     complete: false,
   };
 }
-export function ExerciseEditor({
-  kind,
-  draft,
-  timeAreas,
-  personal,
-  audience,
-  save,
-  close,
-  reload,
-}: {
+export type EditorProps = {
+  previous: ExerciseSession | undefined;
+  groupName: string | null;
   kind: ExerciseKind;
   draft: ExerciseSession | undefined;
   timeAreas: TimeArea[];
@@ -86,7 +86,26 @@ export function ExerciseEditor({
   save: (input: ExerciseInput) => Promise<void>;
   close: () => void;
   reload: () => Promise<void>;
-}) {
+};
+
+export function ExerciseEditor(props: EditorProps) {
+  const kind = props.kind;
+  return isReflection(kind) ? (
+    <ReflectionEditor {...props} kind={kind} />
+  ) : (
+    <ClassicEditor {...props} kind={kind} />
+  );
+}
+function ClassicEditor({
+  kind,
+  draft,
+  timeAreas,
+  personal,
+  audience,
+  save,
+  close,
+  reload,
+}: EditorProps & { kind: ClassicKind }) {
   const [data, setData] = useState(() => begin(kind, draft));
   const { entries, step } = data;
   const conversation = !personal && kind === 'mission';

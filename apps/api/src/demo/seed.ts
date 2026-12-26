@@ -1,3 +1,4 @@
+import { seedDashboard } from './dashboard';
 import { seedFinancePlanning } from './finance-planning';
 import { request } from '@playwright/test';
 import { z } from 'zod';
@@ -57,6 +58,8 @@ export async function seedDemo(
         (row) => row.kind === 'principle' && row.title === marker,
       )
     ) {
+      await seedDashboard(client, workspaceId, false);
+      if (group) await seedDashboard(client, group.workspaceId, true);
       await seedFinancePlanning(client, workspaceId);
       if (group) await seedFinancePlanning(client, group.workspaceId);
       progress('Befintlig demo behålls, inklusive dina ändringar.');
@@ -161,7 +164,7 @@ export async function seedDemo(
         title: marker,
         description:
           'Alla personer, planer och belopp är påhittade. Utforska sambanden mellan riktning, mål, veckoplanering och reflektion. Prova gärna att ändra innehållet.',
-        desired: 'Förstå hur Kompass fungerar.',
+        desired: 'Förstå hur Samtid fungerar.',
         principles:
           'Din privata arbetsyta och gruppens gemensamma innehåll är separata.',
       },
@@ -169,6 +172,8 @@ export async function seedDemo(
     );
     await seedFinancePlanning(client, workspaceId);
     await seedFinancePlanning(client, group.workspaceId);
+    await seedDashboard(client, workspaceId, false);
+    await seedDashboard(client, group.workspaceId, true);
     progress('Demodata klara.');
     return { workspaceId, groupWorkspaceId: group.workspaceId, reused: false };
   } finally {

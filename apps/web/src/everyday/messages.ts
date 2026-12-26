@@ -41,6 +41,13 @@ export const em = {
   noParent: 'Ingen överordnad uppgift',
   newProject: 'Nytt projekt',
   projectTitle: 'Projektets namn',
+  purpose: 'Syfte',
+  nextStep: 'Nästa steg',
+  context: 'Anteckningar och beslut',
+  decisions: 'Beslut',
+  notes: 'Anteckningar',
+  sharedProject:
+    'Alla i gruppen kan läsa och ändra projektet, även anteckningar och beslut.',
   outcome: 'Önskat resultat',
   saveProject: 'Spara projekt',
   editProject: 'Redigera projekt',

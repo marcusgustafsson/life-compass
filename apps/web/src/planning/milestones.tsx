@@ -1,3 +1,7 @@
+import { IdeaPicker } from '../direction/ideas';
+import { useLocation } from 'react-router';
+import { FamilyDates, inMonth } from '../family/year';
+import { family } from '../family/messages';
 import { useState } from 'react';
 import { Button, Field, Select, Textarea } from '@kompass/design-system';
 import {
@@ -17,6 +21,7 @@ import { YearWheel } from './year-wheel';
 import { a, mi } from './annual-messages';
 const value = (d: FormData, k: string) => String(d.get(k) ?? '');
 export function Milestones({
+  familyEvents,
   plan,
   goals,
   areas,
@@ -24,6 +29,7 @@ export function Milestones({
   data,
   refreshView,
 }: {
+  familyEvents: NonNullable<AnnualView['familyEvents']>;
   plan: AnnualPlan;
   goals: Goal[];
   areas: CompassItem[];
@@ -31,6 +37,7 @@ export function Milestones({
   data: NonNullable<AnnualView['milestoneData']>;
   refreshView: () => Promise<AnnualView>;
 }) {
+  const selectedMonth = useLocation().state?.familyMonth;
   const endpoint =
     '/api/workspaces/' +
     plan.workspaceId +
@@ -38,11 +45,22 @@ export function Milestones({
     plan.year +
     '/milestones';
   const [editing, setEditing] = useState<{ value: Milestone | null }>(),
-    [month, setMonth] = useState(1),
+    [month, setMonth] = useState<number>(() =>
+      Number.isInteger(selectedMonth) &&
+      selectedMonth >= 1 &&
+      selectedMonth <= 12
+        ? selectedMonth
+        : 1,
+    ),
     [showArchived, setShowArchived] = useState(false);
   const editor = editing?.value;
-  const setEditor = (value: Milestone | null | undefined) =>
+  const [title, setTitle] = useState(''),
+    [goalId, setGoalId] = useState('');
+  const setEditor = (value: Milestone | null | undefined) => {
+    setTitle(value?.title ?? '');
+    setGoalId(value?.goalId ?? '');
     setEditing(value === undefined ? undefined : { value });
+  };
   const refresh = async () => (await refreshView()).milestoneData!;
   const write = async (
     input: MilestoneInput,
@@ -110,12 +128,29 @@ export function Milestones({
               )
             }
           >
+            {!editor && !title && !goalId && (
+              <IdeaPicker
+                scope={{ actor: session.user!.id, workspace: plan.workspaceId }}
+                milestone
+                pick={(entry) => {
+                  setTitle(entry.text);
+                  setGoalId(
+                    entry.goalId &&
+                      goals.some((g) => g.id === entry.goalId && !g.archived)
+                      ? entry.goalId
+                      : '',
+                  );
+                  return true;
+                }}
+              />
+            )}
             <Field
               label={mi.name}
               name="title"
               required
               maxLength={80}
-              defaultValue={editor?.title ?? ''}
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
             />
             <Textarea
               label={a.description}
@@ -141,7 +176,8 @@ export function Milestones({
             <Select
               label={mi.goal}
               name="goalId"
-              defaultValue={editor?.goalId ?? ''}
+              value={goalId}
+              onChange={(e) => setGoalId(e.target.value)}
             >
               <option value="">{mi.noGoal}</option>
               {goals
@@ -210,7 +246,18 @@ export function Milestones({
           </section>
         ))}
       </div>
-      <YearWheel rows={milestones} month={month} select={setMonth} />
+      <YearWheel
+        rows={milestones}
+        month={month}
+        select={setMonth}
+        familyEvents={familyEvents}
+        year={plan.year}
+      />
+      <FamilyDates
+        id={plan.workspaceId}
+        events={inMonth(familyEvents, plan.year, month)}
+        title={family.month(mi.months[month - 1]!)}
+      />
       <section
         aria-label={mi.monthHeading(mi.months[month - 1]!)}
         className={styles.card}

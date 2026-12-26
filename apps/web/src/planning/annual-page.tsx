@@ -1,9 +1,14 @@
+import { d } from '../direction/messages';
+import { dates, FamilyDates } from '../family/year';
+import { calendarPath } from '../calendar/dates';
+import { PageHeading } from '../page-help';
 import { MissionSummary } from '../planning/mission';
 import { Reviews } from './reviews';
 import { Milestones } from './milestones';
 import { GoalPanel } from './goal-panel';
-import { useParams, useNavigate } from 'react-router';
+import { Link, useParams, useNavigate } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRef } from 'react';
 import { Button, Field } from '@kompass/design-system';
 import {
   annualView,
@@ -47,6 +52,7 @@ function Annual({
   year: number;
   session: Session;
 }) {
+  const yearInput = useRef<HTMLInputElement>(null);
   const client = useQueryClient();
   const navigate = useNavigate(),
     root = '/api/workspaces/' + id,
@@ -97,7 +103,7 @@ function Annual({
         ) : undefined
       }
     >
-      <h1>{a.title(year)}</h1>
+      <PageHeading firstStep={yearInput}>{a.title(year)}</PageHeading>
       <MissionSummary
         actor={session.user!.id}
         workspace={id}
@@ -117,6 +123,7 @@ function Annual({
         }}
       >
         <Field
+          ref={yearInput}
           label={a.year}
           name="year"
           type="number"
@@ -127,6 +134,24 @@ function Annual({
         />
         <Button type="submit">{a.showYear}</Button>
       </form>
+      {!!query.data.recurringEvents?.length && (
+        <details className={styles.card}>
+          <summary>
+            {d.recurring} · {query.data.recurringEvents.length}
+          </summary>
+          <ul>
+            {query.data.recurringEvents.map((event) => (
+              <li key={event.eventId}>
+                {dates(event)} ·{' '}
+                <Link to={calendarPath(id, event.startDate, 'day')}>
+                  {event.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      {!plan && <FamilyDates id={id} events={query.data.familyEvents ?? []} />}
       {planEditor !== undefined ? (
         <PlanForm
           scope={{ actor: session.user!.id, workspace: id }}
@@ -194,6 +219,7 @@ function Annual({
       />
       {plan && (
         <Milestones
+          familyEvents={query.data.familyEvents ?? []}
           plan={plan}
           goals={allGoals}
           areas={areas}

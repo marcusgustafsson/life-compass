@@ -27,7 +27,7 @@
 .arrows,
 .modes {
   gap: 2px;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-pill);
   padding: 3px;
   border: 1px solid var(--border);
   background: var(--surface-glass);
@@ -41,7 +41,7 @@
   min-height: 38px;
   min-width: 38px;
   padding: 4px 12px;
-  border-radius: 11px;
+  border-radius: var(--radius-pill);
   text-decoration: none;
   color: var(--text);
   font-size: var(--text-small);
@@ -231,7 +231,7 @@
 .dates > a {
   margin-inline: 2px;
   text-transform: capitalize;
-  border-radius: 12px;
+  border-radius: var(--radius-pill);
   position: relative;
   padding-block: 4px;
 }
@@ -258,6 +258,7 @@
   scrollbar-width: thin;
 }
 .chips {
+  container: calendar-day / inline-size;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -274,9 +275,9 @@
   text-decoration: none;
   min-height: 28px;
   max-width: 100%;
-  padding: 5px;
+  padding: 5px 9px;
   overflow-wrap: anywhere;
-  border-radius: 7px;
+  border-radius: var(--radius-control);
   border: 0;
   background: var(--surface-muted);
   color: var(--text);

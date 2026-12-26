@@ -10,7 +10,7 @@ export const returnPath = z
   .string()
   .max(200)
   .regex(
-    /^\/(?:food|(?:groups|overview)(?:\/[0-9a-f-]{36})?|join\/[A-Za-z0-9_-]{43}|workspaces\/[0-9a-f-]{36}\/(?:food(?:\/(?:week|shopping)(?:\/\d{4}-\d{2}-\d{2})?)?|compass|wheel|shared|goals|reminders|finance(?:\/(?:planning|scenarios))?|week(?:\/\d{4}-\d{2}-\d{2})?|recurrence(?:\?series=[0-9a-f-]{36})?|calendar(?:\?(?:date=\d{4}-\d{2}-\d{2}&view=(?:day|week|month)|view=(?:day|week|month)&date=\d{4}-\d{2}-\d{2}))?|projects(?:\/[0-9a-f-]{36})?|tasks(?:\?(?:project=[0-9a-f-]{36}(?:&goal=[0-9a-f-]{36})?|goal=[0-9a-f-]{36}(?:&project=[0-9a-f-]{36})?))?|year\/(?:19[0-9]{2}|20[0-9]{2}|21[0-9]{2}|2200)))$/,
+    /^\/(?:food|(?:groups|overview)(?:\/[0-9a-f-]{36})?|join\/[A-Za-z0-9_-]{43}|workspaces\/[0-9a-f-]{36}\/(?:food(?:\/(?:week|shopping)(?:\/\d{4}-\d{2}-\d{2})?)?|compass|wheel|shared|dreams|goals|reminders|finance(?:\/(?:planning|scenarios))?|week(?:\/\d{4}-\d{2}-\d{2})?|recurrence(?:\?series=[0-9a-f-]{36})?|calendar(?:\?(?:date=\d{4}-\d{2}-\d{2}&view=(?:day|week|month)|view=(?:day|week|month)&date=\d{4}-\d{2}-\d{2}))?|projects(?:\/[0-9a-f-]{36})?|tasks(?:\?(?:project=[0-9a-f-]{36}(?:&goal=[0-9a-f-]{36})?|goal=[0-9a-f-]{36}(?:&project=[0-9a-f-]{36})?))?|(?:year|history)\/(?:19[0-9]{2}|20[0-9]{2}|21[0-9]{2}|2200)))$/,
   )
   .refine((path) => {
     const weekly = path.match(/\/(?:week|shopping)\/(.+)$/);
@@ -47,6 +47,8 @@ export const accountSchema = z.object({
 });
 export const sessionSchema = z.object({
   mode: z.enum(['disabled', 'development', 'cognito']),
+  developmentOrigin: z.string().optional(),
+  inviteOnly: z.boolean().optional(),
   user: accountSchema.nullable(),
   csrfToken: z.string(),
 });

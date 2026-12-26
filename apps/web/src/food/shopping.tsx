@@ -1,3 +1,5 @@
+import { useDraftGuard } from '../weekly/draft-guard';
+import { PageHeading } from '../page-help';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -53,11 +55,13 @@ export function Shopping({
   session,
   week,
   navigation,
+  embedded = false,
 }: {
   id: string;
   session: Session;
   week: string;
   navigation: ReactNode;
+  embedded?: boolean;
 }) {
   const base = '/workspaces/' + id + '/food';
   const menu = base + '/week/' + week;
@@ -66,11 +70,11 @@ export function Shopping({
   const key = ['shopping', session.user!.id, id, week];
   const location = useLocation();
   const navigate = useNavigate();
-  const selected = location.state?.recipe;
+  const selected = embedded ? undefined : location.state?.recipe;
   const [offline, setOffline] = useState(!navigator.onLine);
   const [pending, setPending] = useState<Change>();
   const [filter, search] = useState('');
-  const [expanded, expand] = useState<string>();
+  const [expanded, expand] = useState<{ id: string }>();
   const [editing, edit] = useState<Addition>();
   const [drop, remove] = useState<Addition>();
   const [clearing, clear] = useState<ShoppingItem[]>();
@@ -80,6 +84,7 @@ export function Shopping({
     item: ShoppingItem;
     previous: ShoppingItem['status'];
   }>();
+  useDraftGuard(!!pending || !!editing);
   const checklist = useRef<HTMLDivElement>(null);
   const prompt = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
@@ -203,7 +208,8 @@ export function Shopping({
         edit(undefined);
       remove(undefined);
       clear(undefined);
-      expand(undefined);
+      // A newer disclosure belongs to the user, even if they reopened the same item.
+      expand((current) => (current === expanded ? undefined : current));
       if (
         change.action === 'add' ||
         change.action === 'recipe' ||
@@ -289,16 +295,16 @@ export function Shopping({
                 <button
                   type="button"
                   className={css.more}
-                  aria-expanded={expanded === row.id}
+                  aria-expanded={expanded?.id === row.id}
                   aria-label={sm.more(row.name)}
                   onClick={() =>
-                    expand(expanded === row.id ? undefined : row.id)
+                    expand(expanded?.id === row.id ? undefined : { id: row.id })
                   }
                 >
                   •••
                 </button>
               </div>
-              {expanded === row.id && (
+              {expanded?.id === row.id && (
                 <div className={css.detail}>
                   <Button
                     disabled={disabled}
@@ -358,33 +364,37 @@ export function Shopping({
   }
   return (
     <Revalidation pending={false} error={failure} fallback={fallback}>
-      <header className={weekCss.header}>
-        <div>
-          <h1>{sm.title}</h1>
-          <p className={styles.meta}>
-            {session.user!.personalWorkspaceId === id ? sm.private : sm.shared}
-          </p>
-        </div>
-        <div className={styles.actions}>
-          {visible.length > 0 && (
-            <Button
-              disabled={disabled}
-              onClick={() => {
-                const first =
-                  checklist.current?.querySelector<HTMLInputElement>(
-                    'input[type=checkbox]',
-                  );
-                first?.focus({ preventScroll: true });
-                first?.scrollIntoView({ block: 'center' });
-              }}
-            >
-              {sm.jump}
-            </Button>
-          )}
-          <Link to={menu}>{mm.title}</Link>
-          <Link to={base}>{f.recipes}</Link>
-        </div>
-      </header>
+      {!embedded && (
+        <header className={weekCss.header}>
+          <div>
+            <PageHeading>{sm.title}</PageHeading>
+            <p className={styles.meta}>
+              {session.user!.personalWorkspaceId === id
+                ? sm.private
+                : sm.shared}
+            </p>
+          </div>
+          <div className={styles.actions}>
+            {visible.length > 0 && (
+              <Button
+                disabled={disabled}
+                onClick={() => {
+                  const first =
+                    checklist.current?.querySelector<HTMLInputElement>(
+                      'input[type=checkbox]',
+                    );
+                  first?.focus({ preventScroll: true });
+                  first?.scrollIntoView({ block: 'center' });
+                }}
+              >
+                {sm.jump}
+              </Button>
+            )}
+            <Link to={menu}>{mm.title}</Link>
+            <Link to={base}>{f.recipes}</Link>
+          </div>
+        </header>
+      )}
       {navigation}
       {selected && (
         <section className={styles.card}>

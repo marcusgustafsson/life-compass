@@ -1,5 +1,5 @@
 import { c } from './conversation-messages';
-import type { ExerciseKind } from '@kompass/contracts/exercises';
+import type { ClassicKind } from '@kompass/contracts/exercises';
 import { guides, x } from './exercise-messages';
 import css from './exercise.module.css';
 
@@ -9,7 +9,7 @@ export function ExerciseGuide({
   step,
 }: {
   conversation: boolean;
-  kind: ExerciseKind;
+  kind: ClassicKind;
   step: number;
 }) {
   const guide = conversation ? c.guide : guides[kind];

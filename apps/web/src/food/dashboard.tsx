@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  useImperativeHandle,
+  type Ref,
+} from 'react';
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { Button, Select } from '@kompass/design-system';
@@ -29,7 +35,14 @@ import shoppingCss from './shopping.module.css';
 import css from './dashboard.module.css';
 
 type Choice = { id: string; kind: 'personal' | 'group'; label: string };
-type Scope = { session: Session; id: string };
+export type FoodShortcuts = (id: string, action: 'dinner' | 'grocery') => void;
+type Shortcut = { id: string; action: 'dinner' | 'grocery' };
+type Scope = {
+  session: Session;
+  id: string;
+  shortcut: Shortcut | undefined;
+  handled: () => void;
+};
 type Week = Scope & { data: FoodDashboard; refresh: () => Promise<unknown> };
 type Selection = { date: string; revision: string | undefined; cook: boolean };
 const read = {
@@ -48,16 +61,28 @@ function useCheckAccess(error: unknown) {
 export function FoodOverview({
   session,
   choices,
+  ref,
 }: {
+  ref?: Ref<FoodShortcuts>;
   session: Session;
   choices: Choice[];
 }) {
   const [chosen, choose] = useState('');
+  const [shortcut, request] = useState<Shortcut>();
+  useImperativeHandle(
+    ref,
+    () => (id, action) => {
+      if (!choices.some((w) => w.id === id)) return;
+      choose(id);
+      request({ id, action });
+    },
+    [choices],
+  );
   const groups = choices.filter((w) => w.kind === 'group');
   const multiple = groups.length > 1;
-  const workspace = multiple
-    ? choices.find((w) => w.id === chosen)
-    : (groups[0] ?? choices[0]);
+  const workspace =
+    choices.find((w) => w.id === chosen) ??
+    (multiple ? undefined : (groups[0] ?? choices[0]));
   return (
     <section aria-label={f.title} className={css.food}>
       <div className={css.header}>
@@ -65,13 +90,16 @@ export function FoodOverview({
           <Icon name="food" />
           {f.title}
         </h2>
-        {multiple ? (
+        {choices.length > 1 ? (
           <Select
             label={dm.scope}
             value={workspace?.id ?? ''}
-            onChange={(event) => choose(event.target.value)}
+            onChange={(event) => {
+              request(undefined);
+              choose(event.target.value);
+            }}
           >
-            <option value="">{dm.choose}</option>
+            {multiple && <option value="">{dm.choose}</option>}
             {choices.map((w) => (
               <option key={w.id} value={w.id}>
                 {w.label}
@@ -92,13 +120,15 @@ export function FoodOverview({
           key={session.user!.id + workspace.id}
           session={session}
           id={workspace.id}
+          shortcut={shortcut?.id === workspace.id ? shortcut : undefined}
+          handled={() => request(undefined)}
         />
       )}
     </section>
   );
 }
 
-function Dashboard({ session, id }: Scope) {
+function Dashboard({ session, id, shortcut, handled }: Scope) {
   const query = useQuery({
     ...read,
     queryKey: ['food-dashboard', session.user!.id, id],
@@ -115,6 +145,8 @@ function Dashboard({ session, id }: Scope) {
     <Revalidation pending={false} error={query.error} fallback={fallback}>
       <WeekPanel
         key={query.data.week}
+        shortcut={shortcut}
+        handled={handled}
         id={id}
         session={session}
         data={query.data}
@@ -145,6 +177,20 @@ function WeekPanel(props: Week) {
       cook,
     });
   }
+  const dinnerButton = useRef<HTMLButtonElement>(null);
+  const groceryInput = useRef<HTMLInputElement>(null);
+  const { shortcut, handled } = props;
+  useEffect(() => {
+    if (!shortcut) return;
+    handled();
+    if (shortcut.action === 'grocery') groceryInput.current?.focus();
+    else if (!selection) dinnerButton.current?.click();
+    else
+      dinnerButton.current
+        ?.closest('section')
+        ?.querySelector<HTMLElement>('select, input, button:not([hidden])')
+        ?.focus();
+  }, [shortcut, handled, selection]);
   const shoppingPath = path(id) + '/shopping/' + week;
   return (
     <div className={css.grid}>
@@ -172,7 +218,10 @@ function WeekPanel(props: Week) {
                   {dm.recipe}
                 </Button>
               )}
-              <Button onClick={(e) => open(e.currentTarget, today)}>
+              <Button
+                ref={dinnerButton}
+                onClick={(e) => open(e.currentTarget, today)}
+              >
                 {dinner ? mm.edit : mm.plan}
               </Button>
             </div>
@@ -223,6 +272,7 @@ function WeekPanel(props: Week) {
         )}
       </section>
       <QuickShopping
+        input={groceryInput}
         shopping={shopping}
         href={shoppingPath}
         save={async (change, signal) => {
@@ -254,7 +304,7 @@ function MealAction({
   close,
   refresh,
   announce,
-}: Week & {
+}: Omit<Week, 'shortcut' | 'handled'> & {
   selection: Selection;
   close: () => void;
   announce: (text: string) => void;

@@ -1,4 +1,27 @@
 export const rm = {
+  intervalShort: 'Intervall',
+  rhythm: (frequency: 'daily' | 'weekly' | 'monthly', interval: number) => {
+    const [unit, plural] = (
+      {
+        daily: ['dag', 'dagar'],
+        weekly: ['vecka', 'veckor'],
+        monthly: ['månad', 'månader'],
+      } as const
+    )[frequency];
+    if (interval === 1) return 'Varje ' + unit;
+    if (interval === 2) return 'Varannan ' + unit;
+    return 'Upprepas med ' + interval + ' ' + plural + ' mellan tillfällena';
+  },
+  owner: 'Ansvarig',
+  chore: 'Ny återkommande syssla',
+  choreHint:
+    'Välj vem som tar hand om sysslan och hur ofta den återkommer. Varje tillfälle kan bockas av i kalendern eller bland uppgifterna.',
+  shared:
+    'Alla i den här arbetsytan kan se och bocka av sysslan. En person är ansvarig åt gången.',
+  calendar: 'Visa i kalendern',
+  unassigned: 'Ingen ansvarig',
+  checkFailed:
+    'Ändringen kunde inte bekräftas. Kontrollera tillfället och försök igen.',
   title: 'Återkommande',
   intro:
     'Skapa en rytm för uppgifter och händelser. Varje tillfälle kan ändras separat.',

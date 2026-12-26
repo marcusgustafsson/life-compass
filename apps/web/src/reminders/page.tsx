@@ -1,3 +1,4 @@
+import { PageHeading } from '../page-help';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
@@ -205,7 +206,7 @@ function ReminderWorkspace({ id, session }: { id: string; session: Session }) {
   return (
     <>
       <header>
-        <h1>{nm.title}</h1>
+        <PageHeading>{nm.title}</PageHeading>
         <p className={styles.lead}>{nm.intro}</p>
       </header>
       <Revalidation

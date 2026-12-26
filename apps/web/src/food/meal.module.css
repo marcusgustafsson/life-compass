@@ -46,7 +46,7 @@
   text-decoration: none;
   padding-inline: var(--space-3);
   border: 1px solid var(--control-border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--surface-glass);
 }
 .week a[aria-label] {

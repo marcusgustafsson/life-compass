@@ -153,6 +153,10 @@ export const rv = {
 export const summaryMessages = {
   title: 'Årsplaner',
   latest: 'Senaste uppföljning',
+  summary: (completed: number, eligible: number, paused: number) =>
+    (eligible
+      ? completed + ' av ' + eligible + ' milstolpar klara'
+      : 'Inga aktiva milstolpar') + (paused ? ' · ' + paused + ' pausade' : ''),
   open: (year: number, theme: string) =>
     `Årsplan ${year}${theme ? ' · ' + theme : ''}`,
 };

@@ -1138,3 +1138,39 @@ test('dashboard keeps drafts on revalidation and cannot silently replace a concu
   await button(page, 'Avbryt').click();
   await expect(panel.getByText('Konkurrerande rätt').first()).toBeVisible();
 });
+
+test('shopping keeps item details opened while an undo response is pending', async ({
+  page,
+  system,
+}) => {
+  const u = await login(page, system.url, 'delayedundo@example.test');
+  await page.goto(system.url + work(u.personalWorkspaceId) + '/shopping');
+  await page.getByLabel('Vara', { exact: true }).fill('Pasta');
+  await button(page, 'Lägg till').click();
+  const pasta = page.getByRole('checkbox', { name: 'Pasta', exact: true });
+  await pasta.check();
+  await expect(button(page, 'Ångra')).toBeEnabled();
+  let release!: () => void;
+  const hold = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/food/shopping/*', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    const response = await route.fetch();
+    await hold;
+    await route.fulfill({ response });
+  });
+  const more = button(page, 'Mer om Pasta');
+  try {
+    await button(page, 'Ångra').click();
+    await expect(pasta).not.toBeChecked();
+    await expect(pasta).toBeDisabled();
+    await more.click();
+    await expect(more).toHaveAttribute('aria-expanded', 'true');
+  } finally {
+    release();
+  }
+  await expect(pasta).toBeEnabled();
+  await expect(more).toHaveAttribute('aria-expanded', 'true');
+  await expect(button(page, 'Finns hemma')).toBeEnabled();
+});

@@ -1,3 +1,7 @@
+import { d } from '../direction/messages';
+import { family } from '../family/messages';
+import { r } from '../planning/reflection-messages';
+import { t } from '../check-ins/messages';
 import { f } from '../food/messages';
 import { fm } from '../finance/messages';
 import { nm } from '../reminders/messages';
@@ -106,7 +110,12 @@ export function WorkspaceFrame({
           >
             {m.exerciseMenu}
           </Link>
+          <NavLink to={'/workspaces/' + id + '/relationship'}>
+            {r.title}
+          </NavLink>
+          <NavLink to={'/workspaces/' + id + '/check-ins'}>{t.title}</NavLink>
           <NavLink to={'/workspaces/' + id + '/wheel'}>{m.wheel}</NavLink>
+          <NavLink to={'/workspaces/' + id + '/family'}>{family.title}</NavLink>
           <NavLink
             to={
               '/workspaces/' +
@@ -116,6 +125,17 @@ export function WorkspaceFrame({
             }
           >
             {a.annual}
+          </NavLink>
+          <NavLink to={'/workspaces/' + id + '/dreams'}>{d.dreams}</NavLink>
+          <NavLink
+            to={
+              '/workspaces/' +
+              id +
+              '/history/' +
+              (year ?? new Date().getFullYear())
+            }
+          >
+            {d.history}
           </NavLink>
           <NavLink to={'/workspaces/' + id + '/goals'}>{gm.title}</NavLink>
           <NavLink to={'/workspaces/' + id + '/tasks'}>{em.tasks}</NavLink>

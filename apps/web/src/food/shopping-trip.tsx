@@ -1,3 +1,4 @@
+import { useDraftGuard } from '../weekly/draft-guard';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { Button, Field, Select } from '@kompass/design-system';
@@ -45,6 +46,7 @@ export function ShoppingTrip({
       plannedDate: task?.plannedDate ?? '',
     });
   const editing = !!draft && !closed;
+  useDraftGuard(editing);
   const region = useRef<HTMLElement>(null);
   const returnFocus = useRef(false);
   if (closed && draft) setDraft(undefined);

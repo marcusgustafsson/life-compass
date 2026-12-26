@@ -166,6 +166,21 @@ test('creates a connected demonstration, preserves edits and shows private/share
     .getByRole('button', { name: 'Öppna demokontot', exact: true })
     .click();
   await expect(page).toHaveURL(system.url + '/overview');
+  const agenda = page.getByRole('region', { name: 'Kommande' });
+  await agenda.getByRole('radio', { name: 'Vecka', exact: true }).check();
+  await expect(
+    agenda.getByRole('link', { name: 'Söndagsstund för planering' }),
+  ).toHaveCount(1);
+  await expect(
+    agenda.getByRole('link', { name: 'Planera nästa vecka ihop' }),
+  ).toHaveAttribute(
+    'href',
+    '/workspaces/' +
+      seeded.groupWorkspaceId +
+      '/calendar?date=' +
+      shift(context.currentWeek, 6) +
+      '&view=day',
+  );
   for (const width of [1280, 320]) {
     await page.setViewportSize({ width, height: 900 });
     for (const [path, title] of [
@@ -267,4 +282,61 @@ test('resumes incomplete demo setup without replacing renamed missions', async (
       },
     ]);
   }
+});
+
+test('opens the demo through the loopback alias without accepting posts from that origin', async ({
+  page,
+  system,
+}) => {
+  const alias = system.url.replace('127.0.0.1', 'localhost');
+  const path = '/account?demo=1&returnTo=/overview';
+  const session = await (
+    await page.request.get(system.url + '/api/session')
+  ).json();
+  const rejected = await page.request.post(
+    system.url + '/api/development/accounts',
+    {
+      headers: { origin: alias, 'x-csrf-token': session.csrfToken },
+      data: demoAccount,
+    },
+  );
+  expect(rejected.status()).toBe(403);
+  const posts: string[] = [];
+  page.on('request', (req) => {
+    if (req.method() === 'POST') posts.push(req.url());
+  });
+  await page.goto(alias + path);
+  await expect(page).toHaveURL(system.url + path);
+  const open = page.getByRole('button', { name: 'Öppna demokontot' });
+  await expect(open).toBeVisible();
+  expect(posts).toEqual([]);
+  await open.click();
+  await expect(page).toHaveURL(system.url + '/overview');
+  expect(posts).toEqual([system.url + '/api/development/accounts']);
+  expect(
+    (await (await page.request.get(system.url + '/api/session')).json()).user
+      .email,
+  ).toBe(demoAccount.email);
+});
+
+test('keeps demo sign-in feedback visible after a rejected request and waits for an explicit retry', async ({
+  page,
+  system,
+}) => {
+  await page.goto(system.url + '/account?demo=1&returnTo=/overview');
+  const open = page.getByRole('button', { name: 'Öppna demokontot' });
+  await page.route(
+    '**/api/development/accounts',
+    (route) => route.fulfill({ status: 403, json: { code: 'FORBIDDEN' } }),
+    { times: 1 },
+  );
+  const refresh = page.waitForResponse(system.url + '/api/session');
+  await open.click();
+  await refresh;
+  await expect(open).toBeVisible();
+  await expect(page.getByRole('alert')).toContainText(
+    'Demokontot kunde inte öppnas',
+  );
+  await open.click();
+  await expect(page).toHaveURL(system.url + '/overview');
 });

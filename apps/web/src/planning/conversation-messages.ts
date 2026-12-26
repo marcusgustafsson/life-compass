@@ -1,10 +1,10 @@
 export const c = {
-  title: 'Vårt kompassamtal',
+  title: 'Vårt framtidssamtal',
   intro:
     'Ta en stund tillsammans. Lyssna på varandras drömmar och välj en sak ni vill ge plats åt den närmaste månaden.',
-  start: 'Starta kompassamtalet',
-  resume: 'Fortsätt kompassamtalet',
-  show: 'Visa kompassamtal',
+  start: 'Starta framtidssamtalet',
+  resume: 'Fortsätt framtidssamtalet',
+  show: 'Visa framtidssamtal',
   travel: 'Hämta tomt samtalsblad för resan',
   guide: [
     [

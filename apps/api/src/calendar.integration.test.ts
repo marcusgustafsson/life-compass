@@ -656,3 +656,358 @@ async function legacyTaskRows() {
     ).rows.map((r) => r.row),
   );
 }
+
+it('projects one family occasion into the live year and calendar, keeps highlights local and preserves the event on removal', async () => {
+  const { id, group } = await workspace('Familjen');
+  const p = '/api/workspaces/' + id,
+    f = p + '/family';
+  const project = (
+    await post('alex', p + '/projects', { title: 'Fjällresan' })
+  ).json();
+  const create = {
+    requestId: randomUUID(),
+    title: 'Vinterdagar',
+    kind: 'holiday',
+    startDate: '2026-12-30',
+    lastDate: '2027-01-02',
+    projectId: project.id,
+  };
+  const saved = await post('alex', f, create);
+  expect(saved.statusCode).toBe(200);
+  const eventId = saved.json().eventId;
+  expect((await post('alex', f, create)).json().eventId).toBe(eventId);
+  const events = (await get('alex', view(p))).json().events;
+  expect(events).toHaveLength(1);
+  expect(events[0]).toMatchObject({
+    id: eventId,
+    title: create.title,
+    endDate: '2027-01-03',
+  });
+  const year = async (y: number) =>
+    (await get('alex', p + '/plans/' + y + '/view')).json().familyEvents;
+  for (const y of [2026, 2027])
+    expect(await year(y)).toEqual([
+      {
+        title: create.title,
+        kind: 'holiday',
+        startDate: create.startDate,
+        lastDate: create.lastDate,
+        eventId,
+      },
+    ]);
+  expect(await year(2028)).toEqual([]);
+  const detail = f + '/' + eventId;
+  const update = {
+    expectedVersion: 1,
+    expectedEventVersion: 1,
+    kind: 'holiday',
+    projectId: project.id,
+    highlight: 'Vi såg norrsken',
+  };
+  expect((await post('alex', detail + '/edit', update)).statusCode).toBe(200);
+  expect((await post('alex', detail + '/edit', update)).statusCode).toBe(409);
+  const token = randomUUID().replaceAll('-', '').repeat(2);
+  await store.createInvitation(
+    identities.alex!.id,
+    group,
+    'bea@example.test',
+    token,
+  );
+  await store.acceptInvitation(identities.bea!.id, token);
+  const received = (await get('bea', f)).json();
+  expect(received.activities[0]).toMatchObject({
+    version: 2,
+    highlight: update.highlight,
+    projectId: project.id,
+  });
+  expect(received.projects).toContainEqual({
+    id: project.id,
+    title: 'Fjällresan',
+  });
+  expect(JSON.stringify(await year(2027))).not.toContain(update.highlight);
+  expect((await get('bea', view(p))).body).not.toContain(update.highlight);
+  const url = p + '/calendar/events/' + eventId + '/edit';
+  const moved = await post(
+    'bea',
+    url,
+    editEvent(events[0], { ...timed('2028-04-04T20:00'), title: 'Ny tid' }),
+  );
+  expect(moved.statusCode).toBe(200);
+  expect(await year(2027)).toEqual([]);
+  expect(await year(2028)).toMatchObject([
+    { title: 'Ny tid', startDate: '2028-04-04', eventId },
+  ]);
+  expect(
+    (await post('alex', detail + '/edit', { ...update, expectedVersion: 2 }))
+      .statusCode,
+  ).toBe(409);
+  const clear = {
+    ...update,
+    expectedVersion: 2,
+    expectedEventVersion: 2,
+    highlight: '',
+  };
+  expect((await post('bea', detail + '/edit', clear)).statusCode).toBe(200);
+  expect((await get('alex', f)).body).not.toContain(update.highlight);
+  expect(
+    (await post('alex', url, editEvent(moved.json(), { archived: true })))
+      .statusCode,
+  ).toBe(200);
+  expect(await year(2028)).toEqual([]);
+  expect((await get('alex', f)).json().activities[0].archived).toBe(true);
+  expect(
+    (
+      await post('alex', detail + '/remove', {
+        expectedVersion: 3,
+        expectedEventVersion: 3,
+      })
+    ).statusCode,
+  ).toBe(200);
+  expect((await get('alex', f)).json().activities).toEqual([]);
+  expect(
+    (await get('alex', p + '/calendar/events/' + eventId)).statusCode,
+  ).toBe(200);
+});
+
+it('restricts family details to the current group, including SQL, project references and parenting values', async () => {
+  const a = identities.alex!,
+    b = identities.bea!;
+  const { id, group } = await workspace('Hemma');
+  const p = '/api/workspaces/' + id,
+    f = p + '/family',
+    q = '/api/workspaces/' + (await workspace('Andra gruppen')).id;
+  const current = await get('alex', f);
+  expect(current.statusCode).toBe(200);
+  const event = (await post('alex', p + '/calendar/events', allDay())).json();
+  const link = {
+    eventId: event.id,
+    expectedEventVersion: 1,
+    kind: 'tradition',
+    projectId: null,
+  };
+  const outside = (
+    await post('alex', q + '/projects', { title: 'Annat' })
+  ).json();
+  const create = {
+    kind: 'experience',
+    title: 'Vila',
+    requestId: randomUUID(),
+    startDate: '2027-01-01',
+    lastDate: '2027-01-01',
+    projectId: outside.id,
+  };
+  expect((await post('alex', f, create)).statusCode).toBe(400);
+  expect(
+    (
+      await post('alex', f, {
+        ...create,
+        projectId: null,
+        lastDate: '2027-02-01',
+      })
+    ).statusCode,
+  ).toBe(400);
+  expect(
+    (await post('alex', f, { ...create, projectId: null, child: 'Extra' }))
+      .statusCode,
+  ).toBe(400);
+  expect((await post('alex', q + '/family/link', link)).statusCode).toBe(404);
+  expect((await post('alex', f + '/link', link)).statusCode).toBe(200);
+  expect((await post('alex', f + '/link', link)).statusCode).toBe(409);
+  expect((await get('alex', view(p))).json().events).toHaveLength(1);
+  expect((await get('alex', q + '/family')).json().activities).toEqual([]);
+  expect((await get('alex', root('alex') + '/family')).statusCode).toBe(404);
+  expect(
+    (
+      await post('alex', root('alex') + '/family', {
+        ...create,
+        projectId: null,
+      })
+    ).statusCode,
+  ).toBe(404);
+  const parenting = (answer: string) => ({
+    kind: 'parenting',
+    definitionVersion: 1,
+    step: 3,
+    complete: true,
+    expectedVersion: 0,
+    questions: [],
+    entries: ['childhood', 'values', 'example'].map((title) => ({
+      title,
+      meaning: title === 'values' ? answer : 'Annan tanke',
+    })),
+    reflection: 'Eftertanke',
+    nextAction: '',
+  });
+  expect(
+    (await post('alex', root('alex') + '/exercises', parenting('Privat svar')))
+      .statusCode,
+  ).toBe(200);
+  expect(
+    (await post('alex', p + '/exercises', parenting('Lyhördhet'))).statusCode,
+  ).toBe(200);
+  await post('alex', p + '/compass', {
+    kind: 'vision',
+    title: 'Lugn tillsammans',
+  });
+  const response = await get('alex', f);
+  expect(response.json().parenting).toBe('Lyhördhet');
+  expect(response.json().visions).toContain('Lugn tillsammans');
+  for (const hidden of ['Eftertanke', 'Annan tanke', 'Privat svar'])
+    expect(response.body).not.toContain(hidden);
+  const token = randomUUID().replaceAll('-', '').repeat(2);
+  await store.createInvitation(a.id, group, 'bea@example.test', token);
+  await store.acceptInvitation(b.id, token);
+  expect((await get('bea', f)).statusCode).toBe(200);
+  await store.removeMember(a.id, group, b.id);
+  for (const person of ['bea', 'outsider']) {
+    expect((await get(person, f)).statusCode).toBe(404);
+    expect((await get(person, p + '/plans/2027/view')).statusCode).toBe(404);
+    expect((await post(person, f + '/link', link)).statusCode).toBe(404);
+    expect(
+      (
+        await post(person, f + '/' + event.id + '/remove', {
+          expectedVersion: 1,
+          expectedEventVersion: 1,
+        })
+      ).statusCode,
+    ).toBe(404);
+    await withActor(runtime, identities[person]!.id, async (c) => {
+      expect(
+        (
+          await c.query(
+            'SELECT * FROM kompass.family_activities WHERE workspace_id=$1',
+            [id],
+          )
+        ).rows,
+      ).toEqual([]);
+      expect(
+        (
+          await c.query(
+            'DELETE FROM kompass.family_activities WHERE workspace_id=$1',
+            [id],
+          )
+        ).rowCount,
+      ).toBe(0);
+    });
+  }
+  await expect(
+    withActor(runtime, a.id, (c) =>
+      c.query(
+        'UPDATE kompass.family_activities SET project_id=$1 WHERE workspace_id=$2',
+        [outside.id, id],
+      ),
+    ),
+  ).rejects.toMatchObject({ code: '23503' });
+});
+
+it('protects household handoffs and projects one live schedule across a civil year boundary', async () => {
+  const a = identities.alex!,
+    b = identities.bea!,
+    other = identities.outsider!;
+  const w = await workspace('Hämtning'),
+    token = randomUUID().replaceAll('-', '').repeat(2);
+  await store.createInvitation(a.id, w.group, 'bea@example.test', token);
+  await store.acceptInvitation(b.id, token);
+  const base = '/api/workspaces/' + w.id,
+    week = '2026-12-28',
+    url = base + '/calendar/handoffs/' + week;
+  const empty = await get('bea', url);
+  expect(empty.statusCode).toBe(200);
+  expect(empty.json().weeks.map((x: { week: string }) => x.week)).toEqual([
+    '2026-12-21',
+    week,
+    '2027-01-04',
+    '2027-01-11',
+    '2027-01-18',
+  ]);
+  const drop = { date: week, kind: 'dropoff', assigneeId: a.id, time: '07:45' };
+  const pickup = {
+    date: '2027-01-01',
+    kind: 'pickup',
+    assigneeId: b.id,
+    time: '16:00',
+  };
+  const off = {
+    date: '2027-01-02',
+    kind: 'dropoff',
+    assigneeId: null,
+    time: null,
+  };
+  const body = { expectedVersion: 0, slots: [drop, pickup, off] };
+  for (const path of [
+    root('alex') + '/calendar/handoffs/' + week,
+    '/api/workspaces/' +
+      (await workspace('Annan')).id +
+      '/calendar/handoffs/' +
+      week,
+  ]) {
+    expect((await get('bea', path)).statusCode).toBe(404);
+    expect((await post('bea', path, body)).statusCode).toBe(404);
+  }
+  expect(
+    (await get('alex', root('alex') + '/calendar/handoffs/' + week)).statusCode,
+  ).toBe(404);
+  expect(
+    (await post('alex', root('alex') + '/calendar/handoffs/' + week, body))
+      .statusCode,
+  ).toBe(404);
+  expect(
+    (await get('alex', base + '/calendar/handoffs/2026-12-29')).statusCode,
+  ).toBe(400);
+  for (const slots of [
+    [drop, drop],
+    [{ ...drop, date: '2027-01-04' }],
+    [{ ...pickup, time: '28:01' }],
+    [{ ...drop, assigneeId: other.id }],
+    [{ ...off, time: '07:45' }],
+    [{ ...drop, name: 'Fake' }],
+  ])
+    expect((await post('alex', url, { ...body, slots })).statusCode).toBe(400);
+  const saved = await post('alex', url, body);
+  expect(saved.statusCode, saved.body).toBe(200);
+  const slots = [
+    { ...drop, name: 'alex' },
+    { ...pickup, name: 'bea' },
+    { ...off, name: null },
+  ];
+  expect(saved.json()).toEqual({ week, version: 1, slots });
+  expect((await get('bea', url)).json().weeks[1]).toEqual(saved.json());
+  expect((await get('bea', view(base))).json().handoffs).toEqual(
+    slots.slice(1),
+  );
+  expect((await get('bea', base + '/weekly/' + week)).json().handoffs).toEqual(
+    slots,
+  );
+  expect((await get('alex', view(root('alex')))).json().handoffs ?? []).toEqual(
+    [],
+  );
+  expect((await get('outsider', url)).statusCode).toBe(404);
+  const race = await Promise.all(
+    ['alex', 'bea'].map((person) =>
+      post(person, url, { ...body, expectedVersion: 1 }),
+    ),
+  );
+  expect(race.map((r) => r.statusCode).sort()).toEqual([200, 409]);
+  await store.removeMember(a.id, w.group, b.id);
+  expect((await get('bea', url)).statusCode).toBe(404);
+  expect(
+    (await post('bea', url, { expectedVersion: 2, slots: [] })).statusCode,
+  ).toBe(404);
+  await withActor(runtime, b.id, async (c) =>
+    expect(
+      (
+        await c.query('SELECT * FROM kompass.handoffs WHERE workspace_id=$1', [
+          w.id,
+        ])
+      ).rows,
+    ).toHaveLength(0),
+  );
+  expect(
+    (await post('alex', url, { ...body, expectedVersion: 2 })).statusCode,
+  ).toBe(400);
+  expect((await get('alex', url)).json().weeks[1].slots).toEqual(slots);
+  expect(
+    (await post('alex', url, { expectedVersion: 2, slots: [] })).json(),
+  ).toEqual({ week, version: 3, slots: [] });
+  expect((await get('alex', view(base))).json().handoffs).toEqual([]);
+});

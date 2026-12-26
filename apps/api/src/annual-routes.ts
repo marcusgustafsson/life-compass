@@ -1,3 +1,4 @@
+import { registerDirectionRoutes } from './direction-routes';
 import {
   goalView,
   goalHistory,
@@ -48,6 +49,7 @@ export function registerAnnualRoutes(
   pool: pg.Pool,
   actor: (req: FastifyRequest) => string,
 ) {
+  registerDirectionRoutes(app, pool, actor);
   const store = createAnnualStore(pool),
     path = '/api/workspaces/:id/plans/:year';
   app.get(

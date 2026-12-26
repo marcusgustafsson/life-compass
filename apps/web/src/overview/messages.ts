@@ -1,19 +1,13 @@
 export const m = {
   overview: 'Översikt',
-  kicker: 'Utrymme för det som är viktigt',
   planWeek: 'Planera veckan',
-  heroAccent: 'Vad vill du ge mer plats åt?',
   exerciseMenu: 'Övningar',
   togetherLabel: 'Planera tillsammans',
-  togetherLead: (name: string) =>
-    'Gör en privat övning eller välj en gemensam prioritering i gruppen ' +
-    name +
-    '.',
   together: (name: string) => 'Planera tillsammans med ' + name,
   groupExercises: 'Gruppens övningar',
-  direction: 'Riktning',
-  everyday: 'Vardag',
-  balance: 'Balans och eftertanke',
+  togetherSection: 'Vi tillsammans',
+  direction: 'Vår riktning',
+  everyday: 'Vår vardag',
   compass: 'Livskompass',
   wheel: 'Livshjul',
   shared: 'Delade reflektioner',
@@ -22,11 +16,6 @@ export const m = {
   selector: 'Visa arbetsyta',
   selectorHint: 'Välj en personlig eller gemensam arbetsyta.',
   loadingChoices: 'Hämtar arbetsytor…',
-  combinedLead:
-    'Börja med en privat övning här. Vill ni göra den tillsammans? Välj gruppen under Visa arbetsyta.',
-  personalLead:
-    'Utforska din tid, energi och riktning i tre steg. Dina svar är privata.',
-  groupLead: 'Gör en övning tillsammans. Alla i gruppen kan läsa era svar.',
   privateLabel: 'Bara du',
   groupLabel: 'Gemensam arbetsyta',
   owner: 'Ägare',
@@ -36,6 +25,8 @@ export const m = {
   groupNote: 'Gruppens medlemmar har tillgång till den gemensamma arbetsytan.',
   workspaces: 'Arbetsytor',
   open: 'Öppna arbetsytan',
+  tools: 'Alla verktyg',
+  toolsFor: (workspace: string) => 'Alla verktyg för ' + workspace,
   account: 'Ditt konto',
   members: 'Hantera medlemskap',
   nextTitle: 'Tillsammans, på era villkor',

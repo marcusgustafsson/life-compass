@@ -1,18 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { test, expect } from './fixtures';
-async function register(page: Page, email: string, name: string) {
-  await expect(
-    page.getByRole('heading', { name: 'Lokalt testkonto' }),
-  ).toBeVisible();
-  await page.getByLabel('Namn').fill(name);
-  await page.getByLabel('E-post för testkonto').fill(email);
-  await page.getByRole('button', { name: 'Fortsätt med testkonto' }).click();
-  await expect(
-    page.getByRole('heading', { name: 'Välkommen till Kompass' }),
-  ).toBeVisible();
-  await page.getByRole('button', { name: 'Hoppa över' }).click();
-}
+import { register } from './register';
 test('two accounts join a group, revoke invitations, transfer ownership and leave with private workspaces intact', async ({
   page,
   browser,

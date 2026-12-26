@@ -6,10 +6,16 @@ import {
   exerciseInput,
   exerciseCopy,
   exerciseShare,
+  directExerciseInput,
+  directExercise,
+  directExercises,
 } from '@kompass/contracts/exercises';
 import { createSharingStore } from '@kompass/database/sharing';
 import {
   sharedCopies,
+  directCopy,
+  directCopies,
+  directShareInput,
   sharedCopy,
   shareInput,
   assessmentParams,
@@ -67,6 +73,56 @@ export function registerPlanningRoutes(
       store.missionHistory(actor(req), workspaceParams.parse(req.params).id),
   );
   const sharing = createSharingStore(pool);
+  // Preserve unknown audience fields until strict validation. Stripping them could widen disclosure.
+  const shareBody = (schema: z.ZodType) =>
+    z.toJSONSchema(schema, {
+      target: 'draft-7',
+      io: 'input',
+      override: ({ jsonSchema }) => {
+        delete jsonSchema.additionalProperties;
+      },
+    });
+  app.get(
+    '/api/workspaces/:id/direct-wheels',
+    {
+      schema: {
+        params: json(workspaceParams),
+        response: { 200: json(directCopies) },
+      },
+    },
+    (req) => sharing.directed(actor(req), workspaceParams.parse(req.params).id),
+  );
+  app.post(
+    '/api/workspaces/:id/assessments/:assessmentId/share-direct',
+    {
+      schema: {
+        params: json(assessmentParams),
+        body: shareBody(directShareInput),
+        response: { 200: json(directCopy) },
+      },
+    },
+    (req) => {
+      const params = assessmentParams.parse(req.params);
+      return sharing.publish(
+        actor(req),
+        params.id,
+        params.assessmentId,
+        directShareInput.parse(req.body),
+      );
+    },
+  );
+  app.post(
+    '/api/direct-wheels/:id/revoke',
+    {
+      schema: {
+        params: json(workspaceParams),
+        body: json(z.object({})),
+        response: { 200: json(z.object({ ok: z.boolean() })) },
+      },
+    },
+    (req) =>
+      sharing.revokeDirect(actor(req), workspaceParams.parse(req.params).id),
+  );
   app.get(
     '/api/workspaces/:id/shared',
     {
@@ -88,7 +144,7 @@ export function registerPlanningRoutes(
     {
       schema: {
         params: json(assessmentParams),
-        body: json(shareInput),
+        body: shareBody(shareInput),
         response: { 200: json(sharedCopy) },
       },
     },
@@ -116,6 +172,48 @@ export function registerPlanningRoutes(
   );
   const exercises = createExerciseStore(pool);
   const root = '/api/workspaces/:id/exercises';
+  app.get(
+    root + '/direct',
+    {
+      schema: {
+        params: json(workspaceParams),
+        response: { 200: json(directExercises) },
+      },
+    },
+    (req) =>
+      exercises.directed(actor(req), workspaceParams.parse(req.params).id),
+  );
+  app.post(
+    root + '/:itemId/direct',
+    {
+      schema: {
+        params: json(itemParams),
+        body: shareBody(directExerciseInput),
+        response: { 200: json(directExercise) },
+      },
+    },
+    (req) => {
+      const params = itemParams.parse(req.params);
+      return exercises.send(
+        actor(req),
+        params.id,
+        params.itemId,
+        directExerciseInput.parse(req.body),
+      );
+    },
+  );
+  app.post(
+    '/api/direct-exercises/:id/revoke',
+    {
+      schema: {
+        params: json(workspaceParams),
+        body: json(z.object({})),
+        response: { 200: json(z.object({ ok: z.boolean() })) },
+      },
+    },
+    (req) =>
+      exercises.revokeDirect(actor(req), workspaceParams.parse(req.params).id),
+  );
   app.get(
     root + '/aspirations',
     {
@@ -159,7 +257,7 @@ export function registerPlanningRoutes(
     {
       schema: {
         params: json(itemParams),
-        body: json(exerciseShare),
+        body: shareBody(exerciseShare),
         response: { 200: json(exerciseCopy) },
       },
     },

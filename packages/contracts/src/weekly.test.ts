@@ -140,3 +140,43 @@ it('accepts only known guide steps, a reviewed version and check-in for a new gu
   ])
     expect(weeklyGuideCommand.safeParse(body).success).toBe(false);
 });
+
+it('accepts seven stages and only the explicit shared agreement fields on an existing guide', () => {
+  for (const step of [
+    'checkin',
+    'calendar',
+    'priorities',
+    'responsibilities',
+    'dinners',
+    'groceries',
+    'summary',
+  ]) {
+    const command = {
+      step,
+      expectedVersion: 2,
+      notes: {
+        needs: 'Vila',
+        together: 'Fredag',
+        anticipation: 'Fika',
+        omit: 'Städning',
+        help: 'Hämta',
+      },
+    };
+    expect(weeklyGuideCommand.safeParse(command).success).toBe(true);
+    for (const notes of [
+      { private: 'hidden' },
+      { needs: 'a'.repeat(1001) },
+      { needs: '\0' },
+    ])
+      expect(weeklyGuideCommand.safeParse({ ...command, notes }).success).toBe(
+        false,
+      );
+  }
+  expect(
+    weeklyGuideCommand.safeParse({
+      step: 'checkin',
+      expectedVersion: 0,
+      notes: { needs: 'not yet' },
+    }).success,
+  ).toBe(false);
+});

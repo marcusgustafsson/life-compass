@@ -308,6 +308,9 @@ test('previews only selected fields, shares a read-only copy and revokes it afte
     await form
       .getByLabel('Grupp', { exact: true })
       .selectOption(detail.workspaceId);
+    await form
+      .getByLabel('Vem får läsa?')
+      .selectOption({ label: 'Hela gruppen' });
     await expect(form.getByLabel('Rubrik för delningen')).toHaveValue(
       'Delad reflektion',
     );
@@ -569,6 +572,7 @@ test('requires a new sharing preview after the author name changes', async ({
   const group = await command(page, system.url, '/api/groups', {
     name: 'Profilgruppen',
   });
+  await command(page, system.url, '/api/groups', { name: 'Profilgruppen' });
   const detail = await (
     await page.request.get(system.url + '/api/groups/' + group.id)
   ).json();
@@ -577,9 +581,16 @@ test('requires a new sharing preview after the author name changes', async ({
   );
   await page.getByRole('button', { name: 'Dela valda delar' }).click();
   const form = page.getByRole('region', { name: 'Välj vad du vill dela' });
+  const chooser = form.getByLabel('Grupp', { exact: true });
+  const label = 'Profilgruppen · ' + detail.workspaceId.slice(0, 8);
+  await expect(
+    chooser.getByRole('option', { name: /^Profilgruppen · / }),
+  ).toHaveCount(2);
+  await chooser.selectOption({ label });
   await form
-    .getByLabel('Grupp', { exact: true })
-    .selectOption(detail.workspaceId);
+    .getByLabel('Vem får läsa?')
+    .selectOption({ label: 'Hela gruppen' });
+  await expect(chooser).toHaveValue(detail.workspaceId);
   await form.getByLabel('Vila', { exact: true }).check();
   await form.getByLabel('Nöjdhet (1–10)', { exact: true }).check();
   await form.getByRole('button', { name: 'Förhandsvisa delning' }).click();
@@ -587,6 +598,8 @@ test('requires a new sharing preview after the author name changes', async ({
     name: 'Förhandsvisning av delningen',
   });
   await expect(preview).toContainText('Delad av alex');
+  const destination = 'Till ' + label;
+  await expect(preview).toContainText(destination);
   await command(page, system.url, '/api/onboarding', {
     displayName: 'Alex uppdaterad',
   });
@@ -602,6 +615,7 @@ test('requires a new sharing preview after the author name changes', async ({
   await preview.getByRole('button', { name: 'Hämta senaste version' }).click();
   await form.getByRole('button', { name: 'Förhandsvisa delning' }).click();
   await expect(preview).toContainText('Delad av Alex uppdaterad');
+  await expect(preview).toContainText(destination);
   await preview.getByRole('button', { name: 'Bekräfta och dela' }).click();
   await expect(page.getByRole('status')).toContainText('Delningen är sparad');
   expect(
@@ -641,4 +655,44 @@ test('identifies who can read a new wheel entry before a workspace switch or a s
   await expect(main).not.toContainText(
     'Alla i gruppen kan läsa hela reflektionen',
   );
+});
+
+test('guides an empty reflections page to the right wheel without publishing anything', async ({
+  page,
+  system,
+}) => {
+  const base = system.url;
+  const user = await login(page, base, 'guidance@example.test');
+  const group = await command(page, base, '/api/groups', { name: 'Hemma' });
+  const { workspaceId } = await (
+    await page.request.get(base + '/api/groups/' + group.id)
+  ).json();
+  const writes: string[] = [];
+  page.on('request', (req) => {
+    if (req.method() === 'POST') writes.push(req.url());
+  });
+  for (const [id, label, scope] of [
+    [
+      user.personalWorkspaceId,
+      'Öppna mitt livshjul',
+      /Bara du kan läsa det du sparar/,
+    ],
+    [
+      workspaceId,
+      'Öppna gruppens livshjul',
+      /Alla i gruppen kan läsa hela reflektionen/,
+    ],
+  ] as const) {
+    const root = base + '/workspaces/' + id;
+    await page.goto(root + '/shared');
+    await expect(
+      page.getByText('Här finns inga delade reflektioner än.'),
+    ).toBeVisible();
+    const link = page.getByRole('link', { name: label, exact: true });
+    await expect(link).toBeVisible();
+    await link.press('Enter');
+    await expect(page).toHaveURL(root + '/wheel');
+    await expect(page.getByText(scope)).toBeVisible();
+  }
+  expect(writes).toEqual([]);
 });

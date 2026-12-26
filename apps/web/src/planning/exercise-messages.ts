@@ -1,3 +1,4 @@
+import { names } from './reflection-messages';
 export const x = {
   heading: 'Guidade övningar',
   onlyYou: 'Bara du',
@@ -9,6 +10,7 @@ export const x = {
   group:
     'Alla i gruppen kan läsa och fortsätta på utkastet och se hela historiken. Välj Mitt liv om du vill skriva privat.',
   names: {
+    ...names,
     mission: 'Livsuppdrag',
     value: 'Värderingar',
     role: 'Roller',

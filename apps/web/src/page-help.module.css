@@ -1,0 +1,153 @@
+.heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-1);
+  min-width: 0;
+  max-width: 100%;
+}
+.heading > h1 {
+  min-width: 0;
+  max-width: calc(100% - 44px - var(--space-1));
+  hyphens: auto;
+}
+@supports (text-box: trim-both cap alphabetic) {
+  .heading > h1 {
+    text-box: trim-both cap alphabetic;
+    padding-block: calc((1lh - 1cap) / 2);
+  }
+}
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  justify-content: center;
+  width: 44px;
+  min-height: 44px;
+  padding: var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  font: inherit;
+  font-size: var(--text-small);
+  font-weight: 550;
+  color: var(--accent-text);
+  background: transparent;
+  cursor: pointer;
+}
+.toggle:hover,
+.toggle[aria-expanded='true'] {
+  background: var(--accent-soft);
+  border-color: var(--border);
+}
+.toggle:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: var(--space-1);
+}
+.panel {
+  order: 1;
+  flex-basis: 100%;
+  grid-column: 1/-1;
+  min-width: 0;
+  padding: var(--space-5);
+  background: linear-gradient(120deg, var(--accent-soft), var(--surface-glass));
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.panel[id] p {
+  margin: var(--space-1) 0 0;
+  max-width: 68ch;
+}
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  border-block-start: 1px solid var(--border);
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  gap: var(--space-4) var(--space-6);
+  font-size: var(--text-small);
+}
+.columns strong {
+  color: var(--accent-text);
+}
+@media (max-width: 480px) {
+  .panel {
+    padding: var(--space-4);
+  }
+}
+@media (forced-colors: active) {
+  .panel {
+    background: Canvas;
+  }
+  .toggle[aria-expanded='true'] {
+    border-color: Highlight;
+  }
+}
+.hint,
+.guideControls,
+.hint > div {
+  display: flex;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  align-items: center;
+}
+.hint,
+.guideControls {
+  justify-content: space-between;
+}
+.guideControls {
+  border-top: 1px solid var(--border);
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+}
+.hint {
+  order: 1;
+  flex-basis: 100%;
+  grid-column: 1/-1;
+  border-radius: var(--radius-control);
+  padding: 8px 16px;
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: var(--text-small);
+  overflow-wrap: anywhere;
+  border: 1px solid var(--border);
+}
+.hint > span {
+  flex: 1 1 32rem;
+}
+.hint button {
+  background: transparent;
+  border: none;
+  color: var(--accent-text);
+  min-height: 40px;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 0;
+}
+.hint button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.showFirst {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  color: var(--action);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 550;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.showFirst:focus-visible,
+.highlight:focus {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: var(--space-1);
+}

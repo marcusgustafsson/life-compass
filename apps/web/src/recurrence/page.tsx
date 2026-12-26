@@ -1,5 +1,7 @@
+import { PageHeading } from '../page-help';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useSearchParams, useNavigate } from 'react-router';
+import { calendarDate } from '@kompass/contracts/calendar';
+import { useLocation, Link, useSearchParams, useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
 import { Button } from '@kompass/design-system';
@@ -65,11 +67,16 @@ function SeriesPage({ id, session }: { id: string; session: Session }) {
     networkMode: 'always',
     refetchOnReconnect: 'always',
   });
-  const [editor, setEditor] = useState<{
-      series: Series | null;
-      stop: boolean;
-      key: number;
-    }>(),
+  const location = useLocation();
+  const chore = calendarDate.safeParse(location.state?.chore).data;
+  const [editor, setEditor] = useState<
+      | {
+          series: Series | null;
+          stop: boolean;
+          key: number;
+        }
+      | undefined
+    >(chore ? { series: null, stop: false, key: 0 } : undefined),
     counter = useRef(0),
     trigger = useRef<HTMLElement | null>(null),
     newButton = useRef<HTMLButtonElement>(null);
@@ -79,6 +86,7 @@ function SeriesPage({ id, session }: { id: string; session: Session }) {
   };
   const close = () => {
     setEditor(undefined);
+    if (chore) void navigate(location.pathname, { replace: true, state: null });
     requestAnimationFrame(() => {
       if (trigger.current?.isConnected) trigger.current.focus();
       else newButton.current?.focus();
@@ -114,7 +122,7 @@ function SeriesPage({ id, session }: { id: string; session: Session }) {
     );
   return (
     <>
-      <h1>{rm.title}</h1>
+      <PageHeading>{rm.title}</PageHeading>
       <p className={styles.lead}>{rm.intro}</p>
       <Revalidation
         pending={query.isFetching || choices.isFetching}
@@ -126,6 +134,7 @@ function SeriesPage({ id, session }: { id: string; session: Session }) {
         {editor ? (
           <SeriesForm
             key={editor.key}
+            chore={editor.key === 0 ? chore : undefined}
             series={editor.series}
             stop={editor.stop}
             data={choices.data}
@@ -193,13 +202,29 @@ function SeriesPage({ id, session }: { id: string; session: Session }) {
               <h2>{series.template.title}</h2>
               <p>
                 {series.kind === 'task' ? rm.task : rm.event} ·{' '}
-                {rm.frequencies[series.rule.frequency]} · {series.rule.interval}
+                {rm.rhythm(series.rule.frequency, series.rule.interval)}
               </p>
               <p>
                 {recurrenceAnchor(series)} – {series.rule.until}
               </p>
+              {series.kind === 'task' && (
+                <p>
+                  {rm.owner} ·{' '}
+                  {choices.data?.assignees.find(
+                    (a) => a.id === series.template.assigneeId,
+                  )?.name ??
+                    (series.template.assigneeId
+                      ? rm.unavailable
+                      : rm.unassigned)}
+                </p>
+              )}
               {series.stoppedFrom && <p>{rm.stopped(series.stoppedFrom)}</p>}
               <div className={styles.actions}>
+                {series.kind === 'task' && (
+                  <Link to={calendarPath(id, recurrenceAnchor(series), 'day')}>
+                    {rm.calendar}
+                  </Link>
+                )}
                 <Button onClick={() => open(series)}>{rm.change}</Button>
                 <Button onClick={() => open(series, true)}>{rm.stop}</Button>
                 <Link

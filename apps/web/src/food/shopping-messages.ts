@@ -51,6 +51,7 @@ export const sm = {
   confirmRemove: 'Bekräfta borttagning',
   dropHint: 'Tillägget tas bort för hela veckan.',
   editMeal: 'Ändra i veckomenyn',
+  discard: 'Rensa utkast',
   name: 'Vara',
   placeholder: 'T.ex. mjölk',
   amount: 'Mängd',

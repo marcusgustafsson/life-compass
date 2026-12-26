@@ -1,6 +1,7 @@
+import { PageHeading } from '../page-help';
 import { rm } from '../recurrence/messages';
 import { TemplateApply } from './templates';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { Button, Field, Select } from '@kompass/design-system';
 import {
@@ -28,12 +29,14 @@ export function Tasks({
   data: EverydayView;
   refresh: () => Promise<EverydayView>;
 }) {
+  const captureInput = useRef<HTMLInputElement>(null);
   const editor = useEditor<TaskDraft>(),
     [showArchived, setShowArchived] = useState(false),
     [filterStatus, setFilterStatus] = useState('all'),
     [filterPriority, setFilterPriority] = useState('all'),
     [capture, setCapture] = useState('');
   const [busy, setBusy] = useState<Set<string>>(new Set());
+  const [savingParents, setSavingParents] = useState<TaskDraft[]>([]);
   const [search] = useSearchParams(),
     parsed = taskFilters.safeParse(Object.fromEntries(search));
   const endpoint = '/api/workspaces/' + id + '/tasks';
@@ -83,9 +86,14 @@ export function Tasks({
       });
     }
   };
+  const suggestedGoal =
+    goal ?? data.goals.find((g) => !g.archived && g.id === project?.goalId);
+  const canCapture = !project?.archived && !goal?.archived;
   return (
     <>
-      <h1>{em.tasks}</h1>
+      <PageHeading firstStep={canCapture ? captureInput : undefined}>
+        {em.tasks}
+      </PageHeading>
       <p className={styles.lead}>{em.taskIntro}</p>
       {(project || goal) && (
         <div>
@@ -97,7 +105,7 @@ export function Tasks({
           <Link to={'/workspaces/' + id + '/tasks'}>{em.clearFilters}</Link>
         </div>
       )}
-      {!project?.archived && !goal?.archived && (
+      {canCapture && (
         <SaveForm
           label={em.add}
           action={async () => {
@@ -112,6 +120,7 @@ export function Tasks({
           }}
         >
           <Field
+            ref={captureInput}
             label={em.capture}
             required
             maxLength={80}
@@ -143,13 +152,23 @@ export function Tasks({
             });
           }}
           save={async (input) => {
-            const task = editor.value?.task ?? null;
-            await write(
-              task,
-              task ? { ...input, archived: task.archived } : input,
-            );
-            editor.finish();
-            await refresh();
+            const draft = editor.value!;
+            const task = draft.task;
+            // A child takes its project and goal from the refreshed parent.
+            if (task) setSavingParents((current) => [...current, draft]);
+            try {
+              await write(
+                task,
+                task ? { ...input, archived: task.archived } : input,
+              );
+              editor.finish();
+              await refresh();
+            } finally {
+              if (task)
+                setSavingParents((current) =>
+                  current.filter((entry) => entry !== draft),
+                );
+            }
           }}
         />
       ) : (
@@ -158,7 +177,7 @@ export function Tasks({
             editor.open({
               task: null,
               projectId: project?.id,
-              goalId: goal?.id,
+              goalId: suggestedGoal?.id,
             })
           }
         >
@@ -299,6 +318,9 @@ export function Tasks({
               </Button>
               {!t.parentId && !t.archived && (
                 <Button
+                  disabled={savingParents.some(
+                    (draft) => draft.task?.id === t.id,
+                  )}
                   onClick={() =>
                     editor.open({
                       task: null,

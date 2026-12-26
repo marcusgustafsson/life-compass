@@ -1,3 +1,4 @@
+import { PageHeading } from '../page-help';
 import { Link, useSearchParams } from 'react-router';
 import type { WorkspaceView } from '../workspace-navigation';
 import { Exercises } from './exercises';
@@ -29,19 +30,22 @@ import { Icon } from '../ui/icon';
 import { MissionHistory, missionKey } from './mission';
 import css from './mission.module.css';
 export function CompassPage({
+  relationship = false,
   session,
   view,
 }: {
   session: Session;
   view: WorkspaceView;
+  relationship?: boolean;
 }) {
   const [params] = useSearchParams();
   return (
     <WorkspaceFrame session={session}>
       {(id) =>
-        params.get('exercises') === '1' ? (
+        relationship || params.get('exercises') === '1' ? (
           <Exercises
-            key={session.user!.id + id}
+            relationship={relationship}
+            key={session.user!.id + id + String(relationship)}
             id={id}
             session={session}
             view={view}
@@ -215,7 +219,7 @@ function Compass({ id, session }: { id: string; session: Session }) {
       }
     >
       <div className={exerciseCss.header}>
-        <h1>{m.compass}</h1>
+        <PageHeading>{m.compass}</PageHeading>
         <Link to="?exercises=1">
           <Icon name="compass" />
           {x.heading}

@@ -1,0 +1,138 @@
+.board {
+  min-width: 0;
+  display: grid;
+  padding: var(--space-4);
+  gap: var(--space-3);
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+.board h2,
+.board h3,
+.board p {
+  margin: 0;
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  justify-content: space-between;
+}
+.bar h3 {
+  font-size: var(--text-body);
+}
+.matrix {
+  container-type: inline-size;
+  min-width: 0;
+}
+.matrix table {
+  width: 100%;
+  border-spacing: 0;
+  table-layout: fixed;
+  font-size: var(--text-small);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.matrix th,
+.matrix td {
+  padding: var(--space-2);
+  vertical-align: top;
+}
+.matrix thead {
+  background: var(--surface-muted);
+}
+.matrix tbody tr + tr > * {
+  border-top: 1px solid var(--border);
+}
+.matrix th {
+  font-weight: 600;
+}
+.muted {
+  color: var(--text-muted);
+}
+.wide {
+  display: none;
+}
+.narrow th:first-child {
+  width: 24%;
+}
+@container (min-width: 53rem) {
+  .narrow {
+    display: none;
+  }
+  .wide {
+    display: table;
+  }
+}
+@container (max-width: 20rem) {
+  .matrix th,
+  .matrix td {
+    padding: var(--space-2) var(--space-1);
+  }
+  .matrix table {
+    font-size: 0.8125rem;
+  }
+}
+.block {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-3);
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-3);
+}
+.board button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.dialog {
+  width: min(48rem, calc(100% - var(--space-5)));
+  max-height: 90dvh;
+  padding: clamp(0.875rem, 3vw, 2rem);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  overscroll-behavior: contain;
+}
+.dialog::backdrop {
+  background: rgb(24 15 9 / 0.65);
+}
+.day {
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-3) 0;
+  border: none;
+  border-top: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: var(--space-3);
+}
+.day legend {
+  padding: 0 var(--space-3) 0 0;
+  color: var(--action);
+  font-weight: 600;
+}
+.choice {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+}
+.choice label {
+  font-size: var(--text-small);
+}
+.choice input {
+  max-width: 100%;
+}
+.dialog form > div:first-of-type {
+  position: sticky;
+  bottom: 0;
+  background: var(--surface);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--border);
+}
+.dialog :is(select, input, button) {
+  scroll-margin-block: 6rem;
+}

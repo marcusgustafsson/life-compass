@@ -166,3 +166,48 @@ for (const kind of ['task', 'event'] as const)
       ).toBeVisible();
     },
   );
+
+it('keeps household chores short, names one owner and explains daily, weekly and monthly intervals', () => {
+  const second = '00000000-0000-4000-8000-000000000002';
+  const session = {
+    ...props.session,
+    user: {
+      id,
+      displayName: 'Alex',
+      email: 'alex@example.test',
+      personalWorkspaceId: second,
+      onboarded: true,
+    },
+  };
+  render(
+    <SeriesForm
+      {...props}
+      series={null}
+      session={session}
+      data={{
+        ...data,
+        assignees: [
+          { id, name: 'Alex' },
+          { id: second, name: 'Bea' },
+        ],
+      }}
+      chore="2027-01-15"
+    />,
+  );
+  const owner = screen.getByLabelText('Ansvarig');
+  expect(owner).toBeRequired();
+  expect(owner).toHaveValue(id);
+  fireEvent.change(owner, { target: { value: second } });
+  expect(screen.queryByLabelText('Senast klart')).toBeNull();
+  expect(screen.queryByLabelText('Prioritet')).toBeNull();
+  const frequency = screen.getByLabelText('Upprepning');
+  expect(screen.getByText('Varje vecka')).toBeVisible();
+  fireEvent.change(frequency, { target: { value: 'daily' } });
+  expect(screen.getByText('Varje dag')).toBeVisible();
+  fireEvent.change(frequency, { target: { value: 'monthly' } });
+  fireEvent.change(screen.getByLabelText('Intervall'), {
+    target: { value: '2' },
+  });
+  expect(screen.getByText('Varannan månad')).toBeVisible();
+  expect(owner).toHaveValue(second);
+});

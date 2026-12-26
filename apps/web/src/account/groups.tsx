@@ -1,3 +1,4 @@
+import { PageHeading } from '../page-help';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -27,11 +28,17 @@ export function GroupsPage({ session }: { session: Session }) {
   });
   return (
     <div className={styles.page}>
-      <h1>{m.groups}</h1>
+      <PageHeading>{m.groups}</PageHeading>
       <p className={styles.lead}>{m.createNote}</p>
       <section className={`${styles.card} ${styles.tinted}`}>
         <h2>{m.personal}</h2>
-        <p>{m.personalNote}</p>
+        <p>{m.personalStart}</p>
+        <Link
+          className={styles.link}
+          to={'/overview/' + session.user!.personalWorkspaceId}
+        >
+          {m.personalOverview}
+        </Link>
       </section>
       {query.isError ? (
         <ErrorNotice error={query.error} retry={() => void query.refetch()} />
@@ -212,8 +219,9 @@ export function GroupPage({ session }: { session: Session }) {
   return (
     <div className={styles.page}>
       <Link to="/groups">{m.back}</Link>
-      <h1>{group.name}</h1>
+      <PageHeading>{group.name}</PageHeading>
       <p className={styles.lead}>{m.sharedNote}</p>
+      <Link to={'/overview/' + group.workspaceId}>{m.groupOverview}</Link>
       <p>{group.role === 'owner' ? m.ownerNote : m.memberNote}</p>
       <section className={styles.card}>
         <h2>{m.members}</h2>
@@ -306,7 +314,7 @@ export function JoinPage({ session }: { session: Session }) {
   return (
     <div className={styles.page}>
       <p className={styles.meta}>{m.invitation}</p>
-      <h1>{m.join(query.data.groupName)}</h1>
+      <PageHeading>{m.join(query.data.groupName)}</PageHeading>
       <p>{m.joinNote}</p>
       <ActionForm
         label={m.accept}

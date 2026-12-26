@@ -1,3 +1,6 @@
+import { useDraftGuard } from '../weekly/draft-guard';
+import { gm } from '../weekly/guide-messages';
+import { PageHeading } from '../page-help';
 import { Shopping } from './shopping';
 import { sm } from './shopping-messages';
 import { useEffect, useRef, useState } from 'react';
@@ -170,18 +173,26 @@ function byStart(a: CalendarEvent, b: CalendarEvent) {
   if (b.kind === 'all_day') return 1;
   return Date.parse(a.startAt) - Date.parse(b.startAt);
 }
-function Menu({
+export function Menu({
+  embedded = false,
   id,
   session,
   week,
   current,
   today,
-}: Context & { week: string; current: string; today: string }) {
+}: Context & {
+  week: string;
+  current: string;
+  today: string;
+  embedded?: boolean;
+}) {
   const root = '/api' + path(id),
     actor = session.user!.id;
   const client = useQueryClient();
   const { state } = useLocation();
-  const [chosen, choose] = useState<string | undefined>(state?.recipe);
+  const [chosen, choose] = useState<string | undefined>(
+    embedded ? undefined : state?.recipe,
+  );
   const weekPath = path(id) + '/week/';
   const { toExclusive } = weekRange(week);
   const key = ['meal-week', actor, id, week];
@@ -214,6 +225,7 @@ function Menu({
       ),
   });
   const [draft, edit] = useState<Draft>();
+  useDraftGuard(!!draft);
   const [cooking, cook] = useState<string>();
   const [notice, setNotice] = useState('');
   const request = useRef<AbortController | null>(null);
@@ -265,24 +277,39 @@ function Menu({
   }
   return (
     <Revalidation pending={pending} error={error} fallback={fallback}>
-      <header className={css.header}>
-        <div>
-          <h1>{mm.title}</h1>
-          <p className={styles.meta}>
-            {id === session.user!.personalWorkspaceId ? mm.private : mm.shared}
-          </p>
-        </div>
-        <div className={styles.actions}>
-          <Link to={path(id) + '/shopping/' + week}>{sm.title}</Link>
-          <Link to={path(id)}>{mm.recipes}</Link>
-        </div>
-      </header>
-      <WeekNavigation
-        week={week}
-        current={current}
-        chosen={chosen}
-        weekPath={weekPath}
-      />
+      {!embedded && (
+        <>
+          <header className={css.header}>
+            <div>
+              <PageHeading>{mm.title}</PageHeading>
+              <p className={styles.meta}>
+                {id === session.user!.personalWorkspaceId
+                  ? mm.private
+                  : mm.shared}
+              </p>
+            </div>
+            <div className={styles.actions}>
+              <Link to={path(id) + '/shopping/' + week}>{sm.title}</Link>
+              <Link to={path(id)}>{mm.recipes}</Link>
+            </div>
+          </header>
+          <WeekNavigation
+            week={week}
+            current={current}
+            chosen={chosen}
+            weekPath={weekPath}
+          />
+        </>
+      )}
+      {embedded && (
+        <PreviousDinners
+          session={session}
+          id={id}
+          week={week}
+          meals={meals}
+          reload={() => plan.refetch({ throwOnError: true })}
+        />
+      )}
       {preferred && <p>{mm.choose(preferred.title)}</p>}
       {notice && <p role="status">{notice}</p>}
       {schedule.error ? (
@@ -513,5 +540,83 @@ function WeekNavigation({
         )}
       </div>
     </nav>
+  );
+}
+
+function PreviousDinners({
+  session,
+  id,
+  week,
+  meals,
+  reload,
+}: Context & { week: string; meals: Meal[]; reload: () => Promise<unknown> }) {
+  const prior = addDays(week, -7),
+    url = '/api' + path(id) + '/weeks/' + prior;
+  const valid = weekDate.safeParse(prior).success;
+  const query = useQuery({
+    ...read,
+    queryKey: ['meal-week', session.user!.id, id, prior],
+    queryFn: ({ signal }) => api(url, mealWeek, undefined, signal),
+    enabled: valid,
+  });
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState(false);
+  useDraftGuard(busy);
+  const controller = useRef<AbortController | null>(null);
+  useEffect(() => () => controller.current?.abort(), []);
+  if (!valid) return null;
+  if (query.error)
+    return <ReadError error={query.error} retry={() => void query.refetch()} />;
+  if (!query.data) return <Loading />;
+  const available = query.data.meals.filter(
+    (m) => !meals.some((row) => row.date === addDays(m.date, 7)),
+  );
+  if (!available.length && !error) return null;
+  return (
+    <section className={css.summary}>
+      <h3>{gm.priorMeals}</h3>
+      {available.map((m) => (
+        <div key={m.date} className={css.header}>
+          <span>
+            {label(m)} · {f.portions(m.servings)}
+          </span>
+          <Button
+            disabled={busy}
+            onClick={async () => {
+              const control = new AbortController();
+              controller.current = control;
+              setBusy(true);
+              setError(false);
+              try {
+                await api(
+                  url,
+                  mealWeek,
+                  {
+                    method: 'POST',
+                    csrf: session.csrfToken,
+                    body: {
+                      action: 'copy',
+                      date: m.date,
+                      expected: m.revision,
+                      target: addDays(m.date, 7),
+                    },
+                  },
+                  control.signal,
+                );
+                await reload();
+              } catch {
+                setError(true);
+                await Promise.allSettled([query.refetch(), reload()]);
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            {gm.reuse(dateLabel(m.date))}
+          </Button>
+        </div>
+      ))}
+      {error && <p role="alert">{gm.copyError}</p>}
+    </section>
   );
 }

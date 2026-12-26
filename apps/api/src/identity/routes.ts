@@ -1,3 +1,5 @@
+import { registerFamilyRoutes } from '../family-routes';
+import { registerCheckIns } from '../check-ins-routes';
 import { registerFoodRoutes } from '../food-routes';
 import { registerCapitalScenarioRoutes } from '../capital-scenarios-routes';
 import { registerFinancePlanningRoutes } from '../finance-planning-routes';
@@ -156,7 +158,15 @@ export async function accountRoutes(
         req.session.expiresAt > Date.now()
           ? await store.profile(req.session.actorId)
           : null;
-      return { mode: config.mode, user, csrfToken: reply.generateCsrf() };
+      return {
+        mode: config.mode,
+        ...(config.mode === 'cognito' && { inviteOnly: true }),
+        ...(config.mode === 'development' && {
+          developmentOrigin: config.origin,
+        }),
+        user,
+        csrfToken: reply.generateCsrf(),
+      };
     },
   );
   if (config.mode === 'development')
@@ -194,6 +204,8 @@ export async function accountRoutes(
           returnTo: returnPath.default('/groups'),
         })
         .parse(req.query);
+      if (config.mode === 'cognito' && input.intent === 'signup')
+        throw failure('FORBIDDEN', 403);
       const flow = await identity.begin(
         input.returnTo,
         input.intent === 'signup',
@@ -247,10 +259,12 @@ export async function accountRoutes(
     },
   );
   registerOverviewRoutes(app, pool, actor);
+  registerCheckIns(app, pool, actor);
   registerPlanningRoutes(app, pool, actor);
   registerAnnualRoutes(app, pool, actor);
   registerEverydayRoutes(app, pool, actor);
   registerCalendarRoutes(app, pool, actor);
+  registerFamilyRoutes(app, pool, actor);
   registerRecurrenceRoutes(app, pool, actor);
   registerWeeklyRoutes(app, pool, actor);
   registerReminderRoutes(app, pool, actor);

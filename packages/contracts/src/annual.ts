@@ -295,7 +295,24 @@ export const annualSummary = z.object({
   ),
 });
 
+export const familyKind = z.enum([
+  'tradition',
+  'experience',
+  'holiday',
+  'together',
+  'children',
+]);
+export const familyOccasion = z.object({
+  eventId: z.uuid(),
+  title: z.string(),
+  kind: familyKind,
+  startDate: z.iso.date(),
+  lastDate: z.iso.date(),
+});
+export type FamilyOccasion = z.infer<typeof familyOccasion>;
 export const annualView = annualRead.extend({
+  recurringEvents: z.array(familyOccasion.omit({ kind: true })).optional(),
+  familyEvents: z.array(familyOccasion).optional(),
   assignees: z.array(z.object({ id: z.uuid(), name: z.string() })),
   allGoals: z.array(goalSchema),
   areas: z.array(compassItem),

@@ -1,3 +1,4 @@
+import { sv } from '../messages/sv';
 export const m = {
   privacy: 'Integritet och delning',
   privacyNote:
@@ -7,17 +8,22 @@ export const m = {
   device: 'Gäller i den här webbläsaren.',
   saveName: 'Spara namn',
   nameSaved: 'Namnet har sparats.',
-  demoTitle: 'Utforska Kompass med Alex Demo',
+  demoTitle: 'Utforska ' + sv.brand + ' med Alex Demo',
   demoNote:
     'Allt innehåll i demokontot är påhittat. Utforska ditt privata liv, en gemensam grupp och hur planerna hänger ihop. Du kan ändra och prova fritt.',
   demoOpen: 'Öppna demokontot',
+  demoError: 'Demokontot kunde inte öppnas. Försök igen med knappen nedan.',
   account: 'Konto och grupper',
   groups: 'Dina grupper',
   personal: 'Ditt privata utrymme',
   personalNote:
     'Ditt personliga innehåll är privat. Medlemskap i en grupp delar inte din personliga arbetsyta.',
+  personalStart:
+    'Här kan du planera veckan och skriva egna reflektioner. Bara du har tillgång till Mitt liv.',
+  personalOverview: 'Öppna Mitt liv',
   sharedNote:
-    'Här samlas ni som grupp. Gemensam planering och valbar läsdelning av personligt innehåll kommer i nästa steg.',
+    'Här hanterar ni medlemskap. I gruppens överblick kan ni planera tillsammans. Det du sparar i Mitt liv är fortfarande privat.',
+  groupOverview: 'Öppna gruppens överblick',
   accountTitle: 'Ett eget konto. Plats för fler.',
   accountLead:
     'Samla familj, vänner eller andra som du vill planera tillsammans med. Du väljer själv vad ni delar.',
@@ -29,12 +35,16 @@ export const m = {
   continue: 'Fortsätt med testkonto',
   login: 'Logga in',
   signup: 'Skapa konto',
+  privateLogin:
+    'Samtid är privat. Logga in med det konto som du har fått en inbjudan till.',
   loginOrRegister: 'Logga in eller skapa konto',
   required: 'Logga in för att fortsätta',
   requiredNote:
+    'Du kan använda ' + sv.brand + ' på egen hand eller tillsammans med andra.',
+  invitationSignIn:
     'Använd samma e-postadress som inbjudan är avsedd för. Länken finns kvar efter inloggningen.',
   disabled: 'Konton är inte aktiverade i den här förhandsvisningen ännu.',
-  welcome: 'Välkommen till Kompass',
+  welcome: 'Välkommen till ' + sv.brand,
   welcomeNote:
     'Vad vill du bli kallad? Du kan också fortsätta med namnet från ditt konto.',
   save: 'Spara och fortsätt',
@@ -42,7 +52,7 @@ export const m = {
   groupName: 'Gruppens namn',
   create: 'Skapa grupp',
   createNote:
-    'Till exempel familjen, vännerna eller en grupp kring ett gemensamt mål.',
+    'Börja på egen hand i Mitt liv eller skapa en grupp för att planera tillsammans.',
   empty: 'Du är inte med i någon grupp ännu.',
   back: 'Alla grupper',
   members: 'Medlemmar',

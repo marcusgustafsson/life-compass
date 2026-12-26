@@ -7,7 +7,7 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'"
     />
-    <title>Vårt kompassamtal · Kompass</title>
+    <title>Vårt framtidssamtal · Samtid</title>
     <style>
       * {
         box-sizing: border-box;
@@ -47,6 +47,14 @@
         flex-wrap: wrap;
       }
       nav strong {
+        font:
+          550 1.4375rem/1.2 Inter,
+          ui-sans-serif,
+          -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        letter-spacing: -0.05em;
         display: flex;
         align-items: center;
         gap: 0.5rem;
@@ -193,24 +201,36 @@
         <nav aria-label="Reseblad">
           <strong
             ><svg
-              width="26"
-              height="26"
               aria-hidden="true"
+              xmlns="http://www.w3.org/2000/svg"
+              width="32"
+              height="32"
               viewBox="0 0 32 32"
               fill="none"
-              stroke="currentColor"
-              stroke-width="1.5"
+              stroke="#ebd69f"
+              stroke-width="2.15"
             >
-              <circle cx="16" cy="16" r="14" />
-              <path d="M22 8 18 18 10 24 14 14Z" />
-            </svg>
-            Kompass</strong
+              <ellipse
+                cx="11"
+                cy="16"
+                rx="7.5"
+                ry="14"
+                transform="rotate(30 11 16)"
+              />
+              <ellipse
+                cx="21"
+                cy="16"
+                rx="7.5"
+                ry="14"
+                transform="rotate(30 21 16)"
+              /></svg
+            >Samtid</strong
           >
-          <a href="kompassamtal.html" download="kompassamtal.html"
+          <a href="kompassamtal.html" download="samtid-samtalsblad.html"
             >Hämta för resan</a
           >
         </nav>
-        <h1>Vårt <em>kompassamtal</em></h1>
+        <h1>Vårt <em>framtidssamtal</em></h1>
         <p>
           Avsätt en halvtimme. Lägg undan resten och turas om att lyssna. Det
           räcker att hitta en sak ni vill prova tillsammans.
@@ -275,7 +295,7 @@
         <button type="button">Spara svar som textfil</button>
         <small
           >Filen sparas som vanlig text på enheten. Välj en plats ni litar på.
-          Inget skickas till Kompass.</small
+          Inget skickas till Samtid.</small
         >
         <p role="status"></p>
       </footer>
@@ -295,9 +315,9 @@
           return;
         }
         const link = document.createElement('a');
-        link.download = 'vart-kompassamtal.txt';
+        link.download = 'vart-framtidssamtal.txt';
         link.href = URL.createObjectURL(
-          new Blob(['Vårt kompassamtal\n\n' + notes.join('\n\n')], {
+          new Blob(['Vårt framtidssamtal\n\n' + notes.join('\n\n')], {
             type: 'text/plain;charset=utf-8',
           }),
         );

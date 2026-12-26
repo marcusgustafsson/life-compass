@@ -92,3 +92,64 @@
     padding: var(--space-2);
   }
 }
+.chore {
+  min-width: 0;
+  padding: var(--space-1);
+  border-radius: var(--radius-control);
+  font-size: 0.875rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.checkRow,
+.owner {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  min-height: 32px;
+}
+.chore input {
+  cursor: pointer;
+  flex: none;
+  margin: 0;
+  width: 24px;
+  height: 24px;
+  accent-color: var(--action);
+}
+.chore input:checked + a {
+  text-decoration: line-through;
+}
+.chore a {
+  display: block;
+  min-height: 24px;
+}
+.owner {
+  flex-wrap: wrap;
+  column-gap: var(--space-3);
+  min-height: 24px;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+@container calendar-day (max-width: 154px) {
+  .chore {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr);
+    gap: var(--space-1);
+    align-items: center;
+    font-size: 0.78125rem;
+  }
+  .checkRow,
+  .owner {
+    display: contents;
+  }
+  .owner span {
+    grid-area: 1 / 2;
+    font-size: 0.75rem;
+  }
+  .chore a,
+  .chore [role='alert'] {
+    grid-column: 1 / -1;
+  }
+  .chore a {
+    hyphens: auto;
+  }
+}

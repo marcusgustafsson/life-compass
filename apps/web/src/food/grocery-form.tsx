@@ -1,3 +1,4 @@
+import { useFormGuard } from '../weekly/draft-guard';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Button, Field, Select } from '@kompass/design-system';
 import { grocery, unit, type Grocery } from '@kompass/contracts/food';
@@ -7,26 +8,31 @@ import css from './shopping.module.css';
 
 export function GroceryForm({
   initial,
+  input,
   disabled,
   stale = false,
   save,
   cancel,
 }: {
+  input?: React.RefObject<HTMLInputElement | null> | undefined;
   initial?: Grocery | undefined;
   disabled: boolean;
   stale?: boolean;
   save: (item: Grocery) => Promise<boolean>;
   cancel: () => void;
 }) {
+  const { canReset, ...guard } = useFormGuard();
   const options = useId();
-  const name = useRef<HTMLInputElement>(null);
+  const local = useRef<HTMLInputElement>(null);
+  const name = input ?? local;
   const extra = useRef<HTMLDetailsElement>(null);
   const [invalid, setInvalid] = useState(false);
   useEffect(() => {
     if (initial) name.current?.focus();
-  }, [initial]);
+  }, [initial, name]);
   return (
     <form
+      {...guard}
       className={css.form}
       onSubmit={async (e) => {
         e.preventDefault();
@@ -75,6 +81,17 @@ export function GroceryForm({
           <Button type="submit" disabled={stale}>
             {initial ? sm.save : sm.add}
           </Button>
+          {canReset && !initial && (
+            <Button
+              type="reset"
+              onClick={() => {
+                setInvalid(false);
+                name.current?.focus();
+              }}
+            >
+              {sm.discard}
+            </Button>
+          )}
           {initial && <Button onClick={cancel}>{f.cancel}</Button>}
         </div>
         <details ref={extra} open={!!initial}>

@@ -1,3 +1,4 @@
+import { PageHeading } from '../page-help';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { Button } from '@kompass/design-system';
@@ -46,8 +47,10 @@ export function Projects({
     : data.projects.filter((p) => showArchived || !p.archived);
   return (
     <>
-      <h1>{current?.title ?? em.projects}</h1>
+      <PageHeading>{current?.title ?? em.projects}</PageHeading>
       {!current && <p className={styles.lead}>{em.projectIntro}</p>}
+      {editor.value !== undefined &&
+        session.user!.personalWorkspaceId !== id && <p>{em.sharedProject}</p>}
       {editor.value !== undefined ? (
         <ProjectForm
           key={(editor.value?.id ?? 'new') + '-' + editor.value?.version}
@@ -97,6 +100,34 @@ export function Projects({
               {em.statuses[p.status]}
               {p.archived ? ' · ' + em.archived : ''}
             </p>
+            {(['purpose', 'nextStep'] as const).map(
+              (field) =>
+                p[field] && (
+                  <div key={field}>
+                    <h3>{em[field]}</h3>
+                    <p className={styles.text}>{p[field]}</p>
+                  </div>
+                ),
+            )}
+            {current &&
+              (['notes', 'decisions'] as const).map(
+                (field) =>
+                  p[field] && (
+                    <div key={field}>
+                      <h3>{em[field]}</h3>
+                      <p className={styles.text}>{p[field]}</p>
+                    </div>
+                  ),
+              )}
+            {current && p.goalId && (
+              <div>
+                <h3>{em.goal}</h3>
+                <Link to={'/workspaces/' + id + '/tasks?goal=' + p.goalId}>
+                  {data.goals.find((g) => g.id === p.goalId)?.title ??
+                    em.linkedTasks}
+                </Link>
+              </div>
+            )}
             {p.description && <p className={styles.text}>{p.description}</p>}
             {p.outcome && <p className={styles.text}>{p.outcome}</p>}
             {p.assigneeName && (

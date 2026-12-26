@@ -80,6 +80,14 @@ beforeAll(async () => {
     identities[person] = { ...account, cookie: signed };
   }
   legacyGoal = (await post('alex', root('alex') + '/goals', goal())).json().id;
+  await migrateThrough(32);
+  await withActor(runtime, identities.alex!.id, async (c) => {
+    await c.query(
+      `INSERT INTO kompass.projects(workspace_id,title,description,outcome,status,version)
+     VALUES($1,'Resan','Gammal text','Vila','planned',3)`,
+      [identities.alex!.personalWorkspaceId],
+    );
+  });
   await migrateDatabase(migrationUrl);
 });
 afterAll(async () => {
@@ -513,4 +521,50 @@ it('rejects direct runtime workspace moves and cross-workspace references with R
       ]),
     ),
   ).rejects.toThrow();
+});
+
+it('upgrades project context without loss and keeps older clients, concurrent edits and outsiders from erasing it', async () => {
+  const p = root('alex') + '/projects';
+  const old = (await get('alex', p))
+    .json()
+    .projects.find((t: { title: string }) => t.title === 'Resan');
+  expect(old).toMatchObject({
+    description: 'Gammal text',
+    outcome: 'Vila',
+    version: 3,
+    purpose: '',
+    notes: '',
+    decisions: '',
+    nextStep: '',
+  });
+  const context = {
+    purpose: 'Vila ihop',
+    notes: 'Tågtider',
+    decisions: 'Vi tar tåget',
+    nextStep: 'Jämför avgångar',
+  };
+  const made = await post('alex', p, { title: 'Fjällen', ...context });
+  expect(made.json()).toMatchObject(context);
+  const path = p + '/' + old.id + '/edit';
+  const change = { ...old, ...context, expectedVersion: 3 };
+  expect((await post('bea', path, change)).statusCode).toBe(404);
+  expect((await post('alex', path, change)).json()).toMatchObject({
+    ...context,
+    version: 4,
+  });
+  expect(
+    (await post('alex', path, { ...change, notes: 'Stale' })).statusCode,
+  ).toBe(409);
+  const legacy = { ...old, expectedVersion: 4, archived: true };
+  for (const key of Object.keys(context)) delete legacy[key];
+  expect((await post('alex', path, legacy)).json()).toMatchObject({
+    ...context,
+    archived: true,
+    version: 5,
+  });
+  expect(
+    (await post('alex', p, { title: 'Fel', decisions: 'x'.repeat(4001) }))
+      .statusCode,
+  ).toBe(400);
+  expect((await get('outsider', p)).statusCode).toBe(404);
 });

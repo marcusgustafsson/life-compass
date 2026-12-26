@@ -1,7 +1,7 @@
 import { wheelQuestion } from './wheel-question';
 import { AssessmentRadar, type Dimension } from './radar';
 import visual from '../visuals/visuals.module.css';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Select } from '@kompass/design-system';
 import type { Assessment } from '@kompass/contracts/planning';
 import { wheelMessages as m } from './messages';
@@ -22,9 +22,11 @@ const dimensions = ['satisfaction', 'importance', 'target'] as const;
 export function AssessmentChart({
   current,
   previous,
+  renderStep,
 }: {
   current: Assessment;
   previous?: Assessment | undefined;
+  renderStep?: (step: string, areaId: string) => ReactNode;
 }) {
   const [selected, setSelected] = useState<string>();
   const [mode, setMode] = useState<Mode>('satisfaction');
@@ -151,6 +153,8 @@ export function AssessmentChart({
             )}
           </section>
         )}
+        {entry?.nextAction.trim() &&
+          renderStep?.(entry.nextAction, entry.areaId)}
       </section>
       {prompts.length > 0 && (
         <section aria-label={m.prompts} className={styles.card}>

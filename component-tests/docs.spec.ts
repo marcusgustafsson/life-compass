@@ -96,7 +96,10 @@ test('inline Select examples have unique label/hint associations and readable da
   const fields = await page.getByRole('combobox').evaluateAll((elements) =>
     elements.map((element) => ({
       id: element.id,
-      label: element.parentElement?.querySelector('label')?.htmlFor,
+      labels: Array.from((element as HTMLSelectElement).labels, (label) => ({
+        target: label.htmlFor,
+        text: label.textContent,
+      })),
       description: document.getElementById(
         element.getAttribute('aria-describedby') ?? '',
       )?.textContent,
@@ -107,7 +110,9 @@ test('inline Select examples have unique label/hint associations and readable da
   expect(
     fields.every(
       (f) =>
-        f.id === f.label &&
+        f.labels.length === 1 &&
+        f.labels[0]?.target === f.id &&
+        f.labels[0].text === 'Visa arbetsyta' &&
         f.description === 'Välj en personlig eller gemensam arbetsyta.',
     ),
   ).toBe(true);

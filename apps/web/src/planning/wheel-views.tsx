@@ -66,7 +66,12 @@ export function WheelViews({
                       ? '/workspaces/' + personal + '/wheel'
                       : key === 'group'
                         ? groupPath
-                        : groupPath + '?view=' + key
+                        : groupPath +
+                          '?view=' +
+                          key +
+                          (params.get('audience') === 'direct'
+                            ? '&audience=direct'
+                            : '')
                   }
                 >
                   {c[key]}

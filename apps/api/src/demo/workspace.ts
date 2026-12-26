@@ -467,7 +467,7 @@ export async function seedWorkspace(
   const tasks = (await client.get(root + '/tasks', tasksRead)).tasks;
   for (const [index, title] of [
     'Jämför två utflyktsmål',
-    'Gör en packlista',
+    shared ? 'Fördela packningen' : 'Gör en packlista',
     'Boka boende',
     'Planera veckans middagar',
     'Läs ett kapitel',
@@ -510,10 +510,25 @@ export async function seedWorkspace(
     root + '/calendar/view?from=' + shift(week, -7) + '&to=' + shift(week, 35),
     calendarView,
   );
-  for (const [offset, title, category] of [
-    [0, 'Promenad utan skärm', 'recovery'],
-    [1, 'Middag med Sam', 'activity'],
-    [3, 'En stund att läsa', 'recovery'],
+  for (const [offset, title, category, time] of [
+    [
+      0,
+      shared ? 'Promenad med Sam' : 'Promenad utan skärm',
+      'recovery',
+      shared ? '16:30' : '18:00',
+    ],
+    [
+      1,
+      shared ? 'Gemensam fika' : 'Middag med Sam',
+      'activity',
+      shared ? '14:00' : '18:00',
+    ],
+    [
+      3,
+      shared ? 'Besök på biblioteket' : 'En stund att läsa',
+      'recovery',
+      shared ? '11:00' : '18:00',
+    ],
   ] as const) {
     if (!view.events.some((event) => event.title === title))
       await client.post(
@@ -525,7 +540,7 @@ export async function seedWorkspace(
           location: offset === 1 ? 'Hemma' : 'Nära hemmet',
           category,
           participantIds: [client.session.user!.id],
-          localStart: shift(today, offset) + 'T18:00',
+          localStart: shift(today, offset) + 'T' + time,
           timeZone: 'Europe/Stockholm',
           durationMinutes: 60,
           disambiguation: 'reject',
@@ -565,12 +580,14 @@ export async function seedWorkspace(
       kind: 'event',
       template: {
         kind: 'timed',
-        title: 'Söndagsstund för planering',
+        title: shared
+          ? 'Planera nästa vecka ihop'
+          : 'Söndagsstund för planering',
         description: 'Se tillbaka och välj nästa steg.',
         location: 'Hemma',
         category: 'review',
         participantIds: [],
-        localStart: shift(week, 6) + 'T17:00',
+        localStart: shift(week, 6) + (shared ? 'T18:30' : 'T17:00'),
         timeZone: 'Europe/Stockholm',
         durationMinutes: 30,
         disambiguation: 'reject',

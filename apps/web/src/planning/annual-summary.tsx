@@ -7,13 +7,15 @@ import { api } from '../account/api';
 import { Revalidation } from '../account/revalidation';
 import { Loading } from '../account/shared';
 import { ReadError } from './shared';
-import { mi, summaryMessages as m } from './annual-messages';
+import { summaryMessages as m } from './annual-messages';
 export function AnnualSummary({
   workspace,
   actor,
+  disclosureClass,
 }: {
   workspace: string;
   actor: string;
+  disclosureClass?: string | undefined;
 }) {
   const query = useQuery({
     queryKey: ['annual-summary', actor, workspace],
@@ -31,6 +33,44 @@ export function AnnualSummary({
   if (query.error && !query.data)
     return <ReadError error={query.error} retry={() => void query.refetch()} />;
   if (!query.data) return <Loading />;
+  const plans = (
+    <ul className={visual.annual} style={{ listStyle: 'none', padding: 0 }}>
+      {query.data.plans.map((p) => (
+        <li key={p.year} className={visual.card}>
+          <div className={visual.pair}>
+            <ProgressRing
+              percent={p.progress.percent}
+              label={m.open(p.year, p.theme)}
+            />
+            <div>
+              <Link to={'/workspaces/' + workspace + '/year/' + p.year}>
+                {m.open(p.year, p.theme)}
+              </Link>
+              <p>
+                {m.summary(
+                  p.progress.completed,
+                  p.progress.eligible,
+                  p.progress.paused,
+                )}
+              </p>
+              {p.lastReview && (
+                <p>
+                  {m.latest}{' '}
+                  <time dateTime={p.lastReview.periodStart}>
+                    {p.lastReview.periodStart}
+                  </time>{' '}
+                  –{' '}
+                  <time dateTime={p.lastReview.periodEnd}>
+                    {p.lastReview.periodEnd}
+                  </time>
+                </p>
+              )}
+            </div>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
   return (
     <Revalidation
       pending={query.isFetching}
@@ -41,42 +81,18 @@ export function AnnualSummary({
         ) : undefined
       }
     >
-      {query.data.plans.length > 0 && (
-        <section aria-label={m.title}>
-          <h3>{m.title}</h3>
-          <ul className={visual.grid} style={{ listStyle: 'none', padding: 0 }}>
-            {query.data.plans.map((p) => (
-              <li key={p.year} className={visual.card}>
-                <div className={visual.pair}>
-                  <ProgressRing
-                    percent={p.progress.percent}
-                    label={m.open(p.year, p.theme)}
-                  />
-                  <div>
-                    <Link to={'/workspaces/' + workspace + '/year/' + p.year}>
-                      {m.open(p.year, p.theme)}
-                    </Link>
-                    <p>
-                      {mi.progress(
-                        p.progress.completed,
-                        p.progress.eligible,
-                        p.progress.paused,
-                        p.progress.percent,
-                      )}
-                    </p>
-                    {p.lastReview && (
-                      <p>
-                        {m.latest}: {p.lastReview.periodStart} –{' '}
-                        {p.lastReview.periodEnd}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {query.data.plans.length > 0 &&
+        (disclosureClass ? (
+          <details className={disclosureClass}>
+            <summary>{m.title}</summary>
+            {plans}
+          </details>
+        ) : (
+          <section aria-label={m.title}>
+            <h3>{m.title}</h3>
+            {plans}
+          </section>
+        ))}
     </Revalidation>
   );
 }

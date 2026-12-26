@@ -75,7 +75,7 @@ export const test = base.extend<{
           reject(new Error('API exited before startup'));
         });
         api!.stdout!.on('data', (data: Buffer) => {
-          if (data.toString().includes('Kompass API listening')) {
+          if (data.toString().includes('Samtid API listening')) {
             clearTimeout(timeout);
             resolve();
           }

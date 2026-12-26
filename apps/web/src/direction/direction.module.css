@@ -1,0 +1,30 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  gap: var(--space-4);
+  overflow-wrap: anywhere;
+}
+.vision {
+  border-left: 3px solid var(--action);
+  padding: var(--space-3) var(--space-5);
+  overflow-wrap: anywhere;
+}
+.vision p {
+  font: italic 1.4rem/1.5 var(--font-heading);
+}
+.record {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.record summary {
+  cursor: pointer;
+  padding-block: var(--space-3);
+}
+.record dt {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+.record dd {
+  margin: var(--space-1) 0 var(--space-4);
+  white-space: pre-wrap;
+}

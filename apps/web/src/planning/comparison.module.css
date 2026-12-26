@@ -13,7 +13,7 @@
   background: var(--surface-glass);
   border: 1px solid var(--border);
   padding: var(--space-1);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-pill);
 }
 .nav a {
   display: flex;
@@ -21,7 +21,7 @@
   justify-content: center;
   text-align: center;
   min-height: var(--control-height);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-pill);
   padding: var(--space-2);
   font-size: var(--text-small);
   text-decoration: none;
@@ -146,6 +146,7 @@ td:nth-child(3) .track span {
 }
 @media (max-width: 1020px) {
   .nav {
+    border-radius: var(--radius-card);
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .diagram {

@@ -1,31 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
-import type { Page } from '@playwright/test';
 import { test, expect } from './fixtures';
-async function command(
-  page: Page,
-  base: string,
-  path: string,
-  body: object,
-  method = 'POST',
-) {
-  const session = await (await page.request.get(base + '/api/session')).json();
-  const r = await page.request.fetch(base + path, {
-    method,
-    headers: { origin: base, 'x-csrf-token': session.csrfToken },
-    data: body,
-  });
-  expect(r.ok()).toBe(true);
-  return r.json();
-}
-async function login(page: Page, base: string, email: string) {
-  await command(page, base, '/api/development/accounts', {
-    email,
-    displayName: email.split('@')[0],
-  });
-  await command(page, base, '/api/onboarding', {});
-  return (await (await page.request.get(base + '/api/session')).json()).user;
-}
-
+import { command, login } from './wheel-fixtures';
 test('sets up and reorders areas, revises a sparse wheel and inspects a private overview', async ({
   page,
   system,
@@ -112,7 +87,7 @@ test('sets up and reorders areas, revises a sparse wheel and inspects a private 
   await expect(summary).toContainText('7');
   await expect(summary).not.toContainText('ledig kväll');
   await expect(summary).not.toContainText('Vi äter ihop');
-  await summary.getByRole('link').click();
+  await summary.getByRole('link', { name: 'Öppna livshjulet' }).click();
   await expect(page).toHaveURL(url);
 });
 
@@ -232,4 +207,219 @@ test('offers one reflection question only from the selected workspace on the ove
       (id) => '/api/workspaces/' + id + '/assessments/latest',
     ),
   );
+});
+
+test('starts a private reflection from the overview, including first setup, save and cancel', async ({
+  page,
+  system,
+}) => {
+  const base = system.url;
+  const { personalWorkspaceId: id } = await login(
+    page,
+    base,
+    'first@example.test',
+  );
+  const overview = base + '/overview/' + id;
+  const wheel = base + '/workspaces/' + id + '/wheel';
+  await page.goto(overview);
+  const empty = page.getByRole('region', { name: 'Mitt livshjul' });
+  await expect(empty).toContainText('Du har inte sparat någon reflektion än.');
+  await expect(
+    empty.getByRole('link', { name: 'Partnerns delade livshjul' }),
+  ).toHaveCount(0);
+  await empty.getByRole('link', { name: 'Ny reflektion' }).press('Enter');
+  await expect(page.getByText(/Bara du kan läsa det du sparar/)).toBeVisible();
+  await expect(page.getByLabel('Rubrik', { exact: true })).toHaveCount(0);
+  await page
+    .getByRole('button', { name: 'Använd nio startområden' })
+    .press('Enter');
+  const title = page.getByLabel('Rubrik', { exact: true });
+  await expect(title).toHaveAccessibleDescription(/Bara du kan läsa/);
+  await title.fill('Privat rubrik');
+  await page.getByLabel('Familj', { exact: true }).check();
+  await page.getByLabel('Nöjdhet (1–10)').fill('6');
+  await page.getByRole('button', { name: 'Spara reflektion' }).press('Enter');
+  await expect(page.getByRole('table')).toContainText('Familj');
+  await expect(page).toHaveURL(wheel);
+  await page.goBack();
+  await expect(page).toHaveURL(overview);
+  const latest = page.getByRole('region', { name: 'Senaste livshjulet' });
+  await expect(latest).toContainText('Familj');
+  await expect(latest).not.toContainText('Privat rubrik');
+  await latest.getByRole('link', { name: 'Ny reflektion' }).press('Enter');
+  await expect(title).toHaveValue('');
+  await expect(page.getByLabel('Familj', { exact: true })).not.toBeChecked();
+  await page.getByRole('button', { name: 'Avbryt' }).press('Enter');
+  await expect(page).toHaveURL(wheel);
+  await page.reload();
+  await expect(
+    page.getByLabel('Visa reflektion').locator('option'),
+  ).toHaveCount(1);
+  await expect(title).toHaveCount(0);
+});
+
+test('opens only explicitly shared wheels from the group overview and drops the last revoked copy', async ({
+  page,
+  browser,
+  system,
+}, info) => {
+  const base = system.url;
+  const author = await browser.newPage();
+  try {
+    await login(page, base, 'reader@example.test');
+    const owner = await login(author, base, 'author@example.test');
+    const group = await command(author, base, '/api/groups', { name: 'Hemma' });
+    const invite = await command(
+      author,
+      base,
+      '/api/groups/' + group.id + '/invitations',
+      { email: 'reader@example.test' },
+    );
+    await command(
+      page,
+      base,
+      '/api/invitations/' +
+        new URL(invite.url).pathname.split('/').pop() +
+        '/accept',
+      {},
+    );
+    const { workspaceId } = await (
+      await page.request.get(base + '/api/groups/' + group.id)
+    ).json();
+    const root = '/api/workspaces/' + owner.personalWorkspaceId;
+    const area = await command(author, base, root + '/compass', {
+      kind: 'area',
+      title: 'Vila',
+    });
+    const assessment = await command(author, base, root + '/assessments', {
+      title: 'Privat rubrik',
+      assessedOn: '2026-12-20',
+      entries: [
+        { areaId: area.id, satisfaction: 7, reflection: 'Privat anteckning' },
+      ],
+    });
+    const copy = await command(
+      author,
+      base,
+      root + '/assessments/' + assessment.id + '/share',
+      {
+        title: 'En lugn helg',
+        expectedAuthorName: owner.displayName,
+        destinationWorkspaceId: workspaceId,
+        areaIds: [area.id],
+        fields: ['satisfaction'],
+      },
+    );
+    const reads: string[] = [];
+    page.on('request', (r) => {
+      const path = new URL(r.url()).pathname;
+      if (/^\/api\/workspaces\/[^/]+\/(shared|assessments)/.test(path))
+        reads.push(path);
+    });
+    const overview = base + '/overview/' + workspaceId;
+    await page.goto(overview);
+    const empty = page.getByRole('region', {
+      name: 'Vårt gemensamma livshjul',
+    });
+    await expect(empty).toContainText(
+      'Ni har inte sparat någon gemensam reflektion än.',
+    );
+    await expect(empty).not.toContainText('En lugn helg');
+    expect(reads).toEqual([
+      '/api/workspaces/' + workspaceId + '/assessments/latest',
+    ]);
+    await empty.screenshot({ path: info.outputPath('group-wheel.png') });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    expect(
+      (
+        await new AxeBuilder({ page })
+          .include('section[aria-label="Vårt gemensamma livshjul"]')
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+          .analyze()
+      ).violations,
+    ).toEqual([]);
+    const shared = empty.getByRole('link', {
+      name: 'Partnerns delade livshjul',
+    });
+    await shared.press('Enter');
+    await expect(
+      page.getByRole('region', { name: 'En lugn helg' }).getByRole('table'),
+    ).toContainText('Vila');
+    await page.getByText('Visa delade fält').click();
+    await expect(page.locator('main')).not.toContainText('Privat');
+    expect(reads.slice(1)).toEqual([
+      '/api/workspaces/' + workspaceId + '/shared',
+    ]);
+    await command(
+      author,
+      base,
+      '/api/published-assessments/' + copy.id + '/revoke',
+      {},
+    );
+    await page
+      .getByRole('button', { name: 'Uppdatera delningar' })
+      .press('Enter');
+    const none = page.getByText(
+      'Ingen annan har delat ett livshjul med gruppen än.',
+    );
+    await expect(none).toBeVisible();
+    await expect(page.locator('main')).not.toContainText('En lugn helg');
+    await page.goBack();
+    await shared.press('Enter');
+    await expect(none).toBeVisible();
+    await expect(page.getByRole('table')).toHaveCount(0);
+  } finally {
+    await author.close();
+  }
+});
+
+test('recovers the overview wheel after an outage without implying there is no group history', async ({
+  page,
+  system,
+}) => {
+  const base = system.url;
+  await login(page, base, 'retry@example.test');
+  const group = await command(page, base, '/api/groups', { name: 'Hemma' });
+  const { workspaceId } = await (
+    await page.request.get(base + '/api/groups/' + group.id)
+  ).json();
+  await command(page, base, '/api/workspaces/' + workspaceId + '/compass', {
+    kind: 'area',
+    title: 'Vår vila',
+  });
+  await page.route(
+    '**/assessments/latest',
+    (route) => route.fulfill({ status: 503, json: { code: 'UNAVAILABLE' } }),
+    { times: 1 },
+  );
+  await page.goto(base + '/overview/' + workspaceId);
+  await expect(page.getByRole('alert')).toContainText(
+    'Livshjulet kunde inte hämtas.',
+  );
+  await expect(page.getByText(/Ni har inte sparat/)).toHaveCount(0);
+  await page
+    .getByRole('button', { name: 'Försök hämta livshjulet igen' })
+    .press('Enter');
+  await page
+    .getByRole('link', { name: 'Ny gemensam reflektion' })
+    .press('Enter');
+  await expect(
+    page.getByText(/Alla i gruppen kan läsa hela reflektionen/),
+  ).toBeVisible();
+  await expect(page.getByLabel('Vår vila', { exact: true })).toBeVisible();
+  const title = page.getByLabel('Rubrik', { exact: true });
+  await expect(title).toBeFocused();
+  await expect(title).toHaveAccessibleDescription(
+    /Alla i gruppen kan läsa hela reflektionen/,
+  );
+  await expect(
+    page.getByText(/Alla i gruppen kan läsa hela reflektionen/),
+  ).toBeInViewport({ ratio: 1 });
+  await expect(
+    page.getByRole('button', { name: 'Dela valda delar' }),
+  ).toHaveCount(0);
 });

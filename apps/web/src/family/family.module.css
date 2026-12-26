@@ -1,0 +1,36 @@
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  gap: var(--space-4);
+}
+.columns > section {
+  align-content: start;
+}
+.columns form {
+  width: 100%;
+}
+.vision {
+  font-family: var(--font-heading);
+  font-size: var(--text-lead);
+  color: var(--accent-text);
+}
+.note {
+  color: var(--text-muted);
+  font-size: var(--text-small);
+}
+.list {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.list summary {
+  cursor: pointer;
+  padding-block: var(--space-3);
+  color: var(--accent-text);
+}
+.memory {
+  white-space: pre-wrap;
+  padding-inline-start: var(--space-4);
+  border-inline-start: 2px solid var(--accent-text);
+}

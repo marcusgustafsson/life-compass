@@ -1,6 +1,14 @@
-# Product vision and MVP
+# Product vision
 
-## Purpose
+## Next generation · 2026-12-23
+
+Samtid helps people understand themselves and one another, then decide what to make room for in everyday life. Start with wellbeing, needs and voluntary conversation. A person alone can reflect privately. A household can choose a shared direction, protect time together, plan one small change and return to it later. Success can be a better conversation or a decision to rest.
+
+Follow **Förstå → Reflektera → Prioritera → Planera → Genomföra → Följa upp**. Protect the distinction between an individual answer, an answer deliberately shared with a named person and an agreement written together. Avoid scores for life or relationships, performance comparisons and pressure to check in.
+
+The [next-generation plan](../DEVELOPMENT_PLAN.md) sets the active sequence and review gates. The original annual-planning MVP below records the starting point. Existing features and historical records remain in scope for regression protection.
+
+## Original MVP purpose
 
 Help individuals and groups of family or friends choose how to spend their time, energy and resources. The organizing relationship is vision → values and roles → long-term goals → annual direction → quarterly priorities → weekly planning → daily action → reflection.
 

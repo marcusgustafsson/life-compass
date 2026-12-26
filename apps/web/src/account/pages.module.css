@@ -87,7 +87,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-4);
+  gap: var(--space-2);
   padding-bottom: 0;
   overflow-wrap: anywhere;
 }
@@ -156,4 +156,34 @@
 .preference input:focus-visible {
   outline: var(--focus-width) solid var(--focus);
   outline-offset: var(--space-1);
+}
+.welcome {
+  padding: var(--space-5);
+  background: linear-gradient(115deg, var(--accent-soft), var(--surface-glass));
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+.welcome p {
+  max-width: 60ch;
+  color: var(--text-muted);
+  font-size: var(--text-small);
+}
+.welcome h2 {
+  font: 400 1.65rem/1.18 var(--font-accent);
+}
+
+@media (max-width: 510px) {
+  .identity:has(> button[aria-haspopup='dialog']) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 0;
+  }
+  .identity:has(> button[aria-haspopup='dialog']) > form {
+    grid-row: 1;
+    grid-column: 2;
+    justify-self: end;
+  }
+  .identity > button[aria-haspopup='dialog'] {
+    grid-column: 1 / -1;
+  }
 }
