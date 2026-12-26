@@ -9,6 +9,7 @@
     "./overview": "./src/overview.ts",
     "./planning": "./src/planning.ts",
     "./exercises": "./src/exercises.ts",
+    "./responsibilities": "./src/responsibilities.ts",
     "./handoffs": "./src/handoffs.ts",
     "./direction": "./src/direction.ts",
     "./annual": "./src/annual.ts",

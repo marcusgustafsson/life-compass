@@ -1011,3 +1011,182 @@ it('protects household handoffs and projects one live schedule across a civil ye
   ).toEqual({ week, version: 3, slots: [] });
   expect((await get('alex', view(base))).json().handoffs).toEqual([]);
 });
+
+it('isolates responsibility agreements, paused reviews and separately revocable weekly answers', async () => {
+  const a = identities.alex!,
+    b = identities.bea!,
+    outsider = identities.outsider!;
+  const w = await workspace('Ansvar'),
+    token = randomUUID().replaceAll('-', '').repeat(2);
+  await store.createInvitation(a.id, w.group, 'bea@example.test', token);
+  await store.acceptInvitation(b.id, token);
+  const url = '/api/workspaces/' + w.id + '/responsibilities';
+  const first = await get('alex', url);
+  expect(first.statusCode).toBe(200);
+  const { week, board } = first.json();
+  expect(board.areas).toHaveLength(39);
+  const source = board.areas[0];
+  expect(source.roles).toEqual({ owner: 'later', plan: 'later', do: 'later' });
+  expect((await get('outsider', url)).statusCode).toBe(404);
+  expect(
+    (await get('alex', root('alex') + '/responsibilities')).statusCode,
+  ).toBe(404);
+  const roles = { owner: a.id, plan: 'both', do: b.id };
+  const input = {
+    kind: 'area',
+    expectedVersion: 0,
+    area: { ...source, roles, minutes: 60 },
+  };
+  expect((await post('outsider', url, input)).statusCode).toBe(404);
+  expect(
+    (
+      await post('alex', url, {
+        ...input,
+        area: { ...source, roles: { ...roles, do: outsider.id } },
+      })
+    ).statusCode,
+  ).toBe(400);
+  expect((await post('alex', url, input)).statusCode).toBe(200);
+  expect((await post('bea', url, input)).statusCode).toBe(409);
+  const shared = (await get('bea', url)).json();
+  expect(shared.board.areas[0]).toEqual(input.area);
+  const steps = [
+    { source: input.area, today: roles, future: { ...roles, do: a.id } },
+  ];
+  const draft = { index: 0, steps };
+  expect(
+    (await post('bea', url, { kind: 'pause', expectedVersion: 1, draft }))
+      .statusCode,
+  ).toBe(200);
+  expect((await get('alex', url)).json().board.draft).toEqual(draft);
+  const confirmed = await post('alex', url, {
+    kind: 'confirm',
+    expectedVersion: 2,
+    steps,
+  });
+  expect(confirmed.json().board.areas[0].roles.do).toBe(a.id);
+  expect(confirmed.json().board.draft).toBeNull();
+  const before = (await get('bea', url)).json();
+  const answer = {
+    kind: 'answer',
+    week,
+    expectedVersion: 0,
+    recipient: null,
+    values: { mental: 5, note: 'En hemlig anteckning', area: source.id },
+    shared: [],
+  };
+  expect(
+    (
+      await post('alex', url, {
+        ...answer,
+        recipient: outsider.id,
+        shared: ['mental'],
+      })
+    ).statusCode,
+  ).toBe(400);
+  expect((await post('alex', url, answer)).statusCode).toBe(200);
+  expect((await get('bea', url)).json()).toEqual(before);
+  const share = {
+    ...answer,
+    expectedVersion: 1,
+    recipient: b.id,
+    shared: ['mental'],
+  };
+  expect((await post('alex', url, share)).statusCode).toBe(200);
+  expect((await post('alex', url, share)).statusCode).toBe(409);
+  const received = await get('bea', url);
+  expect(received.body).not.toContain('hemlig');
+  expect(received.json().received).toEqual([
+    { author: a.id, week, values: { mental: 5 } },
+  ]);
+  const summary = url + '/shared/' + week;
+  expect((await get('bea', summary)).json()).toEqual(received.json().received);
+  expect((await get('alex', summary)).json()).toEqual(received.json().received);
+  expect((await get('outsider', summary)).statusCode).toBe(404);
+  await withActor(runtime, b.id, async (c) =>
+    expect(
+      (
+        await c.query(
+          'SELECT * FROM kompass.household_answers WHERE author_id=$1',
+          [a.id],
+        )
+      ).rows,
+    ).toEqual([]),
+  );
+  expect(
+    (await post('alex', url, { ...answer, expectedVersion: 2 })).statusCode,
+  ).toBe(200);
+  expect((await get('bea', summary)).json()).toEqual([]);
+  expect((await get('bea', url)).json()).toEqual(before);
+  expect(
+    (await post('alex', url, { ...share, expectedVersion: 3 })).statusCode,
+  ).toBe(200);
+  await store.removeMember(a.id, w.group, b.id);
+  expect((await get('bea', url)).statusCode).toBe(404);
+  expect((await get('alex', url)).json().own[0].shared).toEqual([]);
+});
+
+it('keeps old grants revocable, limits area labels to the recipient and protects frozen snapshots', async () => {
+  const a = identities.alex!,
+    b = identities.bea!,
+    other = identities.outsider!;
+  const w = await workspace('Ansvar över tid');
+  for (const [member, email] of [
+    [b, 'bea@example.test'],
+    [other, 'outsider@example.test'],
+  ] as const) {
+    const token = randomUUID().replaceAll('-', '').repeat(2);
+    await store.createInvitation(a.id, w.group, email, token);
+    await store.acceptInvitation(member.id, token);
+  }
+  const url = '/api/workspaces/' + w.id + '/responsibilities';
+  const first = (await get('alex', url)).json();
+  const row = { ...first.board.areas[0], name: 'Veckans mat' };
+  await post('alex', url, { kind: 'area', expectedVersion: 0, area: row });
+  const week = '2022-01-03';
+  await withActor(runtime, a.id, async (c) => {
+    await c.query(
+      'INSERT INTO kompass.household_answers VALUES ($1,$2,$3,1,$4)',
+      [w.group, a.id, week, { area: row.id, mental: 5 }],
+    );
+    await c.query(
+      'INSERT INTO kompass.household_disclosures VALUES ($1,$2,$3,$4,$5)',
+      [w.group, a.id, week, b.id, { area: row.id }],
+    );
+  });
+  const summary = url + '/shared/' + week;
+  expect((await get('outsider', summary)).json()).toEqual([]);
+  expect((await get('bea', summary)).json()).toEqual([
+    { author: a.id, week, values: { area: row.id }, areaName: row.name },
+  ]);
+  expect((await get('alex', url)).json().own[0].week).toBe(week);
+  expect(
+    (
+      await post('alex', url, {
+        kind: 'answer',
+        week,
+        expectedVersion: 1,
+        recipient: null,
+        shared: [],
+        values: {},
+      })
+    ).statusCode,
+  ).toBe(200);
+  expect((await get('bea', summary)).json()).toEqual([]);
+  expect(
+    (
+      await post('alex', url, {
+        kind: 'area',
+        expectedVersion: 1,
+        area: { ...row, name: 'Ny rubrik' },
+      })
+    ).statusCode,
+  ).toBe(200);
+  await withActor(runtime, a.id, async (c) => {
+    const rows = await c.query(
+      "SELECT areas->0->>'name' AS name FROM kompass.household_snapshots WHERE group_id=$1 ORDER BY version",
+      [w.group],
+    );
+    expect(rows.rows.map((x) => x.name)).toEqual([row.name, 'Ny rubrik']);
+  });
+});

@@ -1,3 +1,4 @@
+import { registerResponsibilities } from '../responsibility-routes';
 import { registerFamilyRoutes } from '../family-routes';
 import { registerCheckIns } from '../check-ins-routes';
 import { registerFoodRoutes } from '../food-routes';
@@ -281,6 +282,7 @@ export async function accountRoutes(
   registerAnnualRoutes(app, pool, actor);
   registerEverydayRoutes(app, pool, actor);
   registerCalendarRoutes(app, pool, actor);
+  registerResponsibilities(app, pool, actor);
   registerFamilyRoutes(app, pool, actor);
   registerRecurrenceRoutes(app, pool, actor);
   registerWeeklyRoutes(app, pool, actor);

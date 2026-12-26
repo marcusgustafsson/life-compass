@@ -11,6 +11,7 @@
     "./exercises": "./src/exercises.ts",
     "./assessments": "./src/assessments.ts",
     "./sharing": "./src/sharing.ts",
+    "./responsibilities": "./src/responsibilities.ts",
     "./handoffs": "./src/handoffs.ts",
     "./direction": "./src/direction.ts",
     "./annual": "./src/annual.ts",
