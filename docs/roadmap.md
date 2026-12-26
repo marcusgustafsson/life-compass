@@ -32,7 +32,9 @@ The 2026-12-23 [development plan](../DEVELOPMENT_PLAN.md) owns the new phases 0�
 - [x] Phase 9 · [Local household sandbox and populated upgrade rehearsal](adr/0045-local-household-beta.md) verified with fictional data. [Run the beta](../infrastructure/beta/README.md).
 - [x] Phase 9 · [Private beta identity template for `https://samtid.app`](adr/0046-private-beta-identity.md) synthesized and tested locally. Live Cognito verification remains open.
 - [x] Phase 9 · [Single-host deployment package](adr/0047-samtid-host.md) and separate publisher template tested locally. [Host runbook](../infrastructure/host/README.md).
-- [ ] Phase 9 · Approve the account and cost, configure GitHub trust, deploy the reviewed commit, verify remote backup and recovery, DNS, MFA and household access in AWS.
+- [x] Phase 9 · Verified GitHub protection for `main` (required Actions check `quality`, including administrators) and the `beta` environment (only `main`, owner review required).
+- [ ] Phase 9 · Verify the expanded CI suite with two browser workers. The previous 30-minute job expired during Storybook after the browser tests passed. The new 50-minute budget includes the manual release rehearsal. Individual test deadlines and assertions are unchanged.
+- [ ] Phase 9 · AWS authentication pending. Provision the isolated member account, configure GitHub OIDC trust, deploy the reviewed commit and verify remote backup and recovery, DNS, MFA and household access in AWS.
 - [ ] Phase 9 · Hosted access, independent recovery, operational readiness and participant review remain open. Follow the individual acceptance gates in the development plan.
 
 ## Previous sequence · December 2026
