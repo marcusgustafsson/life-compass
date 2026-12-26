@@ -103,6 +103,10 @@ it('completes code + PKCE with validated issuer, state, nonce and verified email
         begin.flow.state,
     );
     const result = await provider.complete(callback, begin.flow);
+    // The five-minute identity token must not shorten the 90-day application session.
+    expect(result.expiresAt).toBeGreaterThan(
+      Date.now() + 89 * 24 * 60 * 60 * 1000,
+    );
     expect(result.identity).toMatchObject({
       issuer,
       subject: 'subject-1',
