@@ -48,10 +48,14 @@ afterAll(async () => {
 });
 function browser() {
   let cookie = '';
+  let setCookie = '';
   let csrf = '';
   return {
     get cookie() {
       return cookie;
+    },
+    get setCookie() {
+      return setCookie;
     },
     async request(
       method: 'GET' | 'POST' | 'DELETE',
@@ -66,7 +70,10 @@ function browser() {
         ...(payload ? { payload } : {}),
       });
       const set = response.headers['set-cookie'];
-      if (set) cookie = (Array.isArray(set) ? set[0]! : set).split(';')[0]!;
+      if (set) {
+        setCookie = Array.isArray(set) ? set[0]! : set;
+        cookie = setCookie.split(';')[0]!;
+      }
       if (url === '/api/session' && response.statusCode === 200)
         csrf = response.json().csrfToken;
       return response;
@@ -131,6 +138,20 @@ it('provisions idempotently, rotates sessions, supports skipping onboarding and 
   const b = browser();
   const account = await b.login('alex@example.test');
   expect(account.onboarded).toBe(false);
+  // Installed phone use: the session lasts 90 days rather than one hour.
+  const day = 24 * 60 * 60 * 1000;
+  const cookieExpiry = Date.parse(/Expires=([^;]+)/.exec(b.setCookie)![1]!);
+  expect(cookieExpiry).toBeGreaterThan(Date.now() + 89 * day);
+  expect(cookieExpiry).toBeLessThanOrEqual(Date.now() + 90 * day);
+  expect(b.setCookie).toContain('HttpOnly');
+  expect(
+    (
+      await control.query(
+        "SELECT 1 FROM kompass.auth_sessions WHERE data->>'actorId'=$1 AND NOT revoked AND expires_at BETWEEN now()+interval '89 days' AND now()+interval '90 days'",
+        [account.id],
+      )
+    ).rowCount,
+  ).toBe(1);
   expect((await b.request('POST', '/api/onboarding', {})).statusCode).toBe(200);
   const old = b.cookie;
   expect((await b.request('POST', '/auth/logout', {})).statusCode).toBe(200);
