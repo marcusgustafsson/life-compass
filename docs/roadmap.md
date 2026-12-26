@@ -35,7 +35,8 @@ The 2026-12-23 [development plan](../DEVELOPMENT_PLAN.md) owns the new phases 0�
 - [x] Phase 9 · Verified GitHub protection for `main` (required Actions check `quality`, including administrators) and the `beta` environment (only `main`, owner review required).
 - [x] Phase 9 · Expanded CI with two browser workers passed on the [branch](https://github.com/marcusgustafsson/life-compass/actions/runs/51936435595) and [PR](https://github.com/marcusgustafsson/life-compass/actions/runs/51936440189). The 50-minute budget includes the manual release rehearsal. Individual test deadlines and assertions are unchanged.
 - [x] Phase 9 · Isolated account, cost notifications, GitHub OIDC configuration, static address and restricted server ports verified. Tested the Ubuntu bootstrap on the server. An encrypted, versioned synthetic upload succeeded with the hybrid role under systemd. The same role could neither retrieve nor delete that object.
-- [ ] Phase 9 · Finish stack reconciliation and mandatory MFA, verify an actual release via GitHub OIDC, DNS, TLS, login and household access. Verify backup renewal, alerting and an independent restore before entering real data.
+- [x] Phase 9 · Both retained resources were imported into their stacks. Verified termination protection, mandatory authenticator MFA, an active Cognito domain and administrator-only enrollment on an empty pool.
+- [ ] Phase 9 · Verify a release via GitHub OIDC, DNS, TLS, login and household access. Verify backup renewal, alerting and an independent restore before entering real data.
 - [ ] Phase 9 · Hosted access, independent recovery, operational readiness and participant review remain open. Follow the individual acceptance gates in the development plan.
 
 ## Previous sequence · December 2026

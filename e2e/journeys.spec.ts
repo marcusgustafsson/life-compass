@@ -168,7 +168,12 @@ test('two new members keep private plans separate, collaborate on a task and rev
     await expect(preview).toContainText('Nöjdhet (1–10): 6');
     await expect(preview).not.toContainText(privateText);
     await preview.getByRole('button', { name: 'Bekräfta och dela' }).click();
-    await page
+    const saved = page
+      .getByRole('status')
+      .filter({ hasText: 'Delningen är sparad.' });
+    await expect(saved).toBeVisible();
+    await saved
+      .locator('..')
       .getByRole('link', { name: 'Delade reflektioner', exact: true })
       .click();
     const revoke = page.getByRole('button', { name: 'Återkalla delning' });
