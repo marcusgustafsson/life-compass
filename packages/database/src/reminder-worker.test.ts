@@ -257,3 +257,31 @@ it('handles an idle pool error generically and continues the next watch tick', a
     await pool.end();
   }
 });
+it('notifies after commit for delivered reminders only and ignores notification failures', async () => {
+  const commands: string[] = [];
+  const results = ['delivered', 'suppressed', 'delivered'];
+  const client = {
+    query: vi.fn(async (sql: string) => {
+      commands.push(sql);
+      return {
+        rows: sql.includes('deliver_reminder')
+          ? [{ result: results.shift() }]
+          : [],
+      };
+    }),
+    release: vi.fn(),
+  };
+  const pool = {
+    query: vi
+      .fn()
+      .mockResolvedValue({ rows: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] }),
+    connect: vi.fn().mockResolvedValue(client),
+  } as unknown as pg.Pool;
+  const notify = vi.fn(async (id: string) => {
+    expect(commands.at(-1)).toBe('COMMIT');
+    if (id === 'a') throw new Error('private push detail');
+  });
+  const counts = await runReminderBatch(pool, 50, undefined, notify);
+  expect(notify.mock.calls).toEqual([['a'], ['c']]);
+  expect(counts).toMatchObject({ delivered: 2, suppressed: 1, errors: 0 });
+});

@@ -28,6 +28,7 @@
     "./weekly": "./src/weekly.ts",
     "./weekly-reviews": "./src/weekly-reviews.ts",
     "./reminders": "./src/reminders.ts",
+    "./push": "./src/push.ts",
     "./finance": "./src/finance.ts",
     "./finance-snapshots": "./src/finance-snapshots.ts",
     "./finance-planning": "./src/finance-planning.ts",

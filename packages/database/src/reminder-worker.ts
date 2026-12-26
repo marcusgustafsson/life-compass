@@ -45,6 +45,7 @@ export async function runReminderBatch(
   pool: pg.Pool,
   limit = 50,
   signal?: AbortSignal,
+  notify?: (id: string) => Promise<void>,
 ): Promise<Counts> {
   if (!Number.isInteger(limit) || limit < 1 || limit > 50)
     throw new Error('INVALID_BATCH');
@@ -65,6 +66,7 @@ export async function runReminderBatch(
   for (const row of rows) {
     if (signal?.aborted) break;
     let c: pg.PoolClient | undefined;
+    let delivered = false;
     try {
       c = await pool.connect();
       await c.query('BEGIN');
@@ -81,6 +83,7 @@ export async function runReminderBatch(
       )
         throw new Error('INVALID_DELIVERY_RESULT');
       await c.query('COMMIT');
+      delivered = result === 'delivered';
       counts[
         result as 'delivered' | 'suppressed' | 'skipped' | 'retry' | 'failed'
       ]++;
@@ -97,6 +100,8 @@ export async function runReminderBatch(
     } finally {
       c?.release();
     }
+    // shortcut: best effort after commit, so a crash here loses the push but not the inbox entry; add an outbox if pushes must be guaranteed.
+    if (delivered) await notify?.(row.id).catch(() => {});
   }
   return counts;
 }
@@ -108,12 +113,15 @@ export async function runReminderLoop(
     report: (counts: Counts | { errors: number }) => void;
     wait?: (ms: number) => Promise<void>;
     verify?: () => Promise<void>;
+    notify?: (id: string) => Promise<void>;
   },
 ) {
   while (!options.signal.aborted) {
     try {
       await options.verify?.();
-      options.report(await runReminderBatch(pool, 50, options.signal));
+      options.report(
+        await runReminderBatch(pool, 50, options.signal, options.notify),
+      );
     } catch (error) {
       if (error instanceof Error && error.message === 'UNSAFE_DATABASE_ROLE')
         throw error;

@@ -7,6 +7,7 @@ export interface AuthConfig {
   clientId?: string;
   inviteSignup?: boolean;
   cognitoDomain?: string;
+  pushPublicKey?: string | undefined;
 }
 export function authConfig(env: NodeJS.ProcessEnv): AuthConfig {
   const mode = env.AUTH_MODE ?? 'disabled';
@@ -29,8 +30,17 @@ export function authConfig(env: NodeJS.ProcessEnv): AuthConfig {
     env.SESSION_SECRET ?? (local ? randomBytes(48).toString('base64url') : '');
   if (secret.length < 32)
     throw new Error('SESSION_SECRET must contain at least 32 characters');
+  // Public half only; the reminder worker alone holds the private key.
+  const pushPublicKey = env.VAPID_PUBLIC_KEY || undefined;
+  if (pushPublicKey && !/^B[A-Za-z0-9_-]{86}$/.test(pushPublicKey))
+    throw new Error('VAPID_PUBLIC_KEY must be an uncompressed P-256 point');
   if (mode !== 'cognito')
-    return { mode: mode as AuthConfig['mode'], origin: origin.origin, secret };
+    return {
+      mode: mode as AuthConfig['mode'],
+      origin: origin.origin,
+      secret,
+      pushPublicKey,
+    };
   const issuer = env.COGNITO_ISSUER ?? '';
   const cognitoDomain = env.COGNITO_DOMAIN ?? '';
   if (
@@ -55,5 +65,6 @@ export function authConfig(env: NodeJS.ProcessEnv): AuthConfig {
       env.INVITE_SIGNUP === 'true' &&
       issuer.startsWith('https://cognito-idp.eu-north-1.amazonaws.com/'),
     cognitoDomain,
+    pushPublicKey,
   };
 }

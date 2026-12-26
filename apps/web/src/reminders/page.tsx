@@ -21,6 +21,7 @@ import { Loading } from '../account/shared';
 import { WorkspaceFrame, ReadError, styles } from '../planning/shared';
 import { ReminderForm, ReminderError } from './forms';
 import { nm } from './messages';
+import { PushSetting } from './push';
 import css from './styles.module.css';
 export function RemindersPage({ session }: { session: Session }) {
   return (
@@ -240,6 +241,7 @@ function ReminderWorkspace({ id, session }: { id: string; session: Session }) {
             </Button>
           </div>
         </section>
+        <PushSetting csrf={session.csrfToken} />
         <ReminderError error={error} reload={() => void act(refresh)} />
         {notice && <p role="status">{notice}</p>}
         {data.preference.enabled && !editor && (
