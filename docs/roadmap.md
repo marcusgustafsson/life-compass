@@ -33,8 +33,10 @@ The 2026-12-23 [development plan](../DEVELOPMENT_PLAN.md) owns the new phases 0�
 - [x] Phase 9 · [Private beta identity template for `https://samtid.app`](adr/0046-private-beta-identity.md) synthesized and tested locally. Live Cognito verification remains open.
 - [x] Phase 9 · [Single-host deployment package](adr/0047-samtid-host.md) and separate publisher template tested locally. [Host runbook](../infrastructure/host/README.md).
 - [x] Phase 9 · Verified GitHub protection for `main` (required Actions check `quality`, including administrators) and the `beta` environment (only `main`, owner review required).
-- [ ] Phase 9 · Verify the expanded CI suite with two browser workers. The previous 30-minute job expired during Storybook after the browser tests passed. The new 50-minute budget includes the manual release rehearsal. Individual test deadlines and assertions are unchanged.
-- [ ] Phase 9 · AWS authentication pending. Provision the isolated member account, configure GitHub OIDC trust, deploy the reviewed commit and verify remote backup and recovery, DNS, MFA and household access in AWS.
+- [x] Phase 9 · Expanded CI with two browser workers passed on the [branch](https://github.com/marcusgustafsson/life-compass/actions/runs/51936435595) and [PR](https://github.com/marcusgustafsson/life-compass/actions/runs/51936440189). The 50-minute budget includes the manual release rehearsal. Individual test deadlines and assertions are unchanged.
+- [x] Phase 9 · Isolated account, cost notifications, GitHub OIDC configuration, static address and restricted server ports verified. Tested the Ubuntu bootstrap on the server. An encrypted, versioned synthetic upload succeeded with the hybrid role under systemd. The same role could neither retrieve nor delete that object.
+- [x] Phase 9 · Both retained resources were imported into their stacks. Verified termination protection, mandatory authenticator MFA, an active Cognito domain and administrator-only enrollment on an empty pool.
+- [ ] Phase 9 · Verify a release via GitHub OIDC, DNS, TLS, login and household access. Verify backup renewal, alerting and an independent restore before entering real data.
 - [ ] Phase 9 · Hosted access, independent recovery, operational readiness and participant review remain open. Follow the individual acceptance gates in the development plan.
 
 ## Previous sequence · December 2026

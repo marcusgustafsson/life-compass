@@ -463,13 +463,20 @@ test('discards year drafts and ignores a delayed old-year response after navigat
   await page.goBack();
   await entered;
   await page.getByRole('link', { name: 'Byt arbetsyta', exact: true }).click();
-  await page
-    .getByRole('link', {
-      name: 'Årsplan 2028 · Nästa års riktning',
-      exact: true,
-    })
-    .click();
-  release();
+  const nextPlan = page.getByRole('link', {
+    name: 'Årsplan 2028 · Nästa års riktning',
+    exact: true,
+  });
+  const nextPath = '/workspaces/' + user.personalWorkspaceId + '/year/2028';
+  try {
+    await expect(nextPlan).toHaveAttribute('href', nextPath);
+    // The overview can shift while its other panels load. Keep the old
+    // response pending until navigation to the selected plan has committed.
+    await nextPlan.press('Enter');
+    await expect(page).toHaveURL(system.url + nextPath);
+  } finally {
+    release();
+  }
   await expect(
     page.getByRole('heading', { name: 'Årsplan 2028', exact: true }),
   ).toBeVisible();

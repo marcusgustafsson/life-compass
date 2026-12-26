@@ -1,6 +1,8 @@
 # Samtid private host
 
-[Architecture and recovery boundaries](../../docs/adr/0047-samtid-host.md). The templates and rehearsal are local. The public GitHub repository does not imply a deployed environment. No private identity belongs in this directory.
+[Architecture and recovery boundaries](../../docs/adr/0047-samtid-host.md). See the [roadmap](../../docs/roadmap.md) for deployment progress. No private identity belongs in this directory.
+
+The [bootstrap script](bootstrap.sh) targets the x86-64 Ubuntu 24.04 image. The Ubuntu archive lacks an installation candidate for awscli. The AWS CLI snap requires a profile change that fails under the backup service's NoNewPrivileges setting. The script verifies the official Linux installer against the [AWS signing fingerprint](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) in a temporary keyring before unpacking it. Review any key rotation before changing the pinned fingerprint. On an existing server, check the change set for replacement before changing user data. Repair packages in place and preserve the database.
 
 ## Before provisioning
 
