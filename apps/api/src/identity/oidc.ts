@@ -1,6 +1,7 @@
 import * as oidc from 'openid-client';
 import type { Identity } from '@kompass/database/groups';
 import type { AuthConfig } from './config';
+import { sessionLifetime } from './session-store';
 import type { Session } from 'fastify';
 import { emailAddress } from '@kompass/contracts/accounts';
 export interface IdentityProvider {
@@ -88,7 +89,8 @@ export function oidcProvider(
               ? claims.name.trim().slice(0, 80)
               : email.split('@')[0]!.slice(0, 80),
         },
-        expiresAt: Math.min(claims.exp * 1000, Date.now() + 60 * 60 * 1000),
+        // The identity token only proves the sign-in; the application session outlives it.
+        expiresAt: Date.now() + sessionLifetime,
       };
     },
     logoutUrl() {
