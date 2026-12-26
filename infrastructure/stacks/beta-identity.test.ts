@@ -16,8 +16,10 @@ it('isolates the beta in Stockholm and keeps identities across replacements', ()
       AdminCreateUserConfig: { AllowAdminCreateUserOnly: true },
       UsernameAttributes: ['email'],
       AutoVerifiedAttributes: ['email'],
-      MfaConfiguration: 'ON',
-      EnabledMfas: ['SOFTWARE_TOKEN_MFA'],
+      MfaConfiguration: 'OFF',
+      Policies: {
+        SignInPolicy: { AllowedFirstAuthFactors: ['PASSWORD', 'EMAIL_OTP'] },
+      },
       DeletionProtection: 'ACTIVE',
       UserPoolTier: 'ESSENTIALS',
     },
@@ -33,6 +35,7 @@ it('limits the only public client to the code flow and exact apex HTTPS returns'
   );
   expect(clients).toHaveLength(1);
   expect(clients[0]?.Properties).toMatchObject({
+    ExplicitAuthFlows: ['ALLOW_USER_AUTH', 'ALLOW_REFRESH_TOKEN_AUTH'],
     AllowedOAuthFlowsUserPoolClient: true,
     AllowedOAuthFlows: ['code'],
     AllowedOAuthScopes: ['openid', 'email', 'profile'],
@@ -49,4 +52,62 @@ it('limits the only public client to the code flow and exact apex HTTPS returns'
     UseCognitoProvidedValues: true,
   });
   t.hasOutput('PublicOrigin', { Value: 'https://samtid.app' });
+});
+
+it('only enables signup alongside an invitation guard scoped to this user pool', () => {
+  const t = Template.fromStack(createBetaIdentity(new App(), true));
+  t.hasResourceProperties('AWS::Cognito::UserPool', {
+    AdminCreateUserConfig: { AllowAdminCreateUserOnly: false },
+    LambdaConfig: { PreSignUp: { 'Fn::GetAtt': ['InvitationGuard', 'Arn'] } },
+  });
+  t.hasResourceProperties('AWS::Lambda::Permission', {
+    Principal: 'cognito-idp.amazonaws.com',
+    Action: 'lambda:InvokeFunction',
+    SourceArn: { 'Fn::GetAtt': ['Members', 'Arn'] },
+    SourceAccount: { Ref: 'AWS::AccountId' },
+  });
+  t.resourceCountIs('AWS::IAM::Policy', 0);
+});
+
+it('rejects direct signups, failed invitation checks and redirects, and never auto-verifies email', async () => {
+  const { createRequire } = await import('node:module');
+  const { createHash } = await import('node:crypto');
+  const { vi } = await import('vitest');
+  const { handler } = createRequire(import.meta.url)('./invitation-guard.cjs');
+  const token = 'B'.repeat(43);
+  const hash = (s: string) => createHash('sha256').update(s).digest('hex');
+  const request = {
+    userAttributes: { email: 'Guest@example.test' },
+    validationData: { invitation: token },
+  };
+  const event = { triggerSource: 'PreSignUp_SignUp', request, response: {} };
+  const send = vi
+    .fn()
+    .mockResolvedValueOnce({ status: 404 })
+    .mockRejectedValueOnce(new Error('offline'))
+    .mockResolvedValueOnce({ status: 204 });
+  vi.stubGlobal('fetch', send);
+  try {
+    await expect(
+      handler({ ...event, request: { ...request, validationData: null } }),
+    ).rejects.toThrow();
+    await expect(
+      handler({ ...event, triggerSource: 'PreSignUp_ExternalProvider' }),
+    ).rejects.toThrow();
+    expect(send).not.toHaveBeenCalled();
+    await expect(handler(event)).rejects.toThrow();
+    await expect(handler(event)).rejects.toThrow();
+    expect(await handler(event)).toEqual({ ...event, response: {} });
+    expect(send).toHaveBeenCalledWith(
+      'https://samtid.app/api/invitation-check',
+      expect.objectContaining({
+        redirect: 'error',
+        headers: {
+          Authorization: 'Bearer ' + hash(hash(token) + ':guest@example.test'),
+        },
+      }),
+    );
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

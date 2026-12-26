@@ -2,6 +2,11 @@
 
 Updated: 2026-12-26. The [requirements](requirements.md) and next-generation brief define the active scope. A checked item means verified completion at its stated scope; documented architecture is not implemented security.
 
+## Private beta access
+
+- [x] Verified the existing account could sign in with email verification after switching the app to password or email code without required MFA.
+- [ ] [Invitation registration](adr/0048-invitation-signup.md) in progress. Local eligibility and signup tests cover invitation-only enrollment. Live activation and a second-person walkthrough remain unverified.
+
 ## Status vocabulary
 
 Planned → in progress → implemented/unverified → completed/verified. Blocked names the missing dependency. Only completed/verified items are checked. Deferred phases remain planned, not rejected. Expand later epics into file-level Red–Green–Refactor plans immediately before implementation.

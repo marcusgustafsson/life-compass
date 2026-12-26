@@ -345,3 +345,88 @@ it('closes direct signup on the private Cognito site before any provider request
     await hosted.close();
   }
 });
+
+it('allows enrollment only with a pending email-bound invite without revealing group or recipient', async () => {
+  const { createHash } = await import('node:crypto');
+  const hash = (s: string) => createHash('sha256').update(s).digest('hex');
+  const owner = browser();
+  await owner.login('invite-owner@example.test');
+  const group = (
+    await owner.request('POST', '/api/groups', { name: 'Privat grupp' })
+  ).json().id;
+  const endpoint = '/api/invitation-check';
+  const beta = buildApp({
+    probe: async () => {},
+    accounts: {
+      pool: runtime,
+      config: {
+        mode: 'cognito',
+        origin,
+        secret: 'fictional-test-session-secret-32-characters',
+        clientId: 'client',
+        inviteSignup: true,
+      },
+    },
+  });
+  try {
+    expect(
+      (await beta.inject({ url: '/api/session' })).json().inviteClientId,
+    ).toBe('client');
+    for (const outcome of ['revoked', 'expired', 'accepted']) {
+      const email = outcome + '@example.test';
+      const invite = (
+        await owner.request('POST', '/api/groups/' + group + '/invitations', {
+          email,
+        })
+      ).json();
+      const token = new URL(invite.url).pathname.split('/').pop()!;
+      const check = (address: string) =>
+        beta.inject({
+          url: endpoint,
+          headers: {
+            authorization: 'Bearer ' + hash(hash(token) + ':' + address),
+          },
+        });
+      expect((await check('other@example.test')).statusCode).toBe(404);
+      const result = await check(email);
+      expect(result.statusCode).toBe(204);
+      expect(result.body).toBe('');
+      expect(result.headers['cache-control']).toBe('no-store');
+      expect((await app.inject({ url: endpoint })).statusCode).toBe(404);
+      if (outcome === 'expired')
+        await control.query(
+          "UPDATE kompass.invitations SET created_at=now()-interval '9 days',expires_at=now()-interval '2 days' WHERE id=$1",
+          [invite.id],
+        );
+      else if (outcome === 'revoked')
+        expect(
+          (
+            await owner.request(
+              'POST',
+              '/api/groups/' + group + '/invitations/' + invite.id + '/revoke',
+              {},
+            )
+          ).statusCode,
+        ).toBe(200);
+      else {
+        const recipient = browser();
+        await recipient.login(email);
+        expect((await recipient.request('GET', '/api/groups')).json()).toEqual(
+          [],
+        );
+        expect(
+          (
+            await recipient.request(
+              'POST',
+              '/api/invitations/' + token + '/accept',
+              {},
+            )
+          ).statusCode,
+        ).toBe(200);
+      }
+      expect((await check(email)).statusCode).toBe(404);
+    }
+  } finally {
+    await beta.close();
+  }
+});

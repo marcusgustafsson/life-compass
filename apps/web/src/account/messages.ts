@@ -35,6 +35,29 @@ export const m = {
   continue: 'Fortsätt med testkonto',
   login: 'Logga in',
   signup: 'Skapa konto',
+  emailAddress: 'E-postadress',
+  createFromInvite: 'Du är inbjuden till Samtid',
+  registerNote:
+    'Använd mejladressen som din vän bjöd in. Den blir ditt användarnamn.',
+  choosePassword: 'Välj lösenord',
+  passwordHint:
+    'Minst 14 tecken med stor och liten bokstav, en siffra och ett specialtecken.',
+  verification: 'Bekräfta mejladress',
+  verificationCode: 'Kod från mejlet',
+  verificationNote: (email: string) =>
+    'Vi skickade en kod till ' +
+    email +
+    '. Skriv in den här för att bekräfta din adress.',
+  verified: 'Mejladressen är bekräftad',
+  verifiedNote:
+    'Logga in med lösenordet du valde. Sedan väljer du namn och ser vilken grupp du kan gå med i.',
+  loginContinue: 'Logga in och fortsätt',
+  existing: 'Har du redan ett konto?',
+  resend: 'Skicka ny kod',
+  resent: 'En ny kod har skickats.',
+  codeError:
+    'Koden stämmer inte eller har gått ut. Kontrollera mejlet eller be om en ny kod.',
+  exists: 'Adressen är redan registrerad. Logga in för att fortsätta.',
   privateLogin:
     'Samtid är privat. Logga in med det konto som du har fått en inbjudan till.',
   loginOrRegister: 'Logga in eller skapa konto',

@@ -51,6 +51,13 @@ export async function withActor<T>(
 }
 export function createGroupStore(pool: pg.Pool) {
   return {
+    async canRegisterInvitation(proof: string): Promise<boolean> {
+      const result = await pool.query<{ allowed: boolean }>(
+        'SELECT kompass.can_register_invitation($1) AS allowed',
+        [proof],
+      );
+      return result.rows[0]?.allowed === true;
+    },
     async provision(identity: Identity): Promise<string> {
       const result = await pool.query<{ id: string }>(
         'SELECT kompass.provision_identity($1,$2,$3,$4,$5) AS id',

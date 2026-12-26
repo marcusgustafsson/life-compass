@@ -1,3 +1,4 @@
+import { InvitationSignup } from './invitation-signup';
 import { PageHeading } from '../page-help';
 import type { Session } from '@kompass/contracts/accounts';
 import {
@@ -222,12 +223,27 @@ export function AccountPage({
 }
 export function SignInRequired({
   inviteOnly,
+  inviteClientId,
 }: {
+  inviteClientId?: string | undefined;
   inviteOnly?: boolean | undefined;
 }) {
   const invitation = useMatch('/join/:token');
   const location = useLocation(),
     fullPath = location.pathname + location.search;
+  if (
+    inviteOnly &&
+    inviteClientId &&
+    invitation?.params.token &&
+    returnPath.safeParse(location.pathname).success
+  )
+    return (
+      <InvitationSignup
+        key={invitation.params.token}
+        token={invitation.params.token}
+        clientId={inviteClientId}
+      />
+    );
   const path = returnPath.safeParse(fullPath).success
     ? fullPath
     : location.pathname;
