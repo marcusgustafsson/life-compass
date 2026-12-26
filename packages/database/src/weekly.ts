@@ -1,3 +1,4 @@
+import { readHandoffs } from './handoffs';
 import type pg from 'pg';
 import {
   weeklyGuide,
@@ -142,6 +143,11 @@ async function validateLinks(
       throw new Error('INVALID_INPUT');
   }
 }
+function parseGuide(row: pg.QueryResultRow) {
+  return weeklyGuide.parse(
+    row.notes == null ? { step: row.step, version: row.version } : row,
+  );
+}
 export function createWeeklyStore(pool: pg.Pool, now = () => new Date()) {
   return {
     context(actor: string, w: string) {
@@ -168,18 +174,24 @@ export function createWeeklyStore(pool: pg.Pool, now = () => new Date()) {
         const view = await readWeeklyProjection(c, w, week, now());
         if (view.plan) {
           const result = await c.query(
-            'SELECT step,version FROM kompass.weekly_guides WHERE workspace_id=$1 AND plan_id=$2',
+            'SELECT step,version,notes FROM kompass.weekly_guides WHERE workspace_id=$1 AND plan_id=$2',
             [w, view.plan.id],
           );
-          if (result.rows.length)
-            view.guide = weeklyGuide.parse(result.rows[0]);
+          if (result.rows.length) view.guide = parseGuide(result.rows[0]);
         }
+        // Live household logistics are independent of historical reviews.
+        view.handoffs = await readHandoffs(
+          c,
+          w,
+          week,
+          weekRange(week).toExclusive,
+        );
         return view;
       });
     },
     guide(actor: string, w: string, week: string, values: WeeklyGuideCommand) {
       weekDate.parse(week);
-      const { step, expectedVersion } = weeklyGuideCommand.parse(values);
+      const { step, expectedVersion, notes } = weeklyGuideCommand.parse(values);
       return withActor(pool, actor, async (c) => {
         await c.query('SELECT kompass.lock_content_workspace($1)', [w]);
         const group = await c.query(
@@ -202,13 +214,14 @@ export function createWeeklyStore(pool: pg.Pool, now = () => new Date()) {
                 [w, week],
               )
             : await c.query(
-                `UPDATE kompass.weekly_guides g SET step=$3,version=g.version+1 FROM kompass.weekly_plans p
+                `UPDATE kompass.weekly_guides g SET step=$3,version=g.version+1,notes=coalesce($5::jsonb,g.notes),
+           notes_version=CASE WHEN $5::jsonb IS NOT NULL AND $5::jsonb IS DISTINCT FROM g.notes THEN g.version+1 ELSE g.notes_version END FROM kompass.weekly_plans p
            WHERE (g.workspace_id,g.plan_id)=(p.workspace_id,p.id) AND p.workspace_id=$1 AND p.week_start=$2 AND g.version=$4
-           RETURNING g.step,g.version`,
-                [w, week, step, expectedVersion],
+           RETURNING g.step,g.version,g.notes`,
+                [w, week, step, expectedVersion, notes ?? null],
               );
         if (!result.rowCount) throw new Error('CONFLICT');
-        return weeklyGuide.parse(result.rows[0]);
+        return parseGuide(result.rows[0]);
       });
     },
     save(actor: string, w: string, week: string, values: WeeklyPlanInput) {

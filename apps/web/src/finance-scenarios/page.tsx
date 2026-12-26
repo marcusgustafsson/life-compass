@@ -1,3 +1,4 @@
+import { PageHeading } from '../page-help';
 import { SavingsInput, SavingsSource } from './savings-input';
 import type { SavingsPreview } from './savings-input-model';
 import { sim } from './savings-input-messages';
@@ -148,7 +149,7 @@ export function Calculator({
   return (
     <>
       <header className={css.header}>
-        <h1>{sm.title}</h1>
+        <PageHeading>{sm.title}</PageHeading>
         <p>{sm.intro}</p>
         <p>{sm.local}</p>
         <p>{sm.unchanged}</p>

@@ -22,7 +22,7 @@
   min-height: 44px;
   padding: var(--space-1);
   border: 1px solid var(--border);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-pill);
   background: var(--surface);
   color: var(--text);
   font: inherit;
@@ -37,4 +37,15 @@
 .month:focus-visible {
   outline: var(--focus-width) solid var(--focus);
   outline-offset: var(--space-1);
+}
+.month[data-family]::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 0.6rem;
+  height: 0.6rem;
+  background: var(--accent-text);
+  border: 2px solid var(--surface);
+  border-radius: 50%;
 }

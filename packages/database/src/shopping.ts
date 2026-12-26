@@ -122,7 +122,7 @@ export async function reconcileShopping(c: Client, w: string, week: string) {
       [w, week, reset.map((r) => r.id), reset.map((r) => r.requirement)],
     );
 }
-async function read(c: Client, w: string, week: string) {
+export async function readShoppingItems(c: Client, w: string, week: string) {
   const { rows, additions, dinners } = await project(c, w, week);
   const states = new Map((await marks(c, w, week)).map((m) => [m.item_key, m]));
   const items = rows.flatMap((row) => {
@@ -144,7 +144,7 @@ async function read(c: Client, w: string, week: string) {
   });
   return { items, additions, dinners };
 }
-async function linkedTask(c: Client, w: string, week: string) {
+export async function linkedTask(c: Client, w: string, week: string) {
   const link = (
     await c.query<{ task_id: string }>(
       'SELECT task_id FROM kompass.shopping_tasks WHERE workspace_id=$1 AND week_start=$2',
@@ -155,7 +155,7 @@ async function linkedTask(c: Client, w: string, week: string) {
 }
 async function response(c: Client, w: string, week: string) {
   return shoppingList.parse({
-    ...(await read(c, w, week)),
+    ...(await readShoppingItems(c, w, week)),
     task: await linkedTask(c, w, week),
     assignees: await workspaceAssignees(c, w),
   });
@@ -219,7 +219,7 @@ async function insertManual(
 async function apply(c: Client, w: string, week: string, cmd: ShoppingCommand) {
   if (cmd.action === 'assign') return assign(c, w, week, cmd);
   if (cmd.action === 'mark' || cmd.action === 'clear') {
-    const current = await read(c, w, week);
+    const current = await readShoppingItems(c, w, week);
     const byId = new Map(current.items.map((i) => [i.id, i]));
     const targets = cmd.action === 'clear' ? cmd.purchased : [cmd];
     const keys = targets.map((t) => t.id);
@@ -299,7 +299,7 @@ export function createShoppingStore(pool: pg.Pool) {
         ).rows[0].time_zone;
         const today = localDate(new Date(), zone);
         const week = normalizeWeek(today);
-        const { items, dinners } = await read(c, w, week);
+        const { items, dinners } = await readShoppingItems(c, w, week);
         const open = items.filter((i) => i.status === 'open');
         const linked = await linkedTask(c, w, week);
         const task =

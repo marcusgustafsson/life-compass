@@ -1,3 +1,4 @@
+import { Icon } from '../ui/icon';
 import { useId, useState } from 'react';
 import { Button, Field, Textarea, Select } from '@kompass/design-system';
 import {
@@ -24,6 +25,7 @@ type Props = {
   task: Task;
   asOf: string;
   personal: boolean;
+  source: string | undefined;
   reopen: Task['status'];
   save: (task: Task, changes: Patch) => Promise<void>;
   reload: () => Promise<void>;
@@ -32,6 +34,7 @@ export function ChecklistRow({
   task: t,
   asOf,
   personal,
+  source,
   reopen,
   save,
   reload,
@@ -53,7 +56,7 @@ export function ChecklistRow({
       ? t.dueDate === asOf
         ? l.dueToday
         : (late ? l.late : l.due) + ' ' + shortDate(t.dueDate, asOf)
-      : t.plannedDate
+      : !source && t.plannedDate
         ? t.plannedDate === asOf
           ? l.today
           : l.planned + ' ' + shortDate(t.plannedDate, asOf)
@@ -92,6 +95,7 @@ export function ChecklistRow({
             checked={done}
             aria-disabled={blocked}
             aria-label={t.title}
+            aria-describedby={source ? id + '-source' : undefined}
             onChange={(e) =>
               void change({ status: e.target.checked ? 'completed' : reopen })
             }
@@ -106,6 +110,12 @@ export function ChecklistRow({
             )}
           </span>
         </label>
+        {source && (
+          <span id={id + '-source'} className={css.source}>
+            <Icon name={personal ? 'lock' : 'people'} />
+            {source}
+          </span>
+        )}
         <button
           className={css.chevron}
           type="button"

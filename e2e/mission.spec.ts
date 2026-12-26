@@ -146,8 +146,16 @@ test('separates personal and shared mission cards and keeps the group draft on c
   await panel.getByRole('button', { name: 'Avbryt' }).click();
   await expect(panel).toContainText('Gruppens senaste');
   await page.goto(system.url + '/overview');
-  const mine = page.getByRole('article', { name: 'Mitt liv' });
-  const ours = page.getByRole('article', { name: 'Hemmalaget' });
+  const mine = page.getByRole('region', { name: 'Mitt livsuppdrag' });
+  const ours = page.getByRole('region', { name: 'Vårt livsuppdrag' });
+  await expect(mine.getByRole('link')).toHaveAttribute(
+    'href',
+    '/workspaces/' + u.personalWorkspaceId + '/compass',
+  );
+  await expect(ours.getByRole('link')).toHaveAttribute(
+    'href',
+    '/workspaces/' + group + '/compass',
+  );
   await expect(mine).toContainText('Privat riktning');
   await expect(ours).toContainText('Gruppens senaste');
   await expect(mine).not.toContainText('Gruppens senaste');
@@ -253,4 +261,88 @@ test('discards the visible group mission and draft when history detects revoked 
   } finally {
     await owner.close();
   }
+});
+
+test('opens workspace compass titles on demand in overview, week and year', async ({
+  page,
+  system,
+}) => {
+  const base = system.url;
+  const me = await login(page, base, 'alex@example.test');
+  const g = await command(page, base, '/api/groups', { name: 'Hemma' });
+  const { workspaceId } = await (
+    await page.request.get(base + '/api/groups/' + g.id)
+  ).json();
+  const kinds = ['value', 'role', 'principle', 'vision'];
+  const scopes = [
+    [workspaceId, 'Familj', 'Vårt livsuppdrag'],
+    [me.personalWorkspaceId, 'Personligt', 'Mitt livsuppdrag'],
+  ] as const;
+  for (const [id, prefix] of scopes) {
+    for (const kind of ['mission', ...kinds])
+      await command(page, base, '/api/workspaces/' + id + '/compass', {
+        kind,
+        title: prefix + ' ' + kind,
+        description: 'Längre text ' + kind,
+      });
+  }
+  for (const [id, prefix, label] of scopes) {
+    for (const path of [
+      '/overview',
+      '/workspaces/' + id + '/week',
+      '/workspaces/' + id + '/year/2026',
+    ]) {
+      await page.goto(base + path);
+      const card = page.getByRole('region', { name: label });
+      await expect(card).toContainText(prefix + ' mission');
+      const toggle = card.getByText('Värderingar, roller och principer', {
+        exact: true,
+      });
+      await expect(toggle).toBeVisible();
+      await expect(card).not.toContainText(prefix + ' value');
+      await toggle.press('Enter');
+      for (const kind of kinds)
+        await expect(card).toContainText(prefix + ' ' + kind);
+      await expect(card).not.toContainText(
+        prefix === 'Familj' ? 'Personligt' : 'Familj value',
+      );
+      await expect(card).not.toContainText('Längre text role');
+      await expect(toggle).toBeFocused();
+      const clearance = await toggle.evaluate((summary) => {
+        const outline = getComputedStyle(summary);
+        const bottom =
+          summary.getBoundingClientRect().bottom +
+          parseFloat(outline.outlineWidth) +
+          parseFloat(outline.outlineOffset);
+        return summary.nextElementSibling!.getBoundingClientRect().top - bottom;
+      });
+      expect(clearance).toBeGreaterThanOrEqual(0);
+      await toggle.press('Enter');
+      await expect(card).not.toContainText(prefix + ' value');
+    }
+  }
+});
+
+test('retries compass details without losing the visible mission', async ({
+  page,
+  system,
+}) => {
+  const base = system.url;
+  const me = await login(page, base, 'alex@example.test');
+  const path = '/api/workspaces/' + me.personalWorkspaceId + '/compass';
+  await command(page, base, path, { kind: 'mission', title: 'Vara här' });
+  await command(page, base, path, { kind: 'value', title: 'Vänlighet' });
+  await page.goto(base + '/overview');
+  const card = page.getByRole('region', { name: 'Mitt livsuppdrag' });
+  await expect(card).toContainText('Vara här');
+  await page.route('**' + path, (r) => r.abort(), { times: 1 });
+  await card.getByText('Värderingar, roller och principer').press('Enter');
+  await expect(card.getByRole('alert')).toContainText(
+    'Livskompassen kunde inte hämtas.',
+  );
+  await expect(card).toContainText('Vara här');
+  await card
+    .getByRole('button', { name: 'Hämta Livskompassen igen' })
+    .press('Enter');
+  await expect(card).toContainText('Vänlighet');
 });

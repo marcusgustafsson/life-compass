@@ -1,3 +1,5 @@
+import { ReflectionResult } from './reflection-editor';
+import { WheelStep } from './wheel-step';
 import { c } from './conversation-messages';
 import { ConversationGoal } from './conversation-goal';
 import { TimeComparison } from './exercise-time';
@@ -8,6 +10,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { compassItem, compassSchema } from '@kompass/contracts/planning';
 import {
   exerciseCopy,
+  isReflection,
   publishedResult,
   type ExerciseSession,
 } from '@kompass/contracts/exercises';
@@ -261,6 +264,8 @@ export function ExerciseResult(
 ) {
   const { saved, session, id } = props;
   const personal = session.user!.personalWorkspaceId === id;
+  if (isReflection(saved.kind))
+    return <ReflectionResult {...props} kind={saved.kind} />;
   const sharedMission = !personal && saved.kind === 'mission';
   const topic = sharedMission ? saved.entries[0] : undefined;
   return (
@@ -334,6 +339,13 @@ export function ExerciseResult(
             <Link to={'/workspaces/' + id + '/goals'}>{x.goals}</Link>
           </div>
         </section>
+      )}
+      {saved.nextAction.trim() && props.view.destination?.id === id && (
+        <WheelStep
+          workspace={props.view.destination}
+          step={saved.nextAction}
+          session={session}
+        />
       )}
       {personal && <Share {...props} />}
       <Button onClick={props.close}>{x.all}</Button>

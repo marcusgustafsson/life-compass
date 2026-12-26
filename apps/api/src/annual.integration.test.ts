@@ -583,6 +583,23 @@ it('records explicit review periods with immutable revisions and own contributio
   expect(
     history.reviews.find((x: { id: string }) => x.id === first.id),
   ).toEqual(first);
+  const timeline = '/api/workspaces/' + w + '/history/2026';
+  const recorded = await get('bea', timeline);
+  expect(recorded.statusCode).toBe(200);
+  expect(recorded.json()).toMatchObject([
+    { kind: 'quarterly', theme: 'Ny riktning', revision: 2 },
+    {
+      kind: 'quarterly',
+      theme: 'Ursprunglig riktning',
+      revision: 1,
+      conclusion: input.conclusion,
+      nextSteps: input.nextSteps,
+      start: '2026-01-01',
+      end: '2026-03-31',
+      quarter: 'Tid för livet',
+    },
+  ]);
+  expect(recorded.body).not.toContain('Min röst');
   expect(second.json().snapshot.plan.theme).toBe('Ny riktning');
   expect(first.snapshot.plan.theme).toBe('Ursprunglig riktning');
   await expect(
@@ -601,6 +618,7 @@ it('records explicit review periods with immutable revisions and own contributio
   expect((await get('outsider', p + '/reviews')).statusCode).toBe(404);
   await store.removeMember(a.id, group, b.id);
   expect((await get('bea', p + '/reviews')).statusCode).toBe(404);
+  expect((await get('bea', timeline)).statusCode).toBe(404);
   expect(
     (await post('bea', p + '/reviews', { ...input, expectedPlanVersion: 5 }))
       .statusCode,
@@ -759,4 +777,106 @@ it('returns one authorized annual view whose plan version, goal state, milestone
     'Aktuell reflektion',
   );
   expect((await get('bea', p + '/view')).statusCode).toBe(404);
+});
+
+it('isolates undated dreams, active ideas, links and transactional goal conversion', async () => {
+  const a = identities.alex!,
+    b = identities.bea!,
+    g = await store.create(a.id, 'Våra drömmar'),
+    token = randomUUID().replaceAll('-', '').repeat(2);
+  await store.createInvitation(a.id, g, 'bea@example.test', token);
+  await store.acceptInvitation(b.id, token);
+  const w = (await store.detail(a.id, g))!.workspaceId,
+    path = '/api/workspaces/' + w,
+    dreams = path + '/dreams';
+  const input = {
+    id: randomUUID(),
+    title: 'Bo nära havet',
+    motivation: 'Tid vid vattnet',
+    savingsId: null,
+    goalId: null,
+  };
+  const saved = await post('alex', dreams, input);
+  expect(saved.statusCode).toBe(200);
+  expect(saved.json()).toMatchObject({ ...input, version: 1, archived: false });
+  expect((await post('bea', dreams, input)).json()).toEqual(saved.json());
+  expect(
+    (await post('alex', dreams, { ...input, title: '   ' })).statusCode,
+  ).toBe(400);
+  expect((await get('bea', dreams)).json().dreams).toEqual([saved.json()]);
+  const privateGoal = (
+    await post('alex', root('alex') + '/goals', goal())
+  ).json();
+  const savingsId = randomUUID();
+  await withActor(runtime, a.id, async (c) => {
+    await c.query(
+      "INSERT INTO kompass.savings_plans(id,workspace_id,title,note,currency,amount,start_month,initial_payload) VALUES($1,$2,'Stuga','Hemlig summa','SEK',120,'2027-01','{}')",
+      [savingsId, w],
+    );
+  });
+  for (const [url, refs] of [
+    [dreams, { goalId: privateGoal.id }],
+    [root('alex') + '/dreams', { savingsId }],
+  ] as const)
+    expect(
+      (await post('alex', url, { ...input, ...refs, id: randomUUID() }))
+        .statusCode,
+    ).toBe(400);
+  expect((await get('alex', dreams)).body).not.toContain('Hemlig summa');
+  const resource = dreams + '/' + input.id;
+  const results = await Promise.all(
+    ['alex', 'bea'].map((person) =>
+      post(person, resource + '/goal', { expectedVersion: 1 }),
+    ),
+  );
+  expect(results.map((x) => x.statusCode).sort()).toEqual([200, 409]);
+  const view = (await get('alex', dreams)).json();
+  expect(view.goals).toEqual([
+    { id: view.dreams[0].goalId, title: input.title, archived: false },
+  ]);
+  expect(
+    (await post('alex', resource + '/goal', { expectedVersion: 2 })).statusCode,
+  ).toBe(409);
+  const edit = {
+    title: input.title,
+    motivation: 'Nära naturen',
+    archived: true,
+    goalId: view.goals[0].id,
+    savingsId,
+    expectedVersion: 2,
+  };
+  expect((await post('bea', resource + '/edit', edit)).json()).toMatchObject({
+    savingsId,
+    archived: true,
+    version: 3,
+  });
+  expect((await post('bea', resource + '/edit', edit)).statusCode).toBe(409);
+  expect((await get('alex', path + '/annual-ideas')).json()).toEqual([]);
+  const vision = (
+    await post('alex', path + '/compass', {
+      kind: 'vision',
+      title: 'Vår familj',
+    })
+  ).json();
+  expect((await get('alex', path + '/annual-ideas')).json()).toEqual([
+    { kind: 'vision', text: vision.title, goalId: null, context: null },
+  ]);
+  expect(
+    (await get('alex', root('alex') + '/annual-ideas')).body,
+  ).not.toContain('Vår familj');
+  await store.removeMember(a.id, g, b.id);
+  for (const person of ['outsider', 'bea']) {
+    for (const url of [dreams, path + '/annual-ideas', path + '/history/2027'])
+      expect((await get(person, url)).statusCode).toBe(404);
+    expect(
+      (await post(person, resource + '/edit', { ...edit, expectedVersion: 3 }))
+        .statusCode,
+    ).toBe(404);
+  }
+  await withActor(runtime, b.id, async (c) => {
+    expect(
+      (await c.query('SELECT * FROM kompass.dreams WHERE workspace_id=$1', [w]))
+        .rows,
+    ).toEqual([]);
+  });
 });

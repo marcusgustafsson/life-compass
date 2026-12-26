@@ -159,9 +159,9 @@ const fieldSelection = z
     (fields) => new Set(fields).size === fields.length,
     'Duplicate field',
   );
-const selection = z.object({ areaId: z.uuid(), fields: fieldSelection });
+const selection = z.strictObject({ areaId: z.uuid(), fields: fieldSelection });
 export const shareInput = z
-  .object({
+  .strictObject({
     destinationWorkspaceId: z.uuid(),
     expectedAuthorName: z.string().min(1).max(80),
     title: z.string().trim().min(1).max(80),
@@ -177,6 +177,12 @@ export const shareInput = z
       ? input.fields === undefined && input.areaIds === undefined
       : input.fields !== undefined;
   }, 'Use one selection format with unique areas');
+export const directShareInput = shareInput.safeExtend({
+  recipientId: z.uuid(),
+  expectedRecipientName: z.string().min(1).max(80),
+  selections: z.array(selection).min(1).max(30),
+});
+export type DirectShareInput = z.infer<typeof directShareInput>;
 export type ShareInput = z.infer<typeof shareInput>;
 const sharedScore = z.number().int().min(1).max(10).optional();
 const sharedNote = z.string().optional();
@@ -202,6 +208,12 @@ export const sharedCopy = z.object({
   destinationName: z.string(),
   entries: z.array(sharedEntry),
 });
+export const directCopy = sharedCopy.extend({
+  recipientId: z.uuid(),
+  recipientName: z.string(),
+});
+export const directCopies = z.object({ copies: z.array(directCopy) });
+export type DirectCopy = z.infer<typeof directCopy>;
 export const sharedCopies = z.object({ copies: z.array(sharedCopy) });
 export const assessmentParams = workspaceParams.extend({
   assessmentId: z.uuid(),

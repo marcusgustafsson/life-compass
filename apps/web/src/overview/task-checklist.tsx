@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, type RefObject, type ReactNode, useState } from 'react';
 import { Link } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Field, Select } from '@kompass/design-system';
@@ -24,47 +24,114 @@ import { ChecklistRow } from './checklist-row';
 import { list as l } from './checklist-messages';
 import css from './checklist.module.css';
 
+import { b } from './board-messages';
+import type { Board } from './board-data';
+type Timeline = {
+  week: Board | undefined;
+  input: RefObject<HTMLInputElement | null>;
+  onSaved: (task: Task) => void;
+  refreshWeek: () => Promise<unknown>;
+};
 export function TaskChecklist({
   session,
   initial,
   workspaces,
-}: {
+  pending,
+  error,
+  ...timeline
+}: Timeline & {
+  pending: boolean;
+  error: unknown;
   session: Session;
   initial: WorkspaceSummary;
   workspaces: WorkspaceSummary[];
 }) {
   const [selected, setSelected] = useState(initial.id);
+  const [whole, setWhole] = useState(false);
+  const today =
+    timeline.week?.tasks.filter(
+      (t) =>
+        !t.archived &&
+        t.status !== 'paused' &&
+        t.plannedDate === timeline.week?.asOf,
+    ) ?? [];
+  const daily = !whole && today.length > 0;
   const scope = workspaces.find((w) => w.id === selected) ?? initial;
+  const selector =
+    workspaces.length > 1 ? (
+      <Select
+        label={daily ? b.saveIn : l.scope}
+        value={scope.id}
+        onChange={(e) => {
+          setSelected(e.target.value);
+        }}
+      >
+        {workspaces.map((w) => (
+          <option key={w.id} value={w.id}>
+            {w.kind === 'personal'
+              ? selectorLabel(w, workspaces)
+              : sv.group(selectorLabel(w, workspaces))}
+          </option>
+        ))}
+      </Select>
+    ) : (
+      <strong>{selectorLabel(scope, workspaces)}</strong>
+    );
+  const privacy = (
+    <p className={css.meta}>
+      <Icon name={scope.kind === 'personal' ? 'lock' : 'people'} />
+      {scope.kind === 'personal' ? (daily ? b.private : l.private) : l.shared}
+    </p>
+  );
   return (
-    <section className={css.panel} aria-label={em.checklist}>
-      <div className={css.head}>
-        <h2>
-          <Icon name="tasks" />
-          {em.checklist}
-        </h2>
-        {workspaces.length > 1 ? (
-          <Select
-            label={l.scope}
-            value={scope.id}
-            onChange={(e) => setSelected(e.target.value)}
-          >
-            {workspaces.map((w) => (
-              <option key={w.id} value={w.id}>
-                {w.kind === 'personal'
-                  ? selectorLabel(w, workspaces)
-                  : sv.group(selectorLabel(w, workspaces))}
-              </option>
-            ))}
-          </Select>
-        ) : (
-          <strong>{selectorLabel(scope, workspaces)}</strong>
-        )}
-      </div>
-      <p className={css.meta}>
-        <Icon name={scope.kind === 'personal' ? 'lock' : 'people'} />
-        {scope.kind === 'personal' ? l.private : l.shared}
-      </p>
-      <WorkspaceTasks key={scope.id} session={session} id={scope.id} />
+    <section hidden={!!error} className={css.panel} aria-label={em.checklist}>
+      <Revalidation pending={pending} error={error}>
+        <div className={css.content}>
+          <div className={css.head}>
+            <h2>
+              <Icon name="tasks" />
+              {daily ? b.today : em.checklist}
+            </h2>
+            {daily ? (
+              <Button
+                className={css.quick}
+                onClick={() => timeline.input.current?.focus()}
+              >
+                {b.addToday}
+              </Button>
+            ) : (
+              selector
+            )}
+          </div>
+          {!daily && privacy}
+          <WorkspaceTasks
+            destination={
+              daily && (
+                <>
+                  <div className={css.head}>{selector}</div>
+                  {privacy}
+                </>
+              )
+            }
+            switchView={
+              today.length > 0 && (
+                <Button
+                  className={css.textButton}
+                  onClick={() => setWhole(!whole)}
+                >
+                  {daily ? b.all : b.today}
+                </Button>
+              )
+            }
+            key={scope.id}
+            session={session}
+            id={scope.id}
+            workspaces={workspaces}
+            daily={daily ? today : null}
+            {...timeline}
+          />
+        </div>
+      </Revalidation>
     </section>
   );
 }
@@ -80,7 +147,25 @@ function order(a: Task, b: Task) {
     a.title.localeCompare(b.title, 'sv-SE')
   );
 }
-function WorkspaceTasks({ session, id }: { session: Session; id: string }) {
+function WorkspaceTasks({
+  session,
+  id,
+  workspaces,
+  daily,
+  week,
+  destination,
+  switchView,
+  input,
+  onSaved,
+  refreshWeek,
+}: Timeline & {
+  session: Session;
+  id: string;
+  workspaces: WorkspaceSummary[];
+  daily: Task[] | null;
+  destination: ReactNode;
+  switchView: ReactNode;
+}) {
   const actor = session.user!.id;
   const client = useQueryClient();
   const queryKey = ['overview-tasks', actor, id];
@@ -104,20 +189,21 @@ function WorkspaceTasks({ session, id }: { session: Session; id: string }) {
   const [undo, setUndo] = useState<
     Record<string, { version: number; status: Task['status'] }>
   >({});
-  const input = useRef<HTMLInputElement>(null);
+
   useEffect(() => {
     if (accessDenied(query.error))
       window.dispatchEvent(new Event(accessChanged));
   }, [query.error]);
   const reload = async () => {
-    const result = await query.refetch();
+    const [result] = await Promise.all([query.refetch(), refreshWeek()]);
     if (result.isSuccess) setFailure(false);
   };
   const fallback = (
     <ReadError error={query.error} retry={() => void reload()} />
   );
   if (!query.data) return query.error ? fallback : <Loading />;
-  const { tasks, asOf } = query.data;
+  const asOf = daily && week ? week.asOf : query.data.asOf;
+  const tasks = daily ?? query.data.tasks;
   const previous = (t: Task) =>
     undo[t.id]?.version === t.version ? undo[t.id]?.status : undefined;
   const visible = tasks.filter((t) => !t.archived && t.status !== 'paused');
@@ -126,7 +212,9 @@ function WorkspaceTasks({ session, id }: { session: Session; id: string }) {
   const justChecked = (t: Task) => recent.has(t.id) && previous(t);
   const expandedList = expanded || showDone;
   const rows = visible
-    .filter((t) => t.status !== 'completed' || showDone || justChecked(t))
+    .filter(
+      (t) => daily || t.status !== 'completed' || showDone || justChecked(t),
+    )
     .sort((a, b) => {
       const bucket = (t: Task) =>
         t.status === 'completed' && showDone ? 0 : t.id === latest ? 1 : 2;
@@ -136,12 +224,18 @@ function WorkspaceTasks({ session, id }: { session: Session; id: string }) {
     const body = task
       ? taskUpdate.parse({ ...task, ...changes, expectedVersion: task.version })
       : changes;
+    const destination = task?.workspaceId ?? id;
+    const key = ['overview-tasks', actor, destination];
     const saved = await api(
-      endpoint + (task ? '/' + task.id + '/edit' : ''),
+      '/api/workspaces/' +
+        destination +
+        '/tasks' +
+        (task ? '/' + task.id + '/edit' : ''),
       taskSchema,
       { method: 'POST', csrf: session.csrfToken, body },
     );
-    if (saved.workspaceId !== id) throw new Error('Workspace mismatch');
+    if (saved.workspaceId !== destination)
+      throw new Error('Workspace mismatch');
     if (
       task &&
       saved.status === 'completed' &&
@@ -167,7 +261,8 @@ function WorkspaceTasks({ session, id }: { session: Session; id: string }) {
       done === 1
     )
       setShowDone(false);
-    client.setQueriesData<Read>({ queryKey, exact: true }, (old) => {
+    onSaved(saved);
+    client.setQueriesData<Read>({ queryKey: key, exact: true }, (old) => {
       if (!old) return old;
       const existing = old.tasks.find((t) => t.id === saved.id);
       if (existing && existing.version > saved.version) return old;
@@ -178,10 +273,10 @@ function WorkspaceTasks({ session, id }: { session: Session; id: string }) {
           : [saved, ...old.tasks],
       };
     });
-    if (client.isFetching({ queryKey }))
-      void client.invalidateQueries({ queryKey });
-    for (const key of ['everyday-summary', 'everyday'])
-      void client.invalidateQueries({ queryKey: [key, actor, id] });
+    if (client.isFetching({ queryKey: key }))
+      void client.invalidateQueries({ queryKey: key });
+    for (const prefix of ['everyday-summary', 'everyday'])
+      void client.invalidateQueries({ queryKey: [prefix, actor, destination] });
     setNotice(
       !task
         ? l.added(saved.title)
@@ -192,6 +287,51 @@ function WorkspaceTasks({ session, id }: { session: Session; id: string }) {
             : l.reopened(saved.title),
     );
   }
+  const composer = (
+    <>
+      {destination}{' '}
+      <form
+        className={css.create}
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (saving || !title.trim()) return;
+          setSaving(true);
+          setFailure(false);
+          try {
+            await save(null, {
+              title: title.trim(),
+              ...(daily ? { plannedDate: asOf, status: 'planned' } : {}),
+            });
+            setTitle('');
+            input.current?.focus();
+          } catch {
+            setFailure(true);
+          } finally {
+            setSaving(false);
+          }
+        }}
+      >
+        <Field
+          ref={input}
+          label={em.newTask}
+          placeholder={l.example}
+          value={title}
+          readOnly={saving}
+          onChange={(e) => setTitle(e.target.value)}
+          required
+          maxLength={80}
+        />
+        <Button type="submit" disabled={saving || !title.trim()}>
+          {l.add}
+        </Button>
+      </form>
+      {failure && (
+        <div role="alert">
+          {l.failed} <Button onClick={() => void reload()}>{em.reload}</Button>
+        </div>
+      )}
+    </>
+  );
   return (
     <Revalidation
       pending={query.isFetching}
@@ -200,47 +340,11 @@ function WorkspaceTasks({ session, id }: { session: Session; id: string }) {
       fallback={query.error ? fallback : undefined}
     >
       <div className={css.body}>
-        <form
-          className={css.create}
-          onSubmit={async (e) => {
-            e.preventDefault();
-            if (saving || !title.trim()) return;
-            setSaving(true);
-            setFailure(false);
-            try {
-              await save(null, { title: title.trim() });
-              setTitle('');
-              input.current?.focus();
-            } catch {
-              setFailure(true);
-            } finally {
-              setSaving(false);
-            }
-          }}
-        >
-          <Field
-            ref={input}
-            label={em.newTask}
-            placeholder={l.example}
-            value={title}
-            readOnly={saving}
-            onChange={(e) => setTitle(e.target.value)}
-            required
-            maxLength={80}
-          />
-          <Button type="submit" disabled={saving || !title.trim()}>
-            {l.add}
-          </Button>
-        </form>
-        {failure && (
-          <div role="alert">
-            {l.failed}{' '}
-            <Button onClick={() => void reload()}>{em.reload}</Button>
-          </div>
-        )}
+        {!daily && composer}
         <div className={css.line}>
           <strong>{l.remaining(open)}</strong>
-          {done > 0 && (
+          {switchView}
+          {!daily && done > 0 && (
             <Button
               className={css.textButton}
               aria-pressed={showDone}
@@ -265,7 +369,15 @@ function WorkspaceTasks({ session, id }: { session: Session; id: string }) {
                 key={t.id}
                 task={t}
                 asOf={asOf}
-                personal={session.user!.personalWorkspaceId === id}
+                personal={session.user!.personalWorkspaceId === t.workspaceId}
+                source={
+                  daily && workspaces.length > 1
+                    ? selectorLabel(
+                        workspaces.find((w) => w.id === t.workspaceId)!,
+                        workspaces,
+                      )
+                    : undefined
+                }
                 reopen={previous(t) ?? 'planned'}
                 save={save}
                 reload={reload}
@@ -273,6 +385,7 @@ function WorkspaceTasks({ session, id }: { session: Session; id: string }) {
             ))}
           </ul>
         )}
+        {daily && composer}
         <div className={css.line}>
           {!showDone && rows.length > 5 && (
             <Button

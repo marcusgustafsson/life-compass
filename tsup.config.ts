@@ -1,7 +1,13 @@
 import { defineConfig } from 'tsup';
 export default defineConfig({
-  entry: ['apps/api/src/server.ts'],
+  entry: {
+    'verify-upgrade': 'infrastructure/host/verify-upgrade.ts',
+    reminders: 'infrastructure/host/reminders.ts',
+    server: 'apps/api/src/server.ts',
+    'migrate-cli': 'packages/database/src/migrate-cli.ts',
+  },
   format: ['esm'],
+  splitting: false,
   outDir: 'apps/api/dist',
   noExternal: [/^@kompass\//],
   external: [

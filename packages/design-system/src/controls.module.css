@@ -4,7 +4,7 @@
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--control-border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   min-height: var(--control-height);
   padding: var(--space-3) var(--space-6);
   cursor: pointer;

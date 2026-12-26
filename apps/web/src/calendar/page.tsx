@@ -1,3 +1,11 @@
+import { HandoffBoard } from './handoffs';
+import { rides } from './handoff-messages';
+import { weekDate } from '@kompass/contracts/weekly';
+import { ChoreAction } from './chore';
+import { rm } from '../recurrence/messages';
+import { taskSchema, taskUpdate } from '@kompass/contracts/everyday';
+import { useQueryClient } from '@tanstack/react-query';
+import { PageHeading } from '../page-help';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
@@ -135,6 +143,7 @@ function Calendar({
     root = '/api/workspaces/' + id + '/calendar';
   const editor = useEditor<CalendarEvent | null>(),
     [showArchived, setShowArchived] = useState(false);
+  const client = useQueryClient();
   const operation = useRef(new AbortController());
   const trigger = useRef<HTMLElement | null>(null);
   const create = useRef<HTMLButtonElement>(null);
@@ -213,18 +222,27 @@ function Calendar({
     ) : query.error ? (
       <ReadError error={query.error} retry={() => void query.refetch()} />
     ) : undefined;
+  const canCreate =
+    data && !query.error && !query.isFetching && editor.value === undefined;
   return (
     <>
       <div className={css.top}>
-        <h1>{cm.title}</h1>
-        {data &&
-          !query.error &&
-          !query.isFetching &&
-          editor.value === undefined && (
+        <PageHeading firstStep={canCreate ? create : undefined}>
+          {cm.title}
+        </PageHeading>
+        {canCreate && (
+          <div className={styles.actions}>
+            <Link
+              to={'/workspaces/' + id + '/recurrence'}
+              state={{ chore: date < today ? today : date }}
+            >
+              {rm.chore}
+            </Link>
             <Button ref={create} onClick={() => openEditor(null)}>
               {cm.newEvent}
             </Button>
-          )}
+          </div>
+        )}
       </div>
       {mode !== 'week' && <p className={styles.lead}>{cm.intro}</p>}
       <div className={css.toolbar}>
@@ -299,6 +317,23 @@ function Calendar({
           error={query.error}
           fallback={failure}
         >
+          {id.toLowerCase() !== session.user!.personalWorkspaceId &&
+            weekDate.safeParse(calendarRange(date, 'week').from).success &&
+            (mode === 'week' ? (
+              <HandoffBoard
+                key={id + range.from}
+                week={range.from}
+                id={id}
+                session={session}
+                zone={data.timeZone}
+                slots={data.handoffs ?? []}
+                members={data.assignees}
+              />
+            ) : (
+              <Link to={calendarPath(id, date, 'week')}>
+                {rides.title} · {rides.calendar}
+              </Link>
+            ))}
           {mode !== 'week' && (
             <p className={styles.meta}>
               {cm.displayZone}: {data.timeZone} · {range.from} –{' '}
@@ -363,18 +398,55 @@ function Calendar({
               }}
             />
           ) : null}
-          {mode === 'week' ? (
-            <Week
-              data={data}
-              id={id}
-              actor={session.user!.id}
-              date={date}
-              today={today}
-              edit={openEditor}
-            />
-          ) : (
-            <CalendarViews data={data} id={id} mode={mode} edit={openEditor} />
-          )}
+          <ChoreAction.Provider
+            value={async (task) => {
+              const signal = operation.current.signal;
+              try {
+                await api(
+                  '/api/workspaces/' + id + '/tasks/' + task.id + '/edit',
+                  taskSchema,
+                  {
+                    method: 'POST',
+                    csrf: session.csrfToken,
+                    body: taskUpdate.parse({
+                      ...task,
+                      expectedVersion: task.version,
+                      status:
+                        task.status === 'completed' ? 'planned' : 'completed',
+                    }),
+                  },
+                  signal,
+                );
+              } finally {
+                if (!signal.aborted)
+                  await Promise.all(
+                    ['calendar', 'everyday', 'weekly'].map((key) =>
+                      client.invalidateQueries({
+                        queryKey: [key, session.user!.id, id],
+                      }),
+                    ),
+                  );
+              }
+            }}
+          >
+            {mode === 'week' ? (
+              <Week
+                data={data}
+                id={id}
+                actor={session.user!.id}
+                date={date}
+                today={today}
+                edit={openEditor}
+              />
+            ) : (
+              <CalendarViews
+                data={data}
+                id={id}
+                mode={mode}
+                edit={openEditor}
+              />
+            )}
+          </ChoreAction.Provider>
           <label className={styles.check}>
             <input
               type="checkbox"

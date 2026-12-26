@@ -1,15 +1,17 @@
+const brand = 'Samtid';
 export const sv = {
   dashboard: 'Överblick',
-  progress: 'Uppföljning',
+  progress: 'Reflektion',
   compass: 'Livskompassen',
   wheel: 'Livshjulet',
   year: 'Årshjulet',
-  reflections: 'Reflektioner',
+  tasksAndLists: 'Uppgifter & checklistor',
   combined: 'Samlad vy',
   group: (name: string) => 'Vårt liv · ' + name,
   shortcuts: 'Genvägar till Mitt liv',
-  settings: 'Profil och inställningar',
-  membership: 'Grupper och medlemskap',
+  settings: 'Inställningar',
+  profile: 'Min profil',
+  membership: 'Hushåll och grupper',
   retryWorkspaces: 'Hämta arbetsytor igen',
   skip: 'Hoppa till innehåll',
   menu: 'Meny',
@@ -21,11 +23,12 @@ export const sv = {
   planning: 'Livsplanering',
   previewContext: 'Förhandsvisning',
   noWorkspace: 'Ingen arbetsyta vald',
-  brand: 'Kompass',
+  brand,
   eyebrow: 'ETT LIV MED RIKTNING',
   title: 'Mer plats för det som betyder något.',
   introduction:
-    'En gemensam riktning börjar med utrymme för det egna livet. Här växer Kompass fram, steg för steg.',
+    brand +
+    ' hjälper dig och dina nära att prata om vad ni behöver och hitta tid för det som är viktigt för er.',
   preview: 'Första steget',
   previewDescription:
     'Grunden är på plats. Vi kontrollerar att anslutningen fungerar inför nästa steg.',

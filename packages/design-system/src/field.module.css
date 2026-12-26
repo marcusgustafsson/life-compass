@@ -13,11 +13,11 @@
   min-width: 0;
   font: inherit;
   min-height: var(--control-height);
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-4);
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--control-border);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-pill);
 }
 .field input:focus-visible,
 .field select:focus-visible,
@@ -41,5 +41,37 @@
 }
 
 .field textarea {
+  border-radius: var(--radius-card);
   resize: vertical;
+}
+
+.select {
+  position: relative;
+  min-width: 0;
+  width: 100%;
+}
+.select select {
+  box-sizing: border-box;
+  display: block;
+  text-overflow: ellipsis;
+}
+.select svg {
+  display: none;
+}
+@media (forced-colors: none) {
+  .field .select select:has(+ svg) {
+    appearance: none;
+    padding-inline-end: 40px;
+  }
+  .select select + svg {
+    display: block;
+    position: absolute;
+    pointer-events: none;
+    width: 16px;
+    height: 16px;
+    inset-inline-end: var(--space-4);
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text);
+  }
 }

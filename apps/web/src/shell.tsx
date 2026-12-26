@@ -68,9 +68,7 @@ export function Shell({
         }}
       >
         <div className={styles.brand}>
-          <span className={styles.mark}>
-            <Icon name="compass" />
-          </span>
+          <img src="/samtid.svg" alt="" width="32" height="32" />
           {sv.brand}
         </div>
         <button

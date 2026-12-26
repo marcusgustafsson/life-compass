@@ -312,3 +312,36 @@ it('keeps CSRF tokens from simultaneous tabs valid immediately after sign-in', a
     sessionReadBarrier = undefined;
   }
 });
+
+it('closes direct signup on the private Cognito site before any provider request', async () => {
+  const hosted = buildApp({
+    probe: async () => {},
+    accounts: {
+      pool: runtime,
+      config: {
+        mode: 'cognito',
+        origin: 'https://samtid.app',
+        secret: 'fictional-secret-at-least-32-characters',
+      },
+    },
+  });
+  try {
+    const signup = await hosted.inject('/auth/start?intent=signup');
+    expect(signup.statusCode).toBe(403);
+    expect(signup.headers.location).toBeUndefined();
+    const session = await hosted.inject({
+      url: '/api/session',
+      headers: { 'x-forwarded-proto': 'https' },
+    });
+    expect(session.json()).toMatchObject({
+      mode: 'cognito',
+      inviteOnly: true,
+      user: null,
+    });
+    expect(session.headers['set-cookie']).toEqual(
+      expect.stringContaining('Secure'),
+    );
+  } finally {
+    await hosted.close();
+  }
+});

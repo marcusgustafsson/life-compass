@@ -39,3 +39,37 @@ for (const variant of ['default', 'disabled'])
       ),
     ).toBe(true);
   });
+
+test('dropdown arrow stays centered and inset with space for long labels', async ({
+  page,
+}) => {
+  await page.goto('/iframe.html?id=components-select--default&viewMode=story');
+  const field = page.getByRole('combobox', { name: 'Visa arbetsyta' });
+  await expect(field).toBeVisible();
+  const arrow = page.locator('select + svg[aria-hidden="true"]');
+  await expect(arrow).toBeVisible();
+  for (const scale of ['100%', '200%']) {
+    await page.evaluate(
+      (value) => (document.documentElement.style.fontSize = value),
+      scale,
+    );
+    const box = (await field.boundingBox())!;
+    const mark = (await arrow.boundingBox())!;
+    expect(
+      Math.abs(box.y + box.height / 2 - mark.y - mark.height / 2),
+    ).toBeLessThan(1);
+    const inset = box.x + box.width - mark.x - mark.width;
+    expect(inset).toBeGreaterThanOrEqual(10);
+    expect(inset).toBeLessThanOrEqual(18);
+    expect(
+      await field.evaluate((node) =>
+        parseFloat(getComputedStyle(node).paddingInlineEnd),
+      ),
+    ).toBeGreaterThan(inset + mark.width);
+    await expect(arrow).toHaveCSS('pointer-events', 'none');
+    await expect(field).toHaveCSS('appearance', 'none');
+  }
+  await page.emulateMedia({ forcedColors: 'active' });
+  await expect(arrow).toBeHidden();
+  await expect(field).not.toHaveCSS('appearance', 'none');
+});

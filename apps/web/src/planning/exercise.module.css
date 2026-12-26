@@ -22,7 +22,7 @@
   min-height: var(--control-height);
   border: 1px solid var(--border);
   padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-pill);
   background: var(--surface-glass);
   text-decoration: none;
 }
@@ -146,9 +146,6 @@
   flex: 1 1 12rem;
   min-width: 0;
 }
-.chips button {
-  border-radius: 2rem;
-}
 .history {
   border-top: 1px solid var(--border);
   padding-top: var(--space-4);
@@ -191,7 +188,7 @@
 .jumps a {
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--border);
-  border-radius: 2rem;
+  border-radius: var(--radius-pill);
   color: var(--text);
   font-size: var(--text-small);
   text-decoration: none;
@@ -330,4 +327,45 @@
   display: grid;
   gap: var(--space-3);
   margin-top: var(--space-3);
+}
+.comparison {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: var(--space-4);
+  align-items: center;
+}
+.wheel {
+  display: block;
+  width: min(100%, 22rem);
+  margin-inline: auto;
+  color: var(--accent-text);
+}
+.ratings {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: var(--text-small);
+}
+.ratings caption {
+  font-weight: 600;
+  padding-block: var(--space-3);
+  text-align: start;
+}
+.ratings th,
+.ratings td {
+  text-align: center;
+  padding: var(--space-2) var(--space-1);
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.ratings th:first-child {
+  width: 54%;
+  text-align: start;
+  font-weight: 400;
+}
+
+.conversation button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
 }

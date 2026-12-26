@@ -174,72 +174,7 @@ export function createAnnualStore(pool: pg.Pool) {
     ) {
       return withActor(pool, actor, async (c) => {
         await c.query('SELECT kompass.lock_content_workspace($1)', [w]);
-        const old = id
-          ? (
-              await c.query(
-                'SELECT version,area_id,assignee_id,assignee_name FROM kompass.goals WHERE workspace_id=$1 AND id=$2',
-                [w, id],
-              )
-            ).rows[0]
-          : null;
-        if (id) expectVersion(old, expected!);
-        if (!old || old.area_id !== input.areaId)
-          await activeArea(c, w, input.areaId);
-        let assigneeName = old?.assignee_name ?? null;
-        if (!old || old.assignee_id !== (input.assigneeId ?? null)) {
-          const member = input.assigneeId
-            ? (await workspaceAssignees(c, w)).find(
-                (x) => x.id === input.assigneeId,
-              )
-            : null;
-          if (input.assigneeId && !member) throw new Error('INVALID_INPUT');
-          assigneeName = member?.name ?? null;
-        }
-        const values = [
-          w,
-          input.type,
-          input.title,
-          input.description,
-          input.motivation,
-          input.progressNote,
-          input.areaId,
-          input.status,
-          input.baseline,
-          input.current,
-          input.target,
-          input.unit,
-          input.startDate ?? null,
-          input.targetDate ?? null,
-          input.assigneeId ?? null,
-          assigneeName,
-          input.currency ?? null,
-          input.periodStart ?? null,
-          input.periodEnd ?? null,
-          input.currentCount ?? null,
-          input.targetCount ?? null,
-        ];
-        const saved = (
-          await c.query(
-            id
-              ? `UPDATE kompass.goals SET type=$2,title=$3,description=$4,motivation=$5,progress_note=$6,area_id=$7,status=$8,baseline=$9,current=$10,target=$11,unit=$12,start_date=$13,target_date=$14,assignee_id=$15,assignee_name=$16,currency=$17,period_start=$18,period_end=$19,current_count=$20,target_count=$21,archived=$22,version=version+1 WHERE workspace_id=$1 AND id=$23 RETURNING id`
-              : `INSERT INTO kompass.goals(workspace_id,type,title,description,motivation,progress_note,area_id,status,baseline,current,target,unit,start_date,target_date,assignee_id,assignee_name,currency,period_start,period_end,current_count,target_count) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21) RETURNING id`,
-            id ? [...values, archived, id] : values,
-          )
-        ).rows[0];
-        if (id)
-          await c.query(
-            'UPDATE kompass.annual_plans p SET version=version+1 WHERE workspace_id=$1 AND EXISTS(SELECT 1 FROM kompass.annual_plan_goals l WHERE l.workspace_id=p.workspace_id AND l.plan_id=p.id AND l.goal_id=$2)',
-            [w, id],
-          );
-        const result = (await readGoals(c, w)).find((g) => g.id === saved.id)!;
-        await appendGoalEvent(
-          c,
-          w,
-          result,
-          id ? 'updated' : 'created',
-          input.updateReason ?? '',
-        );
-        return result;
+        return saveGoalInTransaction(c, w, input, id, expected, archived);
       });
     },
     link(
@@ -278,4 +213,79 @@ export function createAnnualStore(pool: pg.Pool) {
       });
     },
   };
+}
+
+// The caller holds the workspace content lock throughout the write and event append.
+export async function saveGoalInTransaction(
+  c: pg.PoolClient,
+  w: string,
+  input: GoalInput,
+  id?: string,
+  expected?: number,
+  archived = false,
+) {
+  const old = id
+    ? (
+        await c.query(
+          'SELECT version,area_id,assignee_id,assignee_name FROM kompass.goals WHERE workspace_id=$1 AND id=$2',
+          [w, id],
+        )
+      ).rows[0]
+    : null;
+  if (id) expectVersion(old, expected!);
+  if (!old || old.area_id !== input.areaId)
+    await activeArea(c, w, input.areaId);
+  let assigneeName = old?.assignee_name ?? null;
+  if (!old || old.assignee_id !== (input.assigneeId ?? null)) {
+    const member = input.assigneeId
+      ? (await workspaceAssignees(c, w)).find((x) => x.id === input.assigneeId)
+      : null;
+    if (input.assigneeId && !member) throw new Error('INVALID_INPUT');
+    assigneeName = member?.name ?? null;
+  }
+  const values = [
+    w,
+    input.type,
+    input.title,
+    input.description,
+    input.motivation,
+    input.progressNote,
+    input.areaId,
+    input.status,
+    input.baseline,
+    input.current,
+    input.target,
+    input.unit,
+    input.startDate ?? null,
+    input.targetDate ?? null,
+    input.assigneeId ?? null,
+    assigneeName,
+    input.currency ?? null,
+    input.periodStart ?? null,
+    input.periodEnd ?? null,
+    input.currentCount ?? null,
+    input.targetCount ?? null,
+  ];
+  const saved = (
+    await c.query(
+      id
+        ? `UPDATE kompass.goals SET type=$2,title=$3,description=$4,motivation=$5,progress_note=$6,area_id=$7,status=$8,baseline=$9,current=$10,target=$11,unit=$12,start_date=$13,target_date=$14,assignee_id=$15,assignee_name=$16,currency=$17,period_start=$18,period_end=$19,current_count=$20,target_count=$21,archived=$22,version=version+1 WHERE workspace_id=$1 AND id=$23 RETURNING id`
+        : `INSERT INTO kompass.goals(workspace_id,type,title,description,motivation,progress_note,area_id,status,baseline,current,target,unit,start_date,target_date,assignee_id,assignee_name,currency,period_start,period_end,current_count,target_count) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21) RETURNING id`,
+      id ? [...values, archived, id] : values,
+    )
+  ).rows[0];
+  if (id)
+    await c.query(
+      'UPDATE kompass.annual_plans p SET version=version+1 WHERE workspace_id=$1 AND EXISTS(SELECT 1 FROM kompass.annual_plan_goals l WHERE l.workspace_id=p.workspace_id AND l.plan_id=p.id AND l.goal_id=$2)',
+      [w, id],
+    );
+  const result = (await readGoals(c, w)).find((g) => g.id === saved.id)!;
+  await appendGoalEvent(
+    c,
+    w,
+    result,
+    id ? 'updated' : 'created',
+    input.updateReason ?? '',
+  );
+  return result;
 }

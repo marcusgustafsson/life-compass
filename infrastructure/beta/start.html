@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="/samtid.svg" />
+    <title>Samtid · Lokal beta</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #22170f;
+        color: #fff9f1;
+        font:
+          1rem/1.5 system-ui,
+          sans-serif;
+      }
+      body::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        background:
+          linear-gradient(100deg, #1e130ffa 10%, #2c1b13e8 51%, #4628147a),
+          url('PHOTO_URL') center / cover;
+      }
+      main {
+        width: min(100% - 2.4rem, 65rem);
+        margin: auto;
+        padding: clamp(1.5rem, 5vh, 4rem) 0;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        font-size: 1.18rem;
+        letter-spacing: -0.03em;
+      }
+      header strong {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font:
+          550 1.4375rem/1.2 Inter,
+          ui-sans-serif,
+          -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        letter-spacing: -0.05em;
+      }
+      header small {
+        font-size: 0.84rem;
+        letter-spacing: 0.03em;
+        color: #ffe1bc;
+      }
+      h1 {
+        font:
+          400 clamp(2.4rem, 6.6vw, 5.25rem)/1.05 Georgia,
+          serif;
+        letter-spacing: -0.048em;
+        margin: clamp(2rem, 7vh, 5rem) 0 1rem;
+      }
+      em {
+        color: #ffd2af;
+      }
+      p {
+        max-width: 39rem;
+        color: #f5e1d3;
+        margin: 0;
+      }
+      fieldset {
+        margin: 2rem 0 1.25rem;
+        padding: 0;
+        border: 0;
+      }
+      legend {
+        font-weight: 600;
+        margin-bottom: 0.6rem;
+        padding: 0;
+      }
+      label {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        cursor: pointer;
+        min-height: 48px;
+        padding: 0.6rem 1.35rem;
+        border: 1px solid #ffffff73;
+        background: #281a14bf;
+        border-radius: 4rem;
+        margin-right: 0.45rem;
+      }
+      label:has(:checked) {
+        background: #ffe0c3;
+        color: #251811;
+      }
+      input {
+        accent-color: #753f23;
+        width: 1.1rem;
+        height: 1.1rem;
+        margin: 0;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.8rem;
+      }
+      button {
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+        position: relative;
+        background: #32221bda;
+        color: inherit;
+        padding: 1.25rem 3.2rem 1.25rem 1.35rem;
+        backdrop-filter: blur(16px);
+        border: 1px solid #ecc9ae59;
+        border-radius: 1.3rem;
+      }
+      button strong {
+        font-size: 1.15rem;
+        font-weight: 550;
+        letter-spacing: -0.02em;
+      }
+      button span {
+        display: block;
+        color: #ecd6c5;
+        font-size: 0.925rem;
+        margin-top: 0.32rem;
+      }
+      button::after {
+        content: '→';
+        position: absolute;
+        right: 1.2rem;
+        top: 1.05rem;
+        font-size: 1.5rem;
+        color: #ffd2af;
+      }
+      button:hover {
+        background: #513527;
+      }
+      button:focus-visible,
+      label:focus-within {
+        outline: 3px solid #f6e5ad;
+        outline-offset: 3px;
+      }
+      footer {
+        margin-top: 1.35rem;
+        font-size: 0.9rem;
+        color: #fff1e0;
+        max-width: 41rem;
+      }
+      [role='alert'] {
+        margin-top: 0.8rem;
+        background: #521c12;
+        color: white;
+      }
+      @media (max-width: 680px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        body::before {
+          background-image:
+            linear-gradient(#1e130fcf, #23150ef5), url('PHOTO_URL');
+        }
+        fieldset {
+          margin-top: 1.3rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <strong
+          ><img src="/samtid.svg" width="32" height="32" alt="" />Samtid</strong
+        ><small>Lokalt test · Hemma</small>
+      </header>
+      <h1>Vår tid <em>tillsammans</em></h1>
+      <p>
+        Använd bara påhittade uppgifter. Alla som använder datorn kan öppna båda
+        kontona.
+      </p>
+      <form>
+        <fieldset>
+          <legend>Vem vill du testa som?</legend>
+          <label
+            ><input
+              type="radio"
+              name="person"
+              value="Alex"
+              checked
+            />Alex</label
+          >
+          <label><input type="radio" name="person" value="Sam" />Sam</label>
+        </fieldset>
+        <div class="grid">
+          <button value="calendar">
+            <strong>Gemensam kalender</strong
+            ><span
+              >Boka tid ihop, planera hämtning och fördela återkommande
+              sysslor.</span
+            >
+          </button>
+          <button value="overview">
+            <strong>Våra uppgifter</strong
+            ><span>Se vad som behöver göras och bocka av en sak i taget.</span>
+          </button>
+          <button value="personal">
+            <strong>Mina livsövningar</strong
+            ><span>Börja med behov och värderingar i din egen arbetsyta.</span>
+          </button>
+          <button value="compass?exercises=1">
+            <strong>Våra livsövningar</strong>
+            <span
+              >Utforska vad ni vill göra mer plats för tillsammans. Båda kan
+              läsa och ändra utkastet.</span
+            >
+          </button>
+          <button value="my-relation">
+            <strong>Min relation</strong>
+            <span
+              >Fundera själv först. Du väljer vilka delar du vill dela med den
+              andra personen.</span
+            >
+          </button>
+          <button value="relationship">
+            <strong>Vårt relationshjul</strong
+            ><span
+              >Prata om hur ni har det. Skriv bara ner det ni båda vill spara i
+              gruppen.</span
+            >
+          </button>
+        </div>
+      </form>
+      <p role="alert"></p>
+      <footer>
+        Öppna samma sida i ett privat fönster för att testa det andra kontot
+        samtidigt. Sparade svar ligger kvar mellan omstarter.
+      </footer>
+    </main>
+    <script>
+      const form = document.querySelector('form');
+      window.addEventListener('pageshow', () => {
+        form.ariaBusy = 'false';
+        const selected = sessionStorage.getItem('beta-person');
+        if (selected === 'Sam' || selected === 'Alex')
+          form.elements.person.value = selected;
+      });
+      async function api(path, options) {
+        const response = await fetch('/api/' + path, {
+          cache: 'no-store',
+          ...options,
+        });
+        if (!response.ok) throw new Error();
+        return response.json();
+      }
+      form.onsubmit = async (event) => {
+        event.preventDefault();
+        if (form.ariaBusy === 'true') return;
+        form.ariaBusy = 'true';
+        const destination = event.submitter.value;
+        const displayName = new FormData(form).get('person');
+        const email = displayName.toLowerCase() + '@beta.test';
+        try {
+          let session = await api('session');
+          if (session.user?.email !== email) {
+            await api('development/accounts', {
+              method: 'POST',
+              headers: {
+                'content-type': 'application/json',
+                'x-csrf-token': session.csrfToken,
+              },
+              body: JSON.stringify({ email, displayName }),
+            });
+            if (typeof BroadcastChannel !== 'undefined') {
+              const channel = new BroadcastChannel('kompass-session-changed');
+              channel.postMessage('login');
+              channel.close();
+            }
+            session = await api('session');
+          }
+          if (session.user?.email !== email) throw new Error();
+          sessionStorage.setItem('beta-person', displayName);
+          if (destination === 'personal' || destination === 'my-relation') {
+            location.assign(
+              '/workspaces/' +
+                session.user.personalWorkspaceId +
+                (destination === 'personal'
+                  ? '/compass?exercises=1'
+                  : '/relationship'),
+            );
+            return;
+          }
+          const groups = (await api('overview')).workspaces.filter(
+            (w) => w.kind === 'group',
+          );
+          if (groups.length !== 1) {
+            location.assign('/overview');
+            return;
+          }
+          const id = groups[0].id;
+          location.assign(
+            destination === 'overview'
+              ? '/overview/' + id
+              : '/workspaces/' + id + '/' + destination,
+          );
+        } catch {
+          form.ariaBusy = 'false';
+          document.querySelector('[role=alert]').textContent =
+            'Det gick inte att öppna testkontot. Ladda om sidan och försök igen.';
+        }
+      };
+    </script>
+  </body>
+</html>

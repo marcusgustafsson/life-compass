@@ -265,3 +265,32 @@
     font-size: 0.75rem;
   }
 }
+
+.annual {
+  composes: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+}
+.annual time {
+  display: inline-block;
+}
+.annual .pair {
+  flex-wrap: wrap;
+}
+.annual .pair > div:last-child {
+  flex: 1 1 12rem;
+}
+.rows {
+  margin: 0;
+}
+.rows li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+}
+.rows p {
+  color: var(--text-muted);
+  font-size: var(--text-small);
+}

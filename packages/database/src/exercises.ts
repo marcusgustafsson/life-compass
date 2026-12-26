@@ -1,6 +1,10 @@
 import type pg from 'pg';
 import {
   exerciseSession,
+  projectAnswers,
+  isReflection,
+  directExercise,
+  type DirectExerciseInput,
   publishedResult,
   type ExerciseInput,
   type ExerciseShare,
@@ -11,6 +15,9 @@ import { requireWorkspace } from './planning';
 const columns = 'id,kind,step,answers,version,completed_at';
 const copyColumns =
   'id,kind,author_name AS "authorName",destination_name AS "destinationName",results,published_at AS "publishedAt"';
+const directedColumns =
+  'id,kind,definition_version AS "definitionVersion",author_id AS "authorId",recipient_id AS "recipientId",author_name AS "authorName",recipient_name AS "recipientName",destination_name AS "destinationName",fields,published_at AS "publishedAt"';
+const directDto = (row: pg.QueryResultRow) => directExercise.parse(copy(row));
 function session(row: pg.QueryResultRow) {
   return exerciseSession.parse({
     ...row.answers,
@@ -148,6 +155,7 @@ export function createExerciseStore(pool: pg.Pool) {
         );
         if (!snapshot.rowCount) throw new Error('NOT_FOUND');
         const saved = session(snapshot.rows[0]);
+        if (isReflection(saved.kind)) throw new Error('INVALID_INPUT');
         const results = input.indexes.map((i) => {
           const entry = saved.entries[i];
           if (!entry) throw new Error('INVALID_INPUT');
@@ -166,6 +174,90 @@ export function createExerciseStore(pool: pg.Pool) {
           [dest, actor, author, group.rows[0].name, saved.kind, results],
         );
         return copy(created.rows[0]);
+      });
+    },
+    send(actor: string, w: string, id: string, input: DirectExerciseInput) {
+      return withActor(pool, actor, async (c) => {
+        const source = (
+          await c.query('SELECT kind FROM kompass.workspaces WHERE id=$1', [w])
+        ).rows[0];
+        if (!source) throw new Error('NOT_FOUND');
+        if (source.kind !== 'personal') throw new Error('INVALID_INPUT');
+        const row = (
+          await c.query(
+            'SELECT ' +
+              columns +
+              ' FROM kompass.exercise_sessions WHERE workspace_id=$1 AND id=$2 AND completed_at IS NOT NULL',
+            [w, id],
+          )
+        ).rows[0];
+        if (!row) throw new Error('NOT_FOUND');
+        const saved = session(row);
+        const fields = projectAnswers(saved, input.fields);
+        await c.query('SELECT kompass.lock_content_workspace($1)', [
+          input.destinationWorkspaceId,
+        ]);
+        const pair = (
+          await c.query(
+            `SELECT g.id,g.name,a.display_name AS author,b.display_name AS recipient
+          FROM kompass.workspaces w JOIN kompass.groups g ON g.id=w.group_id
+          JOIN LATERAL kompass.group_member_names(g.id) a ON a.user_id=$2
+          JOIN LATERAL kompass.group_member_names(g.id) b ON b.user_id=$3 AND b.user_id<>a.user_id
+          WHERE w.id=$1`,
+            [input.destinationWorkspaceId, actor, input.recipientId],
+          )
+        ).rows[0];
+        if (!pair) throw new Error('NOT_FOUND');
+        if (
+          pair.author !== input.expectedAuthorName ||
+          pair.recipient !== input.expectedRecipientName
+        )
+          throw new Error('PREVIEW_CHANGED');
+        const created = await c.query(
+          `INSERT INTO kompass.directed_exercises(group_id,author_id,recipient_id,author_name,recipient_name,destination_name,kind,definition_version,fields)
+         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING ${directedColumns}`,
+          [
+            pair.id,
+            actor,
+            input.recipientId,
+            pair.author,
+            pair.recipient,
+            pair.name,
+            saved.kind,
+            saved.definitionVersion,
+            JSON.stringify(fields),
+          ],
+        );
+        return directDto(created.rows[0]);
+      });
+    },
+    directed(actor: string, w: string) {
+      return withActor(pool, actor, async (c) => {
+        const scope = (
+          await c.query(
+            'SELECT kind,group_id FROM kompass.workspaces WHERE id=$1',
+            [w],
+          )
+        ).rows[0];
+        if (!scope) throw new Error('NOT_FOUND');
+        const sent = scope.kind === 'personal';
+        const rows = await c.query(
+          `SELECT ${directedColumns} FROM kompass.directed_exercises
+          WHERE ${sent ? 'author_id=$1' : 'group_id=$1 AND $2 IN (author_id,recipient_id)'}
+          ORDER BY published_at DESC,id`,
+          sent ? [actor] : [scope.group_id, actor],
+        );
+        return { copies: rows.rows.map(directDto) };
+      });
+    },
+    revokeDirect(actor: string, id: string) {
+      return withActor(pool, actor, async (c) => {
+        const result = await c.query(
+          'DELETE FROM kompass.directed_exercises WHERE id=$1 AND author_id=$2',
+          [id, actor],
+        );
+        if (!result.rowCount) throw new Error('NOT_FOUND');
+        return { ok: true };
       });
     },
     revoke(actor: string, id: string) {

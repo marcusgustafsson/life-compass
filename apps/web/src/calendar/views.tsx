@@ -1,3 +1,6 @@
+import { SlotLabel } from './handoff-table';
+import { rides } from './handoff-messages';
+import { Chore } from './chore';
 import { DinnerLink } from './dinner-link';
 import { rm } from '../recurrence/messages';
 import type { CSSProperties } from 'react';
@@ -96,6 +99,8 @@ export function CalendarViews({
   return (
     <ol className={styles.days} data-mode={mode}>
       {data.days.map((day, index) => {
+        const ridesToday =
+          data.handoffs?.filter((s) => s.date === day.date) ?? [];
         const dinner = data.dinners?.find((d) => d.date === day.date);
         const events = data.events.filter(
           (event) => !event.archived && eventOnDay(event, day),
@@ -132,6 +137,16 @@ export function CalendarViews({
               </Link>
             </h2>
             <ul className={styles.entries}>
+              {ridesToday.map((slot) => (
+                <li className={styles.entry} key={slot.kind}>
+                  <Link to={calendarPath(id, day.date, 'week')}>
+                    {rides[slot.kind]}
+                  </Link>
+                  <p>
+                    <SlotLabel slot={slot} members={data.assignees} />
+                  </p>
+                </li>
+              ))}
               {dinner && (
                 <li className={styles.entry}>
                   <DinnerLink id={id} dinner={dinner} />
@@ -147,20 +162,26 @@ export function CalendarViews({
               ))}
               {tasks.map((task) => (
                 <li className={styles.entry} key={'task-' + task.id}>
-                  <Link
-                    to={
-                      '/workspaces/' +
-                      id +
-                      '/tasks' +
-                      (task.projectId ? '?project=' + task.projectId : '')
-                    }
-                    aria-label={cm.task(task.title)}
-                  >
-                    {task.title}
-                  </Link>
-                  <p>
-                    {em.tasks} · {em.statuses[task.status]}
-                  </p>
+                  {task.seriesId ? (
+                    <Chore task={task} />
+                  ) : (
+                    <>
+                      <Link
+                        to={
+                          '/workspaces/' +
+                          id +
+                          '/tasks' +
+                          (task.projectId ? '?project=' + task.projectId : '')
+                        }
+                        aria-label={cm.task(task.title)}
+                      >
+                        {task.title}
+                      </Link>
+                      <p>
+                        {em.tasks} · {em.statuses[task.status]}
+                      </p>
+                    </>
+                  )}
                 </li>
               ))}
               {milestones.map((m) => (
@@ -179,7 +200,8 @@ export function CalendarViews({
                 </li>
               ))}
             </ul>
-            {!dinner &&
+            {!ridesToday.length &&
+              !dinner &&
               !events.length &&
               !tasks.length &&
               !milestones.length && <p className={styles.empty}>{cm.empty}</p>}

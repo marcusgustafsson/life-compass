@@ -864,3 +864,129 @@ for (const kind of ['goal', 'plan', 'contribution', 'capture'] as const)
       );
     },
   );
+
+test('dream journey from a private wheel to a milestone and immutable quarterly history', async ({
+  page,
+  system,
+}) => {
+  const u = await login(page, system.url, 'dream@example.test'),
+    root = '/workspaces/' + u.personalWorkspaceId,
+    base = system.url;
+  const create = (path: string, data: object) =>
+    command(page, base, '/api' + root + path, data);
+  const area = await create('/compass', { kind: 'area', title: 'Vila' });
+  const other = await create('/compass', { kind: 'area', title: 'Frisk luft' });
+  const step = 'En kväll vid sjön',
+    dream = 'Bo vid vattnet';
+  await create('/assessments', {
+    title: 'Bara mina tankar',
+    assessedOn: '2026-02-02',
+    entries: [
+      {
+        areaId: area.id,
+        nextAction: step,
+        reflection: 'Känslig anteckning',
+        satisfaction: 5,
+      },
+      { areaId: other.id, satisfaction: 7 },
+    ],
+  });
+  const button = (name: string) =>
+    page.getByRole('button', { name, exact: true });
+  const check = async () => {
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    expect(
+      (
+        await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+          .analyze()
+      ).violations,
+    ).toEqual([]);
+  };
+  await page.goto(base + root + '/dreams');
+  await expect(button('Ny dröm')).toBeVisible({ timeout: 4000 });
+  await button('Ny dröm').click();
+  await page.getByLabel('Drömmens namn').fill(dream);
+  await button('Spara dröm').click();
+  await button('Gör till mål').click();
+  await button('Skapa och koppla mål').click();
+  await expect(button('Gör till mål')).toHaveCount(0);
+  await expect(page.getByText('Kopplat mål · ' + dream)).toBeVisible();
+  await check();
+  await page.goto(base + root + '/year/2026');
+  await button('Skapa årsplan').click();
+  await page
+    .getByLabel('Årets tema', { exact: true })
+    .fill('Vila nära naturen');
+  await button('Hämta inspiration').click();
+  await page
+    .getByLabel('Välj inspiration')
+    .selectOption({ label: 'Vila · 2026-02-02 · ' + step });
+  await page.getByLabel('Lägg till i').selectOption('priorities1');
+  await button('Lägg till i utkastet').click();
+  await expect(
+    page.getByLabel('Kvartalets prioriteringar').first(),
+  ).toHaveValue(step);
+  await expect(page.locator('body')).not.toContainText('Känslig anteckning');
+  await button('Spara årsplan').click();
+  await button('Ny milstolpe').click();
+  await button('Hämta inspiration').click();
+  await page.getByLabel('Välj inspiration').selectOption({ label: dream });
+  await button('Lägg till i utkastet').click();
+  await expect(page.getByLabel('Milstolpens namn')).toHaveValue(dream);
+  await expect(page.getByLabel('Kopplat mål')).not.toHaveValue('');
+  await page.getByLabel('Måldatum', { exact: true }).fill('2026-03-24');
+  await button('Spara milstolpe').click();
+  await expect(button('Ny milstolpe')).toBeVisible();
+  const reviews = page.getByRole('region', {
+    name: 'Uppföljningar',
+    exact: true,
+  });
+  await reviews.getByLabel('Periodtyp').selectOption('quarterly');
+  await button('Ny uppföljning').click();
+  await expect(reviews).toContainText(step);
+  await reviews.getByLabel('Slutsats').fill('Vi kom iväg');
+  await reviews.getByLabel('Nästa steg').fill('Ta med en vän');
+  await button('Spara uppföljning').click();
+  await expect(reviews).toContainText('Vi kom iväg');
+  const path = '/plans/2026',
+    plan = (await (await page.request.get(base + '/api' + root + path)).json())
+      .plan;
+  await create(path + '/edit', {
+    ...reviewPlan('Nytt tema'),
+    expectedVersion: plan.version,
+  });
+  await create(path + '/reviews', {
+    periodType: 'annual',
+    periodIndex: 1,
+    expectedPlanVersion: plan.version + 1,
+    conclusion: 'Året vid sjön',
+    nextSteps: '',
+  });
+  await page.goto(base + root + '/history/2026');
+  const choices = page.getByRole('checkbox', { name: /Jämför/ });
+  await choices.first().check();
+  await choices.last().check();
+  const comparison = page.getByRole('region', {
+    name: 'Jämförelse',
+    exact: true,
+  });
+  for (const value of [
+    step,
+    'Nytt tema',
+    'Vila nära naturen',
+    'Vi kom iväg',
+    'Året vid sjön',
+  ])
+    await expect(comparison).toContainText(value);
+  await check();
+  await page.getByLabel('Filtrera historik').selectOption('weekly');
+  await expect(
+    page.getByText('Det finns inget sparat för det här urvalet.'),
+  ).toBeVisible();
+  await expect(comparison).toHaveCount(0);
+});

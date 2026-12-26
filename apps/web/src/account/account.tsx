@@ -1,17 +1,31 @@
+import { PageHeading } from '../page-help';
 import type { Session } from '@kompass/contracts/accounts';
 import {
   returnPath,
   developmentDemoAccount,
 } from '@kompass/contracts/accounts';
 import { Button, Field } from '@kompass/design-system';
-import { useState } from 'react';
-import { Link, useLocation } from 'react-router';
+import { GuideButton } from '../intro';
+import { intro } from '../messages/intro';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useMatch } from 'react-router';
 import { z } from 'zod';
-import { api } from './api';
+import { api, ApiError } from './api';
 import { announceSessionChange } from './privacy';
 import { m } from './messages';
 import { ActionForm } from './shared';
 import styles from './pages.module.css';
+
+// Keep the path and port. Never send credentials or replay a POST across hosts.
+function localAccountUrl(session: Session) {
+  if (session.mode !== 'development' || !session.developmentOrigin) return;
+  const url = new URL(window.location.href);
+  if (url.hostname === 'localhost') url.hostname = '127.0.0.1';
+  else if (url.hostname === '127.0.0.1') url.hostname = 'localhost';
+  else return;
+  if (url.origin === session.developmentOrigin) return url.href;
+}
+
 export function AccountPage({
   session,
   compact,
@@ -25,13 +39,28 @@ export function AccountPage({
 }) {
   const [saved, setSaved] = useState(false);
   const params = new URLSearchParams(useLocation().search);
+  const localUrl = localAccountUrl(session);
+  useEffect(() => {
+    if (localUrl) window.location.replace(localUrl);
+  }, [localUrl]);
+  if (localUrl) return null;
   const parsed = returnPath.safeParse(params.get('returnTo'));
   const next = parsed.success ? parsed.data : '/groups';
   return (
     <div className={styles.page}>
-      <h1>{m.accountTitle}</h1>
-      <p className={styles.lead}>{m.accountLead}</p>
-      {params.has('error') && <p role="alert">{m.loginError}</p>}
+      <PageHeading>
+        {session.inviteOnly && !session.user ? m.welcome : m.accountTitle}
+      </PageHeading>
+      <p className={styles.lead}>
+        {session.inviteOnly && !session.user ? m.privateLogin : m.accountLead}
+      </p>
+      {params.has('error') && (
+        <p role="alert">
+          {params.get('error') === 'demo' && session.mode === 'development'
+            ? m.demoError
+            : m.loginError}
+        </p>
+      )}
       {params.get('demo') === '1' && session.mode === 'development' && (
         <section className={styles.card}>
           <h2>{m.demoTitle}</h2>
@@ -47,7 +76,15 @@ export function AccountPage({
                   csrf: session.csrfToken,
                   body: { ...developmentDemoAccount, returnTo: '/overview' },
                 },
-              );
+              ).catch((error: unknown) => {
+                if (!(error instanceof ApiError) || error.status !== 403)
+                  throw error;
+                // Session revalidation unmounts the form. Keep feedback across that reset.
+                location.replace(
+                  '/account?demo=1&returnTo=/overview&error=demo',
+                );
+              });
+              if (!result) return;
               announceSessionChange();
               location.assign(result.redirect);
             }}
@@ -158,14 +195,17 @@ export function AccountPage({
       ) : (
         <section className={styles.card}>
           <div className={styles.actions}>
-            <a
-              className={styles.link}
-              href={
-                '/auth/start?intent=signup&returnTo=' + encodeURIComponent(next)
-              }
-            >
-              {m.signup}
-            </a>
+            {!session.inviteOnly && (
+              <a
+                className={styles.link}
+                href={
+                  '/auth/start?intent=signup&returnTo=' +
+                  encodeURIComponent(next)
+                }
+              >
+                {m.signup}
+              </a>
+            )}
             <a
               className={styles.link}
               href={
@@ -180,7 +220,12 @@ export function AccountPage({
     </div>
   );
 }
-export function SignInRequired() {
+export function SignInRequired({
+  inviteOnly,
+}: {
+  inviteOnly?: boolean | undefined;
+}) {
+  const invitation = useMatch('/join/:token');
   const location = useLocation(),
     fullPath = location.pathname + location.search;
   const path = returnPath.safeParse(fullPath).success
@@ -189,12 +234,22 @@ export function SignInRequired() {
   return (
     <div className={styles.page}>
       <h1>{m.required}</h1>
-      <p>{m.requiredNote}</p>
+      <p>
+        {invitation
+          ? m.invitationSignIn
+          : inviteOnly
+            ? m.privateLogin
+            : m.requiredNote}
+      </p>
       <a
         className={styles.link}
-        href={'/account?returnTo=' + encodeURIComponent(path)}
+        href={
+          (inviteOnly
+            ? '/auth/start?intent=login&returnTo='
+            : '/account?returnTo=') + encodeURIComponent(path)
+        }
       >
-        {m.loginOrRegister}
+        {inviteOnly ? m.login : m.loginOrRegister}
       </a>
     </div>
   );
@@ -217,6 +272,11 @@ export function Onboarding({
   return (
     <div className={styles.page}>
       <h1>{m.welcome}</h1>
+      <section className={styles.welcome}>
+        <h2>{intro.welcome}</h2>
+        <p>{intro.invitation}</p>
+        <GuideButton />
+      </section>
       <p>{m.welcomeNote}</p>
       <ActionForm
         label={m.save}
@@ -236,9 +296,11 @@ export function Onboarding({
 }
 export function IdentityBar({
   session,
+  showIntro,
   logout,
 }: {
   session: Session;
+  showIntro: boolean;
   logout: () => Promise<void>;
 }) {
   return (
@@ -249,6 +311,7 @@ export function IdentityBar({
         </span>
         <span>{session.user!.displayName}</span>
       </span>
+      {showIntro && <GuideButton compact />}
       <ActionForm label={m.logout} action={logout} />
     </div>
   );

@@ -15,11 +15,12 @@ import { dm } from './dashboard-messages';
 import css from './shopping.module.css';
 
 type Props = {
+  input?: React.RefObject<HTMLInputElement | null>;
   shopping: FoodDashboard['shopping'];
   href: string;
   save: (change: ShoppingCommand, signal: AbortSignal) => Promise<void>;
 };
-export function QuickShopping({ shopping, href, save }: Props) {
+export function QuickShopping({ shopping, href, save, input }: Props) {
   const { remaining, total, items, assignee, former, plannedDate } = shopping;
   const [pending, setPending] = useState<ShoppingCommand>();
   const [error, setError] = useState('');
@@ -97,6 +98,7 @@ export function QuickShopping({ shopping, href, save }: Props) {
         </p>
       )}
       <GroceryForm
+        input={input}
         disabled={disabled}
         cancel={() => {}}
         save={(item) => {

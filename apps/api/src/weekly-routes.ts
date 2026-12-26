@@ -1,3 +1,10 @@
+import { createAgreementStore } from '@kompass/database/weekly-agreements';
+import {
+  agreementHistory,
+  agreementPreview,
+  agreementRecord,
+  confirmation,
+} from '@kompass/contracts/weekly-agreements';
 import {
   weeklyReviewInput,
   weeklyReviewCreate,
@@ -32,6 +39,56 @@ export function registerWeeklyRoutes(
 ) {
   const store = createWeeklyStore(pool),
     root = '/api/workspaces/:id/weekly';
+  const agreements = createAgreementStore(pool);
+  const guide = root + '/:week/guide';
+  app.get(
+    guide + '/preview',
+    {
+      schema: {
+        params: json(params),
+        response: { 200: json(agreementPreview) },
+      },
+    },
+    (req) => {
+      const { id, week } = params.parse(req.params);
+      return agreements.preview(actor(req), id, week);
+    },
+  );
+  app.get(
+    guide + '/history',
+    {
+      schema: {
+        params: json(params),
+        response: { 200: json(agreementHistory) },
+      },
+    },
+    (req) => {
+      const { id, week } = params.parse(req.params);
+      return agreements.history(actor(req), id, week);
+    },
+  );
+  app.post(
+    guide + '/confirm',
+    {
+      preValidation: async (req) => {
+        confirmation.parse(req.body);
+      },
+      schema: {
+        params: json(params),
+        body: json(confirmation),
+        response: { 200: json(agreementRecord) },
+      },
+    },
+    (req) => {
+      const { id, week } = params.parse(req.params);
+      return agreements.confirm(
+        actor(req),
+        id,
+        week,
+        confirmation.parse(req.body),
+      );
+    },
+  );
   app.get(
     root + '/context',
     {

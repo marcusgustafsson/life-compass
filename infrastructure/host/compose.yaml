@@ -1,0 +1,134 @@
+x-runtime: &runtime
+  image: node:26-alpine
+  working_dir: /srv/app
+  user: node
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+  tmpfs: ['/tmp:rw,noexec,nosuid,size=32m']
+  volumes:
+    - ./dist:/srv/app/dist:ro
+    - ./package.json:/srv/app/package.json:ro
+    - ./node_modules:/srv/app/node_modules:ro
+  network_mode: service:db
+  mem_limit: 352m
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    mem_limit: 320m
+    command:
+      [
+        'postgres',
+        '-c',
+        'listen_addresses=127.0.0.1',
+        '-c',
+        'shared_buffers=64MB',
+        '-c',
+        'max_connections=20',
+        '-c',
+        'work_mem=2MB',
+      ]
+    environment:
+      POSTGRES_DB: samtid
+      POSTGRES_USER: kompass_owner
+      POSTGRES_PASSWORD: ${OWNER_PASSWORD:?}
+      APP_PASSWORD: ${APP_PASSWORD:?}
+      WORKER_PASSWORD: ${WORKER_PASSWORD:?}
+    volumes:
+      - pg17:/var/lib/postgresql/data
+      - ./init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+    # Only Caddy's ports are published from the shared network namespace.
+    ports:
+      - '${SAMTID_HTTP:-80:80}'
+      - '${SAMTID_HTTPS:-443:443}'
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'pg_isready',
+          '-h',
+          '127.0.0.1',
+          '-U',
+          'kompass_owner',
+          '-d',
+          'samtid',
+        ]
+      interval: 3s
+      timeout: 2s
+      retries: 20
+  migrate:
+    <<: *runtime
+    volumes:
+      - ./dist:/srv/app/dist:ro
+      - ./package.json:/srv/app/package.json:ro
+      - ./node_modules:/srv/app/node_modules:ro
+      - ./migrations:/srv/app/migrations:ro
+    command: ['node', 'dist/migrate-cli.js']
+    environment:
+      NODE_ENV: production
+      MIGRATION_DATABASE_URL: postgres://kompass_owner:${OWNER_PASSWORD:?}@127.0.0.1:5432/samtid
+    depends_on:
+      db: { condition: service_healthy }
+  api:
+    <<: *runtime
+    command: ['node', '--max-old-space-size=192', 'dist/server.js']
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      AUTH_MODE: cognito
+      PUBLIC_ORIGIN: https://${SAMTID_SITE:-samtid.app}
+      SESSION_SECRET: ${SESSION_SECRET:?}
+      COGNITO_ISSUER: ${COGNITO_ISSUER:?}
+      COGNITO_CLIENT_ID: ${COGNITO_CLIENT_ID:?}
+      COGNITO_DOMAIN: ${COGNITO_DOMAIN:?}
+      DATABASE_URL: postgres://kompass_app:${APP_PASSWORD:?}@127.0.0.1:5432/samtid
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3001/health/ready').then(r=>process.exit(r.ok?0:1))",
+        ]
+      interval: 15s
+      start_period: 15s
+      start_interval: 2s
+      timeout: 4s
+      retries: 3
+  reminders:
+    <<: *runtime
+    command: ['node', '--max-old-space-size=48', 'dist/reminders.js']
+    mem_limit: 96m
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      WORKER_DATABASE_URL: postgres://kompass_worker:${WORKER_PASSWORD:?}@127.0.0.1:5432/samtid
+    depends_on:
+      api: { condition: service_healthy }
+  web:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    read_only: true
+    mem_limit: 64m
+    network_mode: service:db
+    environment:
+      SAMTID_SITE: ${SAMTID_SITE:-samtid.app}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./web:/srv/samtid:ro
+      - tls:/data
+      - config:/config
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ['CMD-SHELL', 'nc -z 127.0.0.1 443']
+      interval: 3s
+      timeout: 2s
+      retries: 10
+volumes:
+  pg17:
+  tls:
+  config:

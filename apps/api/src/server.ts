@@ -19,7 +19,7 @@ try {
     port: Number(process.env.PORT ?? 3001),
     host: '127.0.0.1',
   });
-  console.info('Kompass API listening');
+  console.info('Samtid API listening');
 } catch {
   console.error('API startup failed');
   await app.close();

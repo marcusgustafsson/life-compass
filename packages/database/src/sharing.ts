@@ -2,7 +2,11 @@ import type pg from 'pg';
 import { withActor } from './groups';
 import { requireWorkspace } from './planning';
 import { readAssessments } from './assessments';
-import { sharedField, type ShareInput } from '@kompass/contracts/planning';
+import {
+  sharedField,
+  type ShareInput,
+  type DirectShareInput,
+} from '@kompass/contracts/planning';
 const columns =
   'id,title,assessed_on::text AS "assessedOn",published_at AS "publishedAt",author_id AS "authorId",author_name AS "authorName",destination_name AS "destinationName",entries';
 interface CopyRow {
@@ -15,7 +19,13 @@ interface CopyRow {
   destinationName: string;
   entries: Record<string, string | number>[];
 }
-const copyDto = (row: CopyRow) => ({
+const directColumns =
+  columns + ',recipient_id AS "recipientId",recipient_name AS "recipientName"';
+interface DirectedRow extends CopyRow {
+  recipientId: string;
+  recipientName: string;
+}
+const copyDto = <T extends CopyRow>(row: T) => ({
   ...row,
   publishedAt: row.publishedAt.toISOString(),
 });
@@ -25,7 +35,7 @@ export function createSharingStore(pool: pg.Pool) {
       actor: string,
       workspace: string,
       assessmentId: string,
-      input: ShareInput,
+      input: ShareInput | DirectShareInput,
     ) {
       return withActor(pool, actor, async (c) => {
         const source = (
@@ -40,8 +50,8 @@ export function createSharingStore(pool: pg.Pool) {
           input.destinationWorkspaceId,
         ]);
         const destination = (
-          await c.query<{ kind: string; name: string }>(
-            'SELECT w.kind,g.name FROM kompass.workspaces w LEFT JOIN kompass.groups g ON g.id=w.group_id WHERE w.id=$1',
+          await c.query<{ kind: string; name: string; group_id: string }>(
+            'SELECT w.kind,g.name,w.group_id FROM kompass.workspaces w LEFT JOIN kompass.groups g ON g.id=w.group_id WHERE w.id=$1',
             [input.destinationWorkspaceId],
           )
         ).rows[0]!;
@@ -84,18 +94,46 @@ export function createSharingStore(pool: pg.Pool) {
         ).rows[0]!;
         if (author.display_name !== input.expectedAuthorName)
           throw new Error('PREVIEW_CHANGED');
+        const values = [
+          actor,
+          author.display_name,
+          destination.name,
+          input.title,
+          assessment.assessedOn,
+          JSON.stringify(entries),
+        ];
+        if ('recipientId' in input) {
+          const recipient = (
+            await c.query<{ display_name: string }>(
+              'SELECT display_name FROM kompass.group_member_names($1) WHERE user_id=$2 AND user_id<>$3',
+              [destination.group_id, input.recipientId, actor],
+            )
+          ).rows[0];
+          if (!recipient) throw new Error('NOT_FOUND');
+          if (recipient.display_name !== input.expectedRecipientName)
+            throw new Error('PREVIEW_CHANGED');
+          try {
+            const result = await c.query<DirectedRow>(
+              `INSERT INTO kompass.directed_assessments(group_id,author_id,author_name,destination_name,title,assessed_on,entries,recipient_id,recipient_name)
+               VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING ${directColumns}`,
+              [
+                destination.group_id,
+                ...values,
+                input.recipientId,
+                recipient.display_name,
+              ],
+            );
+            return copyDto(result.rows[0]!);
+          } catch (error) {
+            if ((error as { code?: string }).code === '23503')
+              throw new Error('NOT_FOUND', { cause: error });
+            throw error;
+          }
+        }
         const row = (
           await c.query<CopyRow>(
             `INSERT INTO kompass.shared_assessments(workspace_id,author_id,author_name,destination_name,title,assessed_on,entries) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING ${columns}`,
-            [
-              input.destinationWorkspaceId,
-              actor,
-              author.display_name,
-              destination.name,
-              input.title,
-              assessment.assessedOn,
-              JSON.stringify(entries),
-            ],
+            [input.destinationWorkspaceId, ...values],
           )
         ).rows[0]!;
         return copyDto(row);
@@ -112,6 +150,35 @@ export function createSharingStore(pool: pg.Pool) {
             )
           ).rows.map(copyDto),
         };
+      });
+    },
+    directed(actor: string, workspace: string) {
+      return withActor(pool, actor, async (c) => {
+        const scope = (
+          await c.query<{ kind: string; group_id: string | null }>(
+            'SELECT kind,group_id FROM kompass.workspaces WHERE id=$1',
+            [workspace],
+          )
+        ).rows[0];
+        if (!scope) throw new Error('NOT_FOUND');
+        const sent = scope.kind === 'personal';
+        const result = await c.query<DirectedRow>(
+          `SELECT ${directColumns} FROM kompass.directed_assessments
+           WHERE ${sent ? 'author_id=$1' : 'group_id=$1 AND $2 IN (author_id,recipient_id)'}
+           ORDER BY published_at DESC,id`,
+          sent ? [actor] : [scope.group_id, actor],
+        );
+        return { copies: result.rows.map(copyDto) };
+      });
+    },
+    revokeDirect(actor: string, id: string) {
+      return withActor(pool, actor, async (c) => {
+        const result = await c.query(
+          'DELETE FROM kompass.directed_assessments WHERE id=$1 AND author_id=$2',
+          [id, actor],
+        );
+        if (!result.rowCount) throw new Error('NOT_FOUND');
+        return { ok: true };
       });
     },
     published(actor: string) {

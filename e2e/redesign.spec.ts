@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { test, expect } from './fixtures';
 async function command(page: Page, base: string, path: string, body: object) {
   const session = await (await page.request.get(base + '/api/session')).json();
@@ -247,7 +247,13 @@ test('groups workspace tools by purpose and keeps their real destinations', asyn
     name: 'Mitt liv',
     exact: true,
   });
-  for (const name of ['Riktning', 'Vardag', 'Balans och eftertanke']) {
+  for (const name of [
+    'Vi tillsammans',
+    'Vår riktning',
+    'Vår vardag',
+    'Reflektion',
+    'Inställningar',
+  ]) {
     await expect(
       workspace.getByRole('heading', { name, exact: true }),
     ).toBeVisible();
@@ -258,5 +264,82 @@ test('groups workspace tools by purpose and keeps their real destinations', asyn
   );
   await expect(
     page.getByRole('heading', { name: 'Mål', exact: true }),
+  ).toBeVisible();
+});
+
+test('rounded overview actions, tags, tabs and fields stay readable at different sizes', async ({
+  page,
+  system,
+}, info) => {
+  const user = await login(page, system.url);
+  await command(page, system.url, '/api/groups', { name: 'Vänner' });
+  await page.goto(system.url + '/overview');
+  const direction = page.getByRole('region', { name: 'Veckans riktning' });
+  const primary = direction.getByRole('link', { name: 'Guidade övningar' });
+  await expect(primary).toBeVisible();
+  const nav = page.getByRole('navigation', { name: 'Huvudnavigation' });
+  const menu = page.getByRole('button', { name: 'Meny', exact: true });
+  if (info.project.name === 'mobile') await menu.click();
+  const current = nav.getByRole('link', { name: 'Överblick', exact: true });
+  const pill = async (control: Locator) => {
+    await expect(control).toBeVisible();
+    const [radius, shortSide] = await control.evaluate((node) => {
+      const rect = node.getBoundingClientRect();
+      return [
+        parseFloat(getComputedStyle(node).borderTopLeftRadius),
+        Math.min(rect.height, rect.width),
+      ] as const;
+    });
+    expect(radius).toBeGreaterThanOrEqual(shortSide / 2);
+  };
+  await pill(current);
+  if (info.project.name === 'mobile') await menu.click();
+  await pill(page.getByRole('combobox', { name: 'Visa arbetsyta' }));
+  await pill(page.getByRole('button', { name: 'Skapa nytt' }));
+  await pill(page.getByText(/^Vecka [0-9]+$/).first());
+  const agenda = page.getByRole('region', { name: 'Kommande', exact: true });
+  await pill(agenda.getByRole('group', { name: 'Visning' }));
+  await pill(agenda.getByText('Dag', { exact: true }));
+  await pill(agenda.getByRole('button', { pressed: true }).first());
+  const actions = direction.getByRole('link');
+  await expect(actions).toHaveCount(3);
+  for (const action of await actions.all()) {
+    await pill(action);
+    await expect(action.locator('svg')).toBeVisible();
+    expect((await action.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+  await expect(primary).toHaveAttribute(
+    'href',
+    '/workspaces/' + user.personalWorkspaceId + '/compass?exercises=1',
+  );
+  const arrow = primary.locator('svg');
+  await pill(arrow);
+  const mark = (await arrow.boundingBox())!;
+  const box = (await primary.boundingBox())!;
+  expect(mark.width).toBe(mark.height);
+  expect(mark.x).toBeGreaterThan(box.x + box.width / 2);
+  expect(
+    Math.abs(mark.y + mark.height / 2 - box.y - box.height / 2),
+  ).toBeLessThan(1);
+  await direction.screenshot({ path: info.outputPath('actions.png') });
+  await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  for (const action of await actions.all()) {
+    expect(
+      await action.evaluate((el) => el.scrollWidth <= el.clientWidth),
+    ).toBe(true);
+  }
+  await page.emulateMedia({ forcedColors: 'active' });
+  await actions.nth(1).focus();
+  await page.keyboard.press('Shift+Tab');
+  await expect(primary).toBeFocused();
+  await expect(primary).toHaveCSS('outline-style', 'solid');
+  await page.keyboard.press('Enter');
+  await expect(
+    page.getByRole('heading', { name: 'Guidade övningar', exact: true }),
   ).toBeVisible();
 });

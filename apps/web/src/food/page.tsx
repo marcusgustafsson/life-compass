@@ -1,3 +1,4 @@
+import { PageHeading } from '../page-help';
 import { sm } from './shopping-messages';
 import { mm } from './meal-messages';
 import { useEffect, useRef, useState } from 'react';
@@ -54,7 +55,7 @@ function Destination({ session }: { session: Session }) {
     );
   return (
     <div className={styles.card}>
-      <h1>{f.title}</h1>
+      <PageHeading>{f.title}</PageHeading>
       <p>{f.choose}</p>
       {query.data.workspaces.map((w) => (
         <Link className={styles.link} key={w.id} to={path(w.id)}>
@@ -167,13 +168,13 @@ function Collection({ id, session }: { id: string; session: Session }) {
     >
       <div className={css.bar}>
         <div>
-          <h1 ref={heading} tabIndex={-1}>
+          <PageHeading ref={heading} tabIndex={-1}>
             {draft
               ? draft.version
                 ? f.edit
                 : f.create
               : (recipe?.title ?? f.title)}
-          </h1>
+          </PageHeading>
           <p className={styles.meta}>
             {id === session.user!.personalWorkspaceId ? f.private : f.shared}
           </p>

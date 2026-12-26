@@ -1212,3 +1212,375 @@ test('guided week restores focus after save even if the frame runs before the ed
   await expect(page.getByText('En ledig dag', { exact: true })).toBeVisible();
   await expect(button('Redigera veckoplan')).toBeFocused();
 });
+
+async function newConversation(page: Page, base: string) {
+  const member = await login(page, base, 'moment@example.test');
+  const group = await command(page, base, '/api/groups', { name: 'Hemma' });
+  const id = (
+    await (await page.request.get(base + '/api/groups/' + group.id)).json()
+  ).workspaceId as string;
+  await open(page, base, id);
+  const panel = page.getByRole('region', { name: 'Vår veckostund' });
+  const button = (name: string) =>
+    panel.getByRole('button', { name, exact: true });
+  await button('Starta veckostunden').click();
+  await expect(panel.getByLabel('Det vi behöver den här veckan')).toBeVisible();
+  return { id, panel, button, member };
+}
+
+test('seven stages autosave agreed words, reuse dinners and groceries and retain a confirmed plan', async ({
+  page,
+  system,
+}, info) => {
+  test.setTimeout(60000);
+  const { id, panel, button, member } = await newConversation(page, system.url);
+  const food = '/api/workspaces/' + id + '/food';
+  const recipe = await command(page, system.url, food + '/recipes', {
+    id: crypto.randomUUID(),
+    title: 'Tomatsoppa',
+    description: '',
+    source: '',
+    prep: 10,
+    cook: 15,
+    servings: 2,
+    categories: [],
+    tags: [],
+    ingredients: [
+      {
+        name: 'Tomater',
+        quantity: '200',
+        unit: 'g',
+        category: 'Grönsaker',
+        preparation: '',
+        note: '',
+        optional: false,
+      },
+    ],
+    steps: ['Koka upp.'],
+  });
+  await command(page, system.url, food + '/weeks/2026-12-07', {
+    date: '2026-12-07',
+    action: 'recipe',
+    recipeId: recipe.id,
+    recipeVersion: 1,
+    expected: null,
+    servings: 2,
+  });
+  await panel.getByLabel('Det vi behöver den här veckan').fill('Lugn och ro');
+  await expect(
+    panel.getByText('Sparat för gruppen', { exact: true }),
+  ).toBeVisible();
+  await page.reload();
+  await button('Fortsätt veckostunden').click();
+  await expect(panel.getByLabel('Det vi behöver den här veckan')).toHaveValue(
+    'Lugn och ro',
+  );
+  await button('Till kalendern').click();
+  await panel.getByLabel('Tid för varandra och familjen').fill('Bad på fredag');
+  await button('Till prioriteringar').click();
+  await panel.getByLabel('Något att se fram emot').fill('En ledig dag');
+  await button('Till ansvar').click();
+  await button('Till middagar').click();
+  await button('Använd måndag 7 december').click();
+  const monday = panel.getByRole('article', { name: 'måndag 14 december' });
+  await expect(monday).toContainText('Tomatsoppa');
+  await monday.getByRole('button', { name: 'Ändra middag' }).click();
+  await monday.getByLabel('Portioner').fill('4');
+  await button('Spara middag').click();
+  await expect(monday).toContainText('4 portioner');
+  await button('Till inköp').click();
+  await expect(panel).toContainText('400 g');
+  await button('Mer om Tomater').click();
+  await button('Finns hemma').click();
+  await expect(panel.getByRole('checkbox', { name: /Tomater/ })).toBeChecked();
+  await button('Planera inköp').click();
+  await panel.getByLabel('Vem handlar?').selectOption(member.id);
+  await panel.getByLabel('Inköpsdatum').fill('2026-12-13');
+  await button('Spara inköp').click();
+  await expect(button('Ändra inköp')).toBeVisible();
+  await button('Till vår plan').click();
+  await expect(panel).toContainText('Bad på fredag');
+  await expect(panel).toContainText('2026-12-13');
+  await expect(panel).toContainText('Tomatsoppa');
+  await expect(panel).toContainText('Finns hemma');
+  await expect(panel).toContainText('Lugn och ro');
+  await expect(panel).toContainText('En ledig dag');
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  expect(
+    (
+      await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+        .analyze()
+    ).violations,
+  ).toEqual([]);
+  await panel.screenshot({ path: info.outputPath('agreement.png') });
+  await command(page, system.url, food + '/shopping/' + week, {
+    action: 'add',
+    requestId: crypto.randomUUID(),
+    item: { name: 'Smör', category: 'Kyl', quantity: null, unit: null },
+  });
+  await button('Bekräfta veckoplanen').click();
+  await expect(panel.getByRole('alert')).toContainText('Veckan har ändrats');
+  await button('Granska på nytt').click();
+  await expect(panel).toContainText('Smör');
+  await button('Bekräfta veckoplanen').click();
+  await expect(panel).toContainText('Veckoplanen är bekräftad');
+  await page.reload();
+  await page.getByText('Bekräftade veckoplaner', { exact: true }).click();
+  await expect(
+    page.getByRole('region', { name: 'Bekräftade veckoplaner' }),
+  ).toContainText('Bad på fredag');
+  await open(page, system.url, id, '2026-12-21');
+  await button('Starta veckostunden').click();
+  await panel.getByText('Förra veckans plan', { exact: true }).click();
+  await expect(panel).toContainText('En ledig dag');
+});
+
+test('seven stages retain newer typing during a slow save, recover offline and compare a conflict', async ({
+  page,
+  system,
+}) => {
+  const { id, panel, button } = await newConversation(page, system.url);
+  const notes = panel.getByLabel('Det vi behöver den här veckan');
+  let release!: () => void;
+  const gate = new Promise<void>((r) => {
+    release = r;
+  });
+  await page.route(
+    '**/guide',
+    async (r) => {
+      await gate;
+      await r.continue();
+    },
+    { times: 1 },
+  );
+  const request = page.waitForRequest('**/guide');
+  await notes.fill('Först');
+  await request;
+  await notes.fill('Sedan');
+  release();
+  await expect(
+    panel.getByText('Sparat för gruppen', { exact: true }),
+  ).toBeVisible();
+  await expect(notes).toHaveValue('Sedan');
+  await page.context().setOffline(true);
+  await notes.fill('Min formulering');
+  await expect(panel).toContainText('Utan anslutning');
+  await page.context().setOffline(false);
+  await expect(
+    panel.getByText('Sparat för gruppen', { exact: true }),
+  ).toBeVisible();
+  const version = (
+    await (await page.request.get(system.url + apiWeek(id))).json()
+  ).guide.version;
+  await command(page, system.url, apiWeek(id) + '/guide', {
+    step: 'checkin',
+    expectedVersion: version,
+    notes: { needs: 'Gemensamt förslag' },
+  });
+  await notes.fill('Eget förslag');
+  await expect(panel.getByRole('alert')).toContainText('Gemensamt förslag');
+  await expect(notes).toHaveValue('Eget förslag');
+  await button('Behåll mitt förslag').click();
+  await expect(
+    panel.getByText('Sparat för gruppen', { exact: true }),
+  ).toBeVisible();
+  await button('Pausa veckostunden').click();
+  await button('Fortsätt veckostunden').click();
+  await expect(notes).toHaveValue('Eget förslag');
+});
+
+test('seven stages keep the newer shared position and show only its status on the group overview', async ({
+  page,
+  system,
+}) => {
+  const { id, panel, button } = await newConversation(page, system.url);
+  const current = (
+    await (
+      await page.request.get(
+        system.url + '/api/workspaces/' + id + '/weekly/context',
+      )
+    ).json()
+  ).currentWeek;
+  const path = apiWeek(id);
+  await command(page, system.url, path + '/guide', {
+    step: 'calendar',
+    expectedVersion: 1,
+    notes: { needs: 'Promenad', together: 'Fredag' },
+  });
+  await panel
+    .getByLabel('Det vi behöver den här veckan')
+    .fill('Återhämtning ihop');
+  await button('Behåll mitt förslag').click();
+  await expect(panel.getByLabel('Tid för varandra och familjen')).toHaveValue(
+    'Fredag',
+    { timeout: 3000 },
+  );
+  const latest = (await (await page.request.get(system.url + path)).json())
+    .guide;
+  expect(latest).toMatchObject({
+    step: 'calendar',
+    notes: { needs: 'Återhämtning ihop', together: 'Fredag' },
+  });
+  if (current !== week) {
+    await command(page, system.url, apiWeek(id, current) + '/guide', {
+      step: 'checkin',
+      expectedVersion: 0,
+    });
+    await command(page, system.url, apiWeek(id, current) + '/guide', {
+      step: 'calendar',
+      expectedVersion: 1,
+      notes: latest.notes,
+    });
+  }
+  await page.goto(system.url + '/overview/' + id);
+  await expect(
+    page.getByText('Veckostund · Kalender', { exact: true }),
+  ).toBeVisible();
+  await expect(page.locator('main')).not.toContainText('Återhämtning ihop');
+});
+
+test('seven stages guard an open dinner editor and let two members change the same shopping trip', async ({
+  page,
+  browser,
+  system,
+}) => {
+  test.setTimeout(50000);
+  const { id, panel, button, member } = await newConversation(page, system.url);
+  const other = await browser.newContext();
+  try {
+    const b = await other.newPage();
+    const peer = await login(b, system.url, 'household-peer@example.test');
+    const group = (
+      await (await page.request.get(system.url + '/api/groups')).json()
+    )[0];
+    const invite = await command(
+      page,
+      system.url,
+      '/api/groups/' + group.id + '/invitations',
+      { email: 'household-peer@example.test' },
+    );
+    await command(
+      b,
+      system.url,
+      '/api/invitations/' +
+        new URL(invite.url).pathname.split('/').pop() +
+        '/accept',
+      {},
+    );
+    await panel.getByLabel('Det vi behöver den här veckan').fill('Vila');
+    for (const name of [
+      'Till kalendern',
+      'Till prioriteringar',
+      'Till ansvar',
+      'Till middagar',
+    ])
+      await button(name).click();
+    const mon = panel.getByRole('article', { name: 'måndag 14 december' });
+    await mon.getByRole('button', { name: 'Planera middag' }).click();
+    await mon.getByLabel('Typ av middag').selectOption('text');
+    await mon.getByLabel('Maträtt').fill('Curry');
+    await mon.getByLabel('Portioner').fill('2');
+    await expect(button('Till inköp')).toBeDisabled({ timeout: 2000 });
+    await expect(button('Pausa veckostunden')).toBeDisabled();
+    await button('Spara middag').click();
+    await expect(mon).toContainText('Curry');
+    await open(b, system.url, id);
+    const peerPanel = b.getByRole('region', { name: 'Vår veckostund' });
+    const click = (name: string) =>
+      peerPanel.getByRole('button', { name, exact: true }).click();
+    await click('Fortsätt veckostunden');
+    await expect(peerPanel).toContainText('Curry');
+    const peerDay = peerPanel.getByRole('article', {
+      name: 'måndag 14 december',
+    });
+    await expect(peerDay).toContainText('2 portioner');
+    await peerDay.getByRole('button', { name: 'Ändra middag' }).click();
+    await peerDay.getByLabel('Portioner').fill('3');
+    await click('Spara middag');
+    await expect(peerDay).toContainText('3 portioner');
+    await click('Till inköp');
+    await click('Planera inköp');
+    await peerPanel.getByLabel('Vem handlar?').selectOption(peer.id);
+    await peerPanel.getByLabel('Inköpsdatum').fill('2026-12-13');
+    await expect(
+      peerPanel.getByRole('button', { name: 'Till vår plan' }),
+    ).toBeDisabled();
+    await click('Spara inköp');
+    await expect(
+      peerPanel.getByRole('button', { name: 'Ändra inköp' }),
+    ).toBeVisible();
+    await page.reload();
+    await button('Fortsätt veckostunden').click();
+    await button('Ändra inköp').click();
+    await expect(panel.getByLabel('Vem handlar?')).toHaveValue(peer.id);
+    await panel.getByLabel('Vem handlar?').selectOption(member.id);
+    await panel.getByLabel('Inköpsdatum').fill('2026-12-12');
+    await button('Spara inköp').click();
+    await button('Till vår plan').click();
+    await expect(panel).toContainText('2026-12-12');
+    await button('Bekräfta veckoplanen').click();
+    await expect(button('Avsluta veckostunden')).toBeVisible();
+    await b.reload();
+    await peerPanel
+      .getByText('Veckoplanen är bekräftad', { exact: true })
+      .waitFor();
+    await b.getByText('Bekräftade veckoplaner', { exact: true }).click();
+    const history = b.getByRole('region', { name: 'Bekräftade veckoplaner' });
+    for (const value of [
+      'Curry',
+      '3 portioner',
+      'Vila',
+      '2026-12-12',
+      'moment',
+    ])
+      await expect(history).toContainText(value);
+    expect(
+      (
+        await (
+          await b.request.get(system.url + '/api/workspaces/' + id + '/tasks')
+        ).json()
+      ).tasks,
+    ).toHaveLength(1);
+  } finally {
+    await other.close();
+  }
+});
+
+test('seven stages connects only this week’s project tasks and lets a member discard an unsaved grocery', async ({
+  page,
+  system,
+}) => {
+  const { id, button, panel } = await newConversation(page, system.url);
+  const root = '/api/workspaces/' + id;
+  const project = await command(page, system.url, root + '/projects', {
+    title: 'Fjällresa',
+  });
+  await command(page, system.url, root + '/projects', { title: 'Köksbygge' });
+  await command(page, system.url, root + '/tasks', {
+    title: 'Boka tåg',
+    projectId: project.id,
+    plannedDate: week,
+    status: 'planned',
+  });
+  for (const name of ['Till kalendern', 'Till prioriteringar', 'Till ansvar'])
+    await button(name).click();
+  await expect(panel.getByRole('link', { name: 'Fjällresa' })).toHaveAttribute(
+    'href',
+    '/workspaces/' + id + '/projects/' + project.id,
+    { timeout: 2500 },
+  );
+  await expect(panel).not.toContainText('Köksbygge');
+  await button('Till middagar').click();
+  await button('Till inköp').click();
+  await panel.getByLabel('Vara', { exact: true }).fill('Mjölk');
+  await expect(button('Till vår plan')).toBeDisabled();
+  await button('Rensa utkast').click();
+  await button('Till vår plan').click();
+  await expect(panel).toContainText('Boka tåg');
+  await expect(panel).not.toContainText('Mjölk');
+});

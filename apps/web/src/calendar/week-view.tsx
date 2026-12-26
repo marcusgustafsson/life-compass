@@ -1,3 +1,4 @@
+import { Chore } from './chore';
 import { DinnerLink } from './dinner-link';
 import {
   useEffect,
@@ -82,18 +83,22 @@ function DateEntries({
         {e.title}
       </button>
     )),
-    ...item.tasks.map((t) => (
-      <Link
-        key={'t' + t.id}
-        data-tone="task"
-        aria-label={cm.task(t.title)}
-        title={t.title}
-        to={root + '/tasks' + (t.projectId ? '?project=' + t.projectId : '')}
-      >
-        <span aria-hidden="true">□ </span>
-        {t.title}
-      </Link>
-    )),
+    ...item.tasks.map((t) =>
+      t.seriesId ? (
+        <Chore key={t.id} task={t} />
+      ) : (
+        <Link
+          key={'t' + t.id}
+          data-tone="task"
+          aria-label={cm.task(t.title)}
+          title={t.title}
+          to={root + '/tasks' + (t.projectId ? '?project=' + t.projectId : '')}
+        >
+          <span aria-hidden="true">□ </span>
+          {t.title}
+        </Link>
+      ),
+    ),
     ...item.milestones.map((m) => (
       <Link
         key={'m' + m.id}

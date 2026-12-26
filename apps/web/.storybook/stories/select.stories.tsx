@@ -20,7 +20,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Native select with a visible label, unique hint association and token-based focus. Use real authorized choices. The parent owns selection and async loading, and must never retain inaccessible content after a context change.',
+          'Native select with a visible label, unique hint association and token-based focus. The decorative chevron is vertically centered inside the control. Forced colors use the native indicator. Use real authorized choices. The parent owns selection and async loading, and must never retain inaccessible content after a context change.',
       },
     },
   },

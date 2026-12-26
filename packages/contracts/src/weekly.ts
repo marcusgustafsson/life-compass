@@ -3,6 +3,7 @@ import {
   calendarDate,
   calendarView,
   calendarDay,
+  handoff,
   eventSchema,
 } from './calendar';
 import { compassItem } from './planning';
@@ -119,20 +120,45 @@ export const guideStep = z.enum([
   'calendar',
   'priorities',
   'responsibilities',
+  'dinners',
+  'groceries',
+  'summary',
 ]);
+const agreementText = z
+  .string()
+  .max(1000)
+  .refine(
+    (s) => !s.includes(String.fromCharCode(0)) && !/[\uD800-\uDFFF]/u.test(s),
+  );
+export const guideNotes = z
+  .strictObject({
+    needs: agreementText,
+    together: agreementText,
+    anticipation: agreementText,
+    omit: agreementText,
+    help: agreementText,
+  })
+  .partial();
+export type GuideNotes = z.infer<typeof guideNotes>;
 export const weeklyGuide = z.object({
   step: guideStep,
+  notes: guideNotes.optional(),
   version: z.number().int().positive(),
 });
 export const weeklyGuideCommand = z
   .strictObject({
     step: guideStep,
+    notes: guideNotes.optional(),
     expectedVersion: z.number().int().nonnegative().max(2_147_483_647),
   })
-  .refine((value) => value.expectedVersion > 0 || value.step === 'checkin');
+  .refine(
+    (value) =>
+      value.expectedVersion > 0 || (value.step === 'checkin' && !value.notes),
+  );
 export type WeeklyGuide = z.infer<typeof weeklyGuide>;
 export type WeeklyGuideCommand = z.infer<typeof weeklyGuideCommand>;
 export const weeklyView = z.object({
+  handoffs: z.array(handoff).max(14).optional(),
   guide: weeklyGuide.nullable(),
   plan: weeklyPlanSchema.nullable(),
   contributions: z.array(weeklyContributionSchema).max(1000),

@@ -165,6 +165,10 @@ export function ProjectForm({
             title: value(d, 'title'),
             description: value(d, 'description'),
             outcome: value(d, 'outcome'),
+            purpose: value(d, 'purpose'),
+            nextStep: value(d, 'nextStep'),
+            notes: value(d, 'notes'),
+            decisions: value(d, 'decisions'),
             ...links(d),
             status: value(d, 'status') as ProjectInput['status'],
             startDate: value(d, 'startDate') || null,
@@ -185,6 +189,12 @@ export function ProjectForm({
           defaultValue={project?.title ?? ''}
         />
         <Textarea
+          label={em.purpose}
+          name="purpose"
+          maxLength={4000}
+          defaultValue={project?.purpose ?? ''}
+        />
+        <Textarea
           label={em.description}
           name="description"
           maxLength={4000}
@@ -196,6 +206,27 @@ export function ProjectForm({
           maxLength={4000}
           defaultValue={project?.outcome ?? ''}
         />
+        <Textarea
+          label={em.nextStep}
+          name="nextStep"
+          maxLength={4000}
+          defaultValue={project?.nextStep ?? ''}
+        />
+        <details>
+          <summary>{em.context}</summary>
+          <Textarea
+            label={em.notes}
+            name="notes"
+            maxLength={4000}
+            defaultValue={project?.notes ?? ''}
+          />
+          <Textarea
+            label={em.decisions}
+            name="decisions"
+            maxLength={4000}
+            defaultValue={project?.decisions ?? ''}
+          />
+        </details>
         <Links item={project} data={data} />
         <Select
           label={em.status}

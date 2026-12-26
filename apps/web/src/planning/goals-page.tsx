@@ -1,3 +1,4 @@
+import { PageHeading } from '../page-help';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Session } from '@kompass/contracts/accounts';
 import { goalView } from '@kompass/contracts/goal-history';
@@ -53,7 +54,7 @@ function Goals({ id, session }: { id: string; session: Session }) {
         ) : undefined
       }
     >
-      <h1>{gm.title}</h1>
+      <PageHeading>{gm.title}</PageHeading>
       <MissionSummary
         actor={session.user!.id}
         workspace={id}

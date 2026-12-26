@@ -50,7 +50,15 @@ test('captures, organizes and completes tasks with a project, subtask, checklist
   await expect(
     page.getByRole('heading', { name: 'En lugn helg', level: 1 }),
   ).toBeVisible();
-  await page.getByRole('link', { name: 'Uppgifter', exact: true }).click();
+  await page
+    .getByRole('link', {
+      name:
+        info.project.name === 'mobile'
+          ? 'Uppgifter'
+          : 'Uppgifter & checklistor',
+      exact: true,
+    })
+    .click();
   await task.getByRole('button', { name: 'Redigera uppgift' }).click();
   await page
     .getByLabel('Projekt', exactOption())
@@ -631,4 +639,375 @@ test('overview checklist expands and recovers from another editor without overwr
   await another.press('Space');
   await expect(list.getByRole('alert')).toContainText('inte att spara');
   await expect(another).not.toBeChecked();
+});
+
+test('waits for the saved parent project before starting a subtask', async ({
+  page,
+  system,
+}) => {
+  const actor = await login(page, system.url, 'parent@example.test');
+  const base = '/workspaces/' + actor.personalWorkspaceId;
+  const parent = await command(page, system.url, '/api' + base + '/tasks', {
+    title: 'Boka resan',
+  });
+  await command(page, system.url, '/api' + base + '/tasks', {
+    title: 'Ordna fika',
+  });
+  const project = await command(page, system.url, '/api' + base + '/projects', {
+    title: 'Ledig helg',
+  });
+  await page.goto(system.url + base + '/tasks');
+  const card = page.getByRole('article', { name: 'Boka resan' });
+  const child = card.getByRole('button', { name: 'Ny underuppgift' });
+  await card.getByRole('button', { name: 'Redigera uppgift' }).click();
+  const choice = page.getByLabel('Projekt', { exact: true });
+  await choice.selectOption(project.id);
+  let release!: () => void, started!: () => void;
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  const saved = new Promise<void>((resolve) => (started = resolve));
+  await page.route('**/tasks/' + parent.id + '/edit', async (route) => {
+    const response = await route.fetch();
+    started();
+    await gate;
+    await route.fulfill({ response });
+  });
+  await page.getByRole('button', { name: 'Spara uppgift' }).click();
+  await saved;
+  try {
+    await expect(child).toBeDisabled();
+    await expect(
+      page
+        .getByRole('article', { name: 'Ordna fika' })
+        .getByRole('button', { name: 'Ny underuppgift' }),
+    ).toBeEnabled();
+  } finally {
+    release();
+  }
+  await child.click();
+  await expect(choice).toHaveValue(project.id);
+  await expect(
+    page.getByLabel('Överordnad uppgift', { exact: true }),
+  ).toHaveValue(parent.id);
+  await page.getByRole('button', { name: 'Avbryt', exact: true }).click();
+  await card.getByRole('button', { name: 'Redigera uppgift' }).click();
+  await page.route(
+    '**/tasks/' + parent.id + '/edit',
+    (route) => route.abort(),
+    { times: 1 },
+  );
+  await page.getByRole('button', { name: 'Spara uppgift' }).click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(child).toBeEnabled();
+  await expect(choice).toHaveValue(project.id);
+});
+
+test('trip project keeps context and one task across project, goal and week', async ({
+  page,
+  system,
+}) => {
+  await login(page, system.url, 'trip@example.test');
+  const group = await command(page, system.url, '/api/groups', {
+    name: 'Resesällskapet',
+  });
+  const { workspaceId } = await (
+    await page.request.get(system.url + '/api/groups/' + group.id)
+  ).json();
+  const root = '/workspaces/' + workspaceId,
+    api = '/api' + root;
+  const goal = await command(page, system.url, api + '/goals', {
+    type: 'qualitative',
+    title: 'Vara ute ihop',
+    description: '',
+    motivation: '',
+    progressNote: '',
+    areaId: null,
+    status: 'planned',
+    baseline: null,
+    current: null,
+    target: null,
+    unit: '',
+  });
+  const { asOf, currentWeek } = await (
+    await page.request.get(system.url + api + '/weekly/context')
+  ).json();
+  const button = (name: string) =>
+    page.getByRole('button', { name, exact: true });
+  await page.goto(system.url + root + '/projects');
+  await button('Nytt projekt').click();
+  await page.getByLabel('Projektets namn').fill('Fjällresan');
+  await expect(page.getByLabel('Syfte', exactOption())).toBeVisible();
+  await page.getByLabel('Syfte', exactOption()).fill('Umgås i naturen');
+  await page.getByLabel('Mål', exactOption()).selectOption(goal.id);
+  await page.getByLabel('Nästa steg', exactOption()).fill('Kolla nattåg');
+  await page.getByText('Anteckningar och beslut', { exact: true }).click();
+  await page.getByLabel('Beslut', exactOption()).fill('Vi undviker bil');
+  await page
+    .getByLabel('Anteckningar', exactOption())
+    .fill('Sittplatser vid fönstret');
+  await button('Spara projekt').click();
+  await page.getByRole('link', { name: 'Öppna projekt' }).click();
+  await expect(page.getByText('Kolla nattåg', { exact: true })).toBeVisible();
+  await page.reload();
+  for (const text of [
+    'Vi undviker bil',
+    'Umgås i naturen',
+    'Sittplatser vid fönstret',
+    'Vara ute ihop',
+  ])
+    await expect(page.getByText(text, { exact: true })).toBeVisible();
+  expect(
+    (
+      await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+        .analyze()
+    ).violations,
+  ).toEqual([]);
+  const projectId = page.url().split('/').pop();
+  await page.getByRole('link', { name: 'Visa projektets uppgifter' }).click();
+  await button('Ny uppgift').click();
+  await expect(page.getByLabel('Mål', exactOption())).toHaveValue(goal.id);
+  await page.getByLabel('Uppgiftens namn').fill('Boka nattåg');
+  await page.getByLabel('Planerat datum').fill(asOf);
+  await button('Spara uppgift').click();
+  await expect(
+    page.getByRole('article', { name: 'Boka nattåg' }),
+  ).toBeVisible();
+  await page.goto(system.url + root + '/tasks?goal=' + goal.id);
+  await expect(page.getByRole('article', { name: 'Boka nattåg' })).toHaveCount(
+    1,
+  );
+  const { tasks } = await (
+    await page.request.get(system.url + api + '/tasks')
+  ).json();
+  expect(tasks).toMatchObject([
+    { title: 'Boka nattåg', projectId, goalId: goal.id },
+  ]);
+  const week = await (
+    await page.request.get(system.url + api + '/weekly/' + currentWeek)
+  ).json();
+  expect(week.schedule.tasks).toMatchObject([
+    { id: tasks[0].id, projectId, goalId: goal.id },
+  ]);
+});
+
+test('dashboard shortcuts require a destination and recover from a parallel priority edit', async ({
+  page,
+  system,
+}) => {
+  const u = await login(page, system.url, 'quick@example.test');
+  const group = await command(page, system.url, '/api/groups', {
+    name: 'Hemma',
+  });
+  const { workspaceId } = await (
+    await page.request.get(system.url + '/api/groups/' + group.id)
+  ).json();
+  const root = '/api/workspaces/' + workspaceId;
+  const { currentWeek } = await (
+    await page.request.get(system.url + root + '/weekly/context')
+  ).json();
+  const path = root + '/weekly/' + currentWeek;
+  const initial = {
+    expectedVersion: 0,
+    reflection: 'Tankar',
+    focus: 'Ro',
+    recovery: 'Sova ut',
+    priorities: [
+      {
+        id: crypto.randomUUID(),
+        title: 'Vila',
+        why: 'Tid',
+        areaId: null,
+        goalId: null,
+        roleId: null,
+        valueId: null,
+      },
+    ],
+  };
+  await command(page, system.url, path, initial);
+  await page.goto(system.url + '/overview');
+  const button = (name: string) =>
+    page.getByRole('button', { name, exact: true });
+  const open = async (name: string) => {
+    await button('+ Skapa nytt').press('Enter');
+    await expect(button(name)).toBeVisible();
+    await expect(button(name)).toBeEnabled();
+    await button(name).press('Enter');
+  };
+  await open('Ny prioritering');
+  const scope = page.getByLabel('Välj arbetsyta', exactOption());
+  await expect(scope).toHaveValue('');
+  const title = page.getByLabel('Veckans prioritering', exactOption());
+  await expect(title).toHaveCount(0);
+  await scope.selectOption(workspaceId);
+  await title.fill('Utflykt');
+  await command(page, system.url, path, {
+    ...initial,
+    expectedVersion: 1,
+    focus: 'Ny riktning',
+  });
+  await button('Spara prioritering').click();
+  await expect(page.getByRole('alert')).toContainText('ändrats');
+  await expect(title).toHaveValue('Utflykt');
+  await button('Hämta senaste version').click();
+  await expect(title).toHaveValue('Utflykt');
+  await button('Spara prioritering').click();
+  await expect(
+    page.getByRole('region', { name: 'Veckans prioriteringar' }),
+  ).toContainText('Utflykt');
+  const { plan } = await (await page.request.get(system.url + path)).json();
+  expect(plan).toMatchObject({
+    reflection: 'Tankar',
+    focus: 'Ny riktning',
+    recovery: 'Sova ut',
+    priorities: [initial.priorities[0], { title: 'Utflykt' }],
+  });
+  await open('Ny kalenderhändelse');
+  await scope.selectOption(workspaceId);
+  await page.getByLabel('Händelsens namn').fill('Utflykt till havet');
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  expect(
+    (
+      await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+        .analyze()
+    ).violations,
+  ).toEqual([]);
+  await button('Spara händelse').click();
+  await expect(
+    page.getByRole('link', { name: 'Utflykt till havet' }),
+  ).toBeVisible();
+  const personal = await (
+    await page.request.get(
+      system.url +
+        '/api/workspaces/' +
+        u.personalWorkspaceId +
+        '/weekly/' +
+        currentWeek,
+    )
+  ).json();
+  expect(personal.plan).toBeNull();
+  expect(personal.schedule.events).toEqual([]);
+  await open('Lägg till inköp');
+  await scope.selectOption(u.personalWorkspaceId);
+  const item = page.getByLabel('Vara', exactOption());
+  await expect(item).toBeFocused();
+  await item.fill('Privat matsäck');
+  await item.press('Enter');
+  await expect(page.getByText('Privat matsäck')).toBeVisible();
+  await open('Planera dagens middag');
+  await scope.selectOption(workspaceId);
+  await expect(button('Spara middag')).toBeVisible();
+  await expect(page.getByText('Privat matsäck')).toHaveCount(0);
+  await expect(page).toHaveURL(system.url + '/overview');
+  await button('+ Skapa nytt').click();
+  await expect(
+    page.getByRole('link', { name: 'Check-in · Mitt liv' }),
+  ).toHaveAttribute(
+    'href',
+    '/workspaces/' + u.personalWorkspaceId + '/check-ins?new=1',
+  );
+});
+
+test('dashboard keeps a priority draft available if a parallel edit takes the last slot', async ({
+  page,
+  system,
+}) => {
+  await login(page, system.url, 'lastplace@example.test');
+  const group = await command(page, system.url, '/api/groups', {
+    name: 'Hemma',
+  });
+  const { workspaceId } = await (
+    await page.request.get(system.url + '/api/groups/' + group.id)
+  ).json();
+  const root = '/api/workspaces/' + workspaceId + '/weekly/';
+  const { currentWeek } = await (
+    await page.request.get(system.url + root + 'context')
+  ).json();
+  const path = root + currentWeek;
+  const priorities = Array.from({ length: 7 }, (_, i) => ({
+    id: crypto.randomUUID(),
+    title: 'Plan ' + (i + 1),
+    why: '',
+    areaId: null,
+    goalId: null,
+    roleId: null,
+    valueId: null,
+  }));
+  const plan = {
+    reflection: '',
+    focus: '',
+    recovery: '',
+    priorities: priorities.slice(0, 6),
+  };
+  await command(page, system.url, path, { ...plan, expectedVersion: 0 });
+  await page.goto(system.url + '/overview/' + workspaceId);
+  const button = (name: string) =>
+    page.getByRole('button', { name, exact: true });
+  await button('+ Skapa nytt').click();
+  await button('Ny prioritering').click();
+  const title = page.getByLabel('Veckans prioritering', { exact: true });
+  await title.fill('Tid i skogen');
+  await command(page, system.url, path, {
+    ...plan,
+    priorities,
+    expectedVersion: 1,
+  });
+  await button('Spara prioritering').click();
+  await expect(page.getByRole('alert')).toContainText('ändrats');
+  await button('Hämta senaste version').click();
+  await expect(page.getByText(/Veckan har redan sju/)).toBeVisible();
+  await expect(title).toHaveValue('Tid i skogen');
+  await expect(button('Spara prioritering')).toHaveCount(0);
+  await command(page, system.url, path, { ...plan, expectedVersion: 2 });
+  await button('Uppdatera prioriteringar').click();
+  await expect(title).toHaveValue('Tid i skogen');
+  await button('Spara prioritering').click();
+  await expect(
+    page.getByRole('region', { name: 'Veckans prioriteringar' }),
+  ).toContainText('Tid i skogen');
+  const saved = await (await page.request.get(system.url + path)).json();
+  expect(saved.plan.priorities).toHaveLength(7);
+});
+
+test('dashboard recognizes a saved priority after a lost response and updates the board exactly once', async ({
+  page,
+  system,
+}) => {
+  const u = await login(page, system.url, 'replaypriority@example.test');
+  const root = '/api/workspaces/' + u.personalWorkspaceId + '/weekly/';
+  const { currentWeek } = await (
+    await page.request.get(system.url + root + 'context')
+  ).json();
+  const url = system.url + root + currentWeek;
+  await page.goto(system.url + '/overview/' + u.personalWorkspaceId);
+  const button = (name: string) =>
+    page.getByRole('button', { name, exact: true });
+  await button('+ Skapa nytt').click();
+  await button('Ny prioritering').click();
+  await page
+    .getByLabel('Veckans prioritering', { exact: true })
+    .fill('Morgontur');
+  await page.route(
+    url,
+    async (route) => {
+      const saved = await route.fetch();
+      expect(saved.ok()).toBe(true);
+      await route.fulfill({ status: 503, json: { code: 'UNAVAILABLE' } });
+    },
+    { times: 1 },
+  );
+  await button('Spara prioritering').click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await button('Spara prioritering').click();
+  await button('Hämta senaste version').click();
+  const board = page.getByRole('region', { name: 'Veckans prioriteringar' });
+  await expect(board.getByText('Morgontur', { exact: true })).toHaveCount(1);
+  await expect(button('+ Skapa nytt')).toBeFocused();
+  const { plan } = await (await page.request.get(url)).json();
+  expect(plan.priorities).toMatchObject([{ title: 'Morgontur' }]);
+  expect(plan.version).toBe(1);
 });

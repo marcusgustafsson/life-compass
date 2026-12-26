@@ -1,3 +1,6 @@
+import { DreamsPage } from '../direction/dreams';
+import { ReflectionHistory } from '../direction/history';
+import { CheckInsPage } from '../check-ins/page';
 import { MealsPage } from '../food/meal-week';
 import { FoodPage } from '../food/page';
 import { FinanceScenariosPage } from '../finance-scenarios/page';
@@ -12,11 +15,14 @@ import { GoalsPage } from '../planning/goals-page';
 import { AnnualPage } from '../planning/annual-page';
 import { Revalidation } from './revalidation';
 import { SharingPage } from '../planning/sharing';
+import { FamilyPage } from '../family/page';
 import { WheelPage } from '../planning/wheel';
 import { CompassPage } from '../planning/compass';
 import { OverviewPage } from '../overview/page';
 import { WorkspaceSelector, useWorkspaceView } from '../workspace-navigation';
 import { MemberNavigation } from '../member-navigation';
+import { GuidanceProvider } from '../intro';
+import { helpFor } from '../page-help';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import {
   BrowserRouter,
@@ -138,8 +144,13 @@ function AccountRoutes() {
       /* Session only when storage is disabled. */
     }
   };
+  const guide =
+    member && !view.error
+      ? helpFor(location.pathname, location.search, view.destination?.kind)
+      : undefined;
+  const signedOut = <SignInRequired inviteOnly={query.data?.inviteOnly} />;
   let content;
-  if (remoteLogout) content = <SignInRequired />;
+  if (remoteLogout) content = signedOut;
   else if (resetting || authChanged) content = <Loading />;
   else if (query.isError && !query.data)
     content = (
@@ -165,6 +176,7 @@ function AccountRoutes() {
           {session.user && (
             <IdentityBar
               session={session}
+              showIntro={!!guide && location.pathname.startsWith('/overview')}
               logout={async () => {
                 const result = await api(
                   '/auth/logout',
@@ -184,12 +196,38 @@ function AccountRoutes() {
           ) : (
             <Routes>
               <Route
+                path="/workspaces/:id/family"
+                element={
+                  session.user ? (
+                    <FamilyPage session={session} view={view} />
+                  ) : (
+                    signedOut
+                  )
+                }
+              />
+              <Route
+                path="/workspaces/:id/relationship"
+                element={
+                  session.user ? (
+                    <CompassPage session={session} view={view} relationship />
+                  ) : (
+                    signedOut
+                  )
+                }
+              />
+              <Route
+                path="/workspaces/:id/check-ins"
+                element={
+                  session.user ? <CheckInsPage session={session} /> : signedOut
+                }
+              />
+              <Route
                 path="/workspaces/:id/finance/scenarios"
                 element={
                   session.user ? (
                     <FinanceScenariosPage session={session} />
                   ) : (
-                    <SignInRequired />
+                    signedOut
                   )
                 }
               />
@@ -199,40 +237,28 @@ function AccountRoutes() {
                   session.user ? (
                     <FinancePlanningPage session={session} />
                   ) : (
-                    <SignInRequired />
+                    signedOut
                   )
                 }
               />
               <Route
                 path="/workspaces/:id/finance"
                 element={
-                  session.user ? (
-                    <FinancePage session={session} />
-                  ) : (
-                    <SignInRequired />
-                  )
+                  session.user ? <FinancePage session={session} /> : signedOut
                 }
               />
 
               <Route
                 path="/workspaces/:id/reminders"
                 element={
-                  session.user ? (
-                    <RemindersPage session={session} />
-                  ) : (
-                    <SignInRequired />
-                  )
+                  session.user ? <RemindersPage session={session} /> : signedOut
                 }
               />
 
               <Route
                 path="/workspaces/:id/week/:week?"
                 element={
-                  session.user ? (
-                    <WeeklyPage session={session} />
-                  ) : (
-                    <SignInRequired />
-                  )
+                  session.user ? <WeeklyPage session={session} /> : signedOut
                 }
               />
               <Route
@@ -241,7 +267,7 @@ function AccountRoutes() {
                   session.user ? (
                     <RecurrencePage session={session} />
                   ) : (
-                    <SignInRequired />
+                    signedOut
                   )
                 }
               />
@@ -251,38 +277,26 @@ function AccountRoutes() {
                   session.user ? (
                     <EverydayPage session={session} mode="tasks" />
                   ) : (
-                    <SignInRequired />
+                    signedOut
                   )
                 }
               />
               <Route
                 path="/food"
                 element={
-                  session.user ? (
-                    <FoodPage session={session} />
-                  ) : (
-                    <SignInRequired />
-                  )
+                  session.user ? <FoodPage session={session} /> : signedOut
                 }
               />
               <Route
                 path="/workspaces/:id/food"
                 element={
-                  session.user ? (
-                    <FoodPage session={session} />
-                  ) : (
-                    <SignInRequired />
-                  )
+                  session.user ? <FoodPage session={session} /> : signedOut
                 }
               />
               <Route
                 path="/workspaces/:id/food/week/:week?"
                 element={
-                  session.user ? (
-                    <MealsPage session={session} />
-                  ) : (
-                    <SignInRequired />
-                  )
+                  session.user ? <MealsPage session={session} /> : signedOut
                 }
               />
               <Route
@@ -291,18 +305,14 @@ function AccountRoutes() {
                   session.user ? (
                     <MealsPage shopping session={session} />
                   ) : (
-                    <SignInRequired />
+                    signedOut
                   )
                 }
               />
               <Route
                 path="/workspaces/:id/calendar"
                 element={
-                  session.user ? (
-                    <CalendarPage session={session} />
-                  ) : (
-                    <SignInRequired />
-                  )
+                  session.user ? <CalendarPage session={session} /> : signedOut
                 }
               />
               <Route
@@ -311,7 +321,7 @@ function AccountRoutes() {
                   session.user ? (
                     <EverydayPage session={session} mode="projects" />
                   ) : (
-                    <SignInRequired />
+                    signedOut
                   )
                 }
               />
@@ -321,29 +331,37 @@ function AccountRoutes() {
                   session.user ? (
                     <EverydayPage session={session} mode="projects" />
                   ) : (
-                    <SignInRequired />
+                    signedOut
                   )
                 }
               />
 
               <Route
-                path="/workspaces/:id/goals"
+                path="/workspaces/:id/dreams"
+                element={
+                  session.user ? <DreamsPage session={session} /> : signedOut
+                }
+              />
+              <Route
+                path="/workspaces/:id/history/:year"
                 element={
                   session.user ? (
-                    <GoalsPage session={session} />
+                    <ReflectionHistory session={session} />
                   ) : (
-                    <SignInRequired />
+                    signedOut
                   )
+                }
+              />
+              <Route
+                path="/workspaces/:id/goals"
+                element={
+                  session.user ? <GoalsPage session={session} /> : signedOut
                 }
               />
               <Route
                 path="/workspaces/:id/shared"
                 element={
-                  session.user ? (
-                    <SharingPage session={session} />
-                  ) : (
-                    <SignInRequired />
-                  )
+                  session.user ? <SharingPage session={session} /> : signedOut
                 }
               />
               <Route
@@ -352,7 +370,7 @@ function AccountRoutes() {
                   session.user ? (
                     <WheelPage session={session} view={view} />
                   ) : (
-                    <SignInRequired />
+                    signedOut
                   )
                 }
               />
@@ -362,18 +380,14 @@ function AccountRoutes() {
                   session.user ? (
                     <CompassPage session={session} view={view} />
                   ) : (
-                    <SignInRequired />
+                    signedOut
                   )
                 }
               />
               <Route
                 path="/workspaces/:id/year/:year"
                 element={
-                  session.user ? (
-                    <AnnualPage session={session} />
-                  ) : (
-                    <SignInRequired />
-                  )
+                  session.user ? <AnnualPage session={session} /> : signedOut
                 }
               />
               <Route
@@ -382,7 +396,7 @@ function AccountRoutes() {
                   session.user ? (
                     <OverviewPage session={session} view={view} />
                   ) : (
-                    <SignInRequired />
+                    signedOut
                   )
                 }
               />
@@ -400,31 +414,19 @@ function AccountRoutes() {
               <Route
                 path="/groups"
                 element={
-                  session.user ? (
-                    <GroupsPage session={session} />
-                  ) : (
-                    <SignInRequired />
-                  )
+                  session.user ? <GroupsPage session={session} /> : signedOut
                 }
               />
               <Route
                 path="/groups/:id"
                 element={
-                  session.user ? (
-                    <GroupPage session={session} />
-                  ) : (
-                    <SignInRequired />
-                  )
+                  session.user ? <GroupPage session={session} /> : signedOut
                 }
               />
               <Route
                 path="/join/:token"
                 element={
-                  session.user ? (
-                    <JoinPage session={session} />
-                  ) : (
-                    <SignInRequired />
-                  )
+                  session.user ? <JoinPage session={session} /> : signedOut
                 }
               />
               <Route path="*" element={<NotFound />} />
@@ -435,15 +437,21 @@ function AccountRoutes() {
     );
   }
   return (
-    <Shell
-      currentPath={location.pathname}
-      accountMode
-      compact={compact}
-      selector={showMenu ? <WorkspaceSelector view={view} /> : undefined}
-      navigation={showMenu ? <MemberNavigation view={view} /> : undefined}
+    <GuidanceProvider
+      key={userId}
+      guide={guide}
+      group={view.destination?.kind === 'group'}
     >
-      {content}
-    </Shell>
+      <Shell
+        currentPath={location.pathname}
+        accountMode
+        compact={compact}
+        selector={showMenu ? <WorkspaceSelector view={view} /> : undefined}
+        navigation={showMenu ? <MemberNavigation view={view} /> : undefined}
+      >
+        {content}
+      </Shell>
+    </GuidanceProvider>
   );
 }
 export function RouterApp() {

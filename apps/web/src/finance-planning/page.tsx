@@ -1,3 +1,4 @@
+import { PageHeading } from '../page-help';
 import { sm } from '../finance-scenarios/messages';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
@@ -238,7 +239,7 @@ function PlanningWorkspace({ id, session }: { id: string; session: Session }) {
   return (
     <>
       <header>
-        <h1>{pm.title}</h1>
+        <PageHeading>{pm.title}</PageHeading>
         <p className={styles.lead}>{pm.intro}</p>
         <p>{pm.planningOnly}</p>
         <div className={styles.actions}>

@@ -34,6 +34,9 @@ export function EventForm({
   const [start, setStart] = useState(
     event?.kind === 'all_day' ? event.startDate : date,
   );
+  const [end, setEnd] = useState(
+    event?.kind === 'all_day' ? addDays(event.endDate, -1) : date,
+  );
   const [selected, setSelected] = useState(event?.participants ?? []);
   const [known, setKnown] = useState(event?.participants ?? []);
   const hintId = useId();
@@ -131,7 +134,11 @@ export function EventForm({
               min={firstDate}
               max={lastDate}
               value={start}
-              onChange={(e) => setStart(e.target.value)}
+              onChange={(e) => {
+                const next = e.target.value;
+                if (next && (start === end || end < next)) setEnd(next);
+                setStart(next);
+              }}
             />
             <Field
               label={cm.lastDay}
@@ -144,9 +151,8 @@ export function EventForm({
                   ? addDays(start, 30)
                   : lastDate
               }
-              defaultValue={
-                event?.kind === 'all_day' ? addDays(event.endDate, -1) : date
-              }
+              value={end}
+              onChange={(e) => setEnd(e.target.value)}
             />
           </Fragment>
         ) : (

@@ -9,6 +9,7 @@ export function Select({
 }: ComponentPropsWithRef<'select'> & { label: string; hint?: string }) {
   const generated = useId();
   const fieldId = id ?? generated;
+  const dropdown = !props.multiple && (props.size ?? 0) <= 1;
   const described =
     [props['aria-describedby'], hint ? fieldId + '-hint' : null]
       .filter(Boolean)
@@ -21,9 +22,27 @@ export function Select({
           {hint}
         </p>
       )}
-      <select {...props} id={fieldId} aria-describedby={described}>
-        {children}
-      </select>
+      <div className={styles.select}>
+        <select {...props} id={fieldId} aria-describedby={described}>
+          {children}
+        </select>
+        {dropdown && (
+          <svg
+            aria-hidden="true"
+            focusable="false"
+            viewBox="0 0 16 16"
+            fill="none"
+          >
+            <path
+              d="m3 5.5 5 5 5-5"
+              stroke="currentColor"
+              strokeWidth="1.75"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        )}
+      </div>
     </div>
   );
 }

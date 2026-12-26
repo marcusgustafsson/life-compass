@@ -1,3 +1,4 @@
+import { PageHeading } from '../page-help';
 import { sm } from '../finance-scenarios/messages';
 import { pm } from '../finance-planning/messages';
 import { historyMessages } from './history-messages';
@@ -295,7 +296,7 @@ function FinanceWorkspace({ id, session }: { id: string; session: Session }) {
   return (
     <>
       <header>
-        <h1>{fm.title}</h1>
+        <PageHeading>{fm.title}</PageHeading>
         <p className={styles.lead}>{fm.intro}</p>
         <div className={styles.actions}>
           <Link to={'/workspaces/' + id + '/finance/scenarios'}>

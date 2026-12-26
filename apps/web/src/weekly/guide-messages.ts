@@ -1,24 +1,31 @@
 export const gm = {
   title: 'Vår veckostund',
   intro:
-    'Ta en stund tillsammans för att stämma av veckan och fördela ansvaret.',
+    'Prata om hur ni har det och gör plats för det ni behöver. Sju korta steg leder fram till er gemensamma plan.',
   hint: 'När ni börjar skapas en gemensam veckoplan om den saknas.',
   start: 'Starta veckostunden',
   resume: 'Fortsätt veckostunden',
   pause: 'Pausa veckostunden',
+  finishForm: 'Spara eller avbryt det öppna formuläret innan ni fortsätter.',
   paused: 'Ni kan fortsätta här när ni vill.',
   saved:
-    'Gruppens steg sparas automatiskt. Spara era ändringar i varje formulär.',
+    'Ni kan pausa och fortsätta här. Spara formulär för reflektion, plan, mat och inköp med respektive knapp.',
   labels: {
     checkin: 'Incheckning',
     calendar: 'Kalender',
     priorities: 'Prioriteringar',
     responsibilities: 'Ansvar',
+    dinners: 'Middagar',
+    groceries: 'Inköp',
+    summary: 'Vår plan',
   },
   next: {
     calendar: 'Till kalendern',
     priorities: 'Till prioriteringar',
     responsibilities: 'Till ansvar',
+    dinners: 'Till middagar',
+    groceries: 'Till inköp',
+    summary: 'Till vår plan',
   },
   previous: 'Föregående steg',
   conflict:
@@ -41,4 +48,54 @@ export const gm = {
   assigned: 'Ansvaret är sparat.',
   stale: 'Uppgiften har ändrats. Läs in aktuell version för att välja på nytt.',
   food: 'Planera maten för samma vecka',
+  prompts:
+    'Hur var förra veckan? Vad uppskattade ni hos varandra? Vad behöver ni som par och som familj just nu?',
+  notes: {
+    needs: 'Det vi behöver den här veckan',
+    together: 'Tid för varandra och familjen',
+    anticipation: 'Något att se fram emot',
+    omit: 'Det vi väljer bort',
+    help: 'Det vi kan förenkla eller hjälpas åt med',
+  },
+  audience:
+    'Frivilligt. Den här texten sparas automatiskt för hela gruppen och kommer med i planen. Skriv bara det ni kommit överens om.',
+  saveError: 'Det gick inte att spara. Försök igen.',
+  saving: 'Sparar för gruppen…',
+  savedNotes: 'Sparat för gruppen',
+  offline: 'Utan anslutning. Osparad text finns bara kvar på den här sidan.',
+  retry: 'Försök spara igen',
+  noteConflict:
+    'Någon har ändrat veckostunden. Jämför med gruppens senaste text innan du fortsätter.',
+  blank: 'Tomt fält',
+  mine: 'Behåll mitt förslag',
+  theirs: 'Använd gruppens version',
+  projects: 'Veckans projekt',
+  goals: 'Mål att ta med',
+  family: 'Planera tid med familjen',
+  direction: 'Årets riktning och mål',
+  dinners:
+    'Vilka kvällar behöver maten gå snabbt? Planera en middag i taget eller återanvänd en från förra veckan.',
+  reuse: (date: string) => 'Använd ' + date,
+  priorMeals: 'Från förra veckan',
+  copyError:
+    'Det gick inte att kopiera middagen. Kontrollera om någon har ändrat menyn.',
+  noMeals: 'Det finns inga tidigare middagar att hämta till lediga dagar.',
+  shopping:
+    'Ingredienser från veckans recept finns redan här. Markera det ni har hemma och bestäm vem som handlar.',
+  preview:
+    'Läs igenom det ni vill spara tillsammans. Planen blir kvar i gruppens historik även om veckan ändras. Check-ins och personliga reflektioner följer inte med.',
+  confirm: 'Bekräfta veckoplanen',
+  confirmed: 'Veckoplanen är bekräftad',
+  changed:
+    'Veckan har ändrats. Granska den senaste versionen innan ni bekräftar.',
+  review: 'Granska på nytt',
+  failed: 'Det gick inte att läsa veckoplanen.',
+  history: 'Bekräftade veckoplaner',
+  last: 'Förra veckans plan',
+  finish: 'Avsluta veckostunden',
+  free: 'Ingen middag planerad',
+  none: 'Inget planerat',
+  unassigned: 'Inte fördelad',
+  open: 'Att handla',
+  step: (n: number) => 'Steg ' + n + ' av 7',
 };

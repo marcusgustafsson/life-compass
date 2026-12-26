@@ -4,6 +4,7 @@ import type {
   Project,
   Task,
   ProjectInput,
+  ProjectUpdate,
   TaskInput,
 } from '@kompass/contracts/everyday';
 import { withActor } from './groups';
@@ -16,7 +17,7 @@ import { expectVersion, activeArea, readGoals } from './annual';
 import { readMilestones } from './milestones';
 import { localDate } from './annual-metrics';
 const projectColumns =
-  'id,workspace_id AS "workspaceId",title,description,outcome,area_id AS "areaId",goal_id AS "goalId",assignee_id AS "assigneeId",assignee_name AS "assigneeName",status,start_date::text AS "startDate",target_date::text AS "targetDate",archived,version';
+  'id,workspace_id AS "workspaceId",title,description,outcome,purpose,notes,decisions,next_step AS "nextStep",area_id AS "areaId",goal_id AS "goalId",assignee_id AS "assigneeId",assignee_name AS "assigneeName",status,start_date::text AS "startDate",target_date::text AS "targetDate",archived,version';
 const taskColumns = `(SELECT series_id FROM kompass.recurrence_occurrences o WHERE o.workspace_id=tasks.workspace_id AND o.task_id=tasks.id) AS "seriesId",(SELECT scheduled_date::text FROM kompass.recurrence_occurrences o WHERE o.workspace_id=tasks.workspace_id AND o.task_id=tasks.id) AS "occurrenceDate",id,workspace_id AS "workspaceId",title,description,due_date::text AS "dueDate",planned_date::text AS "plannedDate",priority,assignee_id AS "assigneeId",assignee_name AS "assigneeName",area_id AS "areaId",goal_id AS "goalId",milestone_id AS "milestoneId",project_id AS "projectId",parent_id AS "parentId",status,completed_at AS "completedAt",checklist,archived,version`;
 export async function readProjects(
   c: pg.PoolClient,
@@ -228,7 +229,7 @@ export function createEverydayStore(pool: pg.Pool, now = () => new Date()) {
     saveProject(
       actor: string,
       w: string,
-      input: ProjectInput,
+      input: ProjectInput | ProjectUpdate,
       id?: string,
       expected?: number,
       archived = false,
@@ -251,6 +252,10 @@ export function createEverydayStore(pool: pg.Pool, now = () => new Date()) {
             title: input.title,
             description: input.description,
             outcome: input.outcome,
+            purpose: input.purpose ?? old?.purpose ?? '',
+            notes: input.notes ?? old?.notes ?? '',
+            decisions: input.decisions ?? old?.decisions ?? '',
+            next_step: input.nextStep ?? old?.nextStep ?? '',
             area_id: input.areaId,
             goal_id: input.goalId,
             assignee_id: input.assigneeId,

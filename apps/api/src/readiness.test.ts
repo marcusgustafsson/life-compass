@@ -51,6 +51,7 @@ it('publishes the actual readiness response contract as OpenAPI', async () => {
   const response = await app.inject('/openapi.json');
   expect(response.statusCode).toBe(200);
   const doc = response.json();
+  expect(doc.info.title).toBe('Samtid API');
   expect(doc.openapi).toBe('3.0.3');
   expect(
     doc.paths['/health/ready'].get.responses['503'].content['application/json']

@@ -1,6 +1,6 @@
 # Deployment and operating-cost decision
 
-Status: local S3/CloudFront CDK definitions and offline verification exist; backend topology remains proposed. No infrastructure, trust roles or deployment workflows are provisioned. User selected the personal GitHub repository `marcusgustafsson/life-compass` (public visibility accepted) and the user's own AWS account in Stockholm (`eu-north-1`). AWS account ID and budget are still needed before deployment preparation is finalized.
+Current private deployment target is [the single-host Samtid plan](adr/0047-samtid-host.md) with a [release runbook](../infrastructure/host/README.md). Local templates, a manual publishing workflow and a Docker rehearsal exist. AWS provisioning, GitHub configuration and DNS changes are pending. Retain the alternative architectures and estimates below for historical context.
 
 ## GitHub → AWS delivery
 

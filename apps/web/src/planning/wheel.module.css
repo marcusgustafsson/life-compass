@@ -188,6 +188,20 @@
 .summary h3 {
   margin: 0;
 }
+.wheelLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-5);
+}
+.wheelLinks a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+  color: var(--accent-text);
+}
+.wheelLinks a:first-child {
+  font-weight: 600;
+}
 .summary p,
 .summary time {
   color: var(--text-muted);
@@ -256,4 +270,23 @@ p.recorded {
     padding-inline: var(--space-3);
     font-size: var(--text-small);
   }
+}
+.step {
+  display: grid;
+  gap: var(--space-3);
+  padding-block-start: var(--space-4);
+  margin-block-start: var(--space-4);
+  border-block-start: 1px solid var(--border);
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 38rem;
+}
+.step h3,
+.step p {
+  margin: 0;
+}
+.step ol {
+  padding-inline-start: var(--space-5);
+}
+.step input[type='checkbox'] {
+  flex-shrink: 0;
 }

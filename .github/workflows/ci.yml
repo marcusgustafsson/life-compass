@@ -1,5 +1,6 @@
 name: CI
 on:
+  workflow_dispatch:
   push:
     branches: [main, 'feat/**']
   pull_request:
@@ -30,6 +31,9 @@ jobs:
       - run: pnpm infra:synth
         env:
           AWS_EC2_METADATA_DISABLED: 'true'
+      - run: pnpm beta:identity && pnpm host:synth
+        env:
+          AWS_EC2_METADATA_DISABLED: 'true'
       - run: docker compose up -d --wait
       - run: pnpm test:integration
       - run: pnpm build
@@ -37,6 +41,18 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e
       - run: pnpm test:storybook
+      - name: Verify the isolated production package
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        run: |
+          pnpm host:pack "$RUNNER_TEMP/samtid.tar.gz"
+          pnpm host:check "$RUNNER_TEMP/samtid.tar.gz"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        with:
+          name: verified-release
+          path: ${{ runner.temp }}/samtid.tar.gz
+          if-no-files-found: error
+          retention-days: 1
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: failure()
         with:
@@ -45,3 +61,28 @@ jobs:
           retention-days: 7
       - run: docker compose down -v
         if: always()
+  publish:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'marcusgustafsson/life-compass'
+    needs: quality
+    environment: beta
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: verified-release
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.SAMTID_PUBLISHER_ARN }}
+          role-duration-seconds: 900
+          aws-region: eu-north-1
+      - name: Publish one immutable release for operator activation
+        env:
+          BUCKET: ${{ vars.SAMTID_RELEASE_BUCKET }}
+        run: |
+          sha256sum samtid.tar.gz
+          aws s3api put-object --bucket "$BUCKET" --key "releases/$GITHUB_SHA.tar.gz" \
+            --body samtid.tar.gz --if-none-match '*' --server-side-encryption AES256

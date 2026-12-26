@@ -1,3 +1,4 @@
+import { IdeaPicker } from '../direction/ideas';
 import { useQuery } from '@tanstack/react-query';
 import { aspirations } from '@kompass/contracts/exercises';
 import { x } from './exercise-messages';
@@ -84,7 +85,28 @@ export function PlanForm({
   reload: () => Promise<void>;
   cancel: () => void;
 }) {
-  const [vision, setVision] = useState(plan?.vision ?? '');
+  const [fields, setFields] = useState<Record<string, string>>(() => ({
+    vision: plan?.vision ?? '',
+    theme: plan?.theme ?? '',
+    priorities: plan?.priorities ?? '',
+    more: plan?.more ?? '',
+    less: plan?.less ?? '',
+    ...Object.fromEntries(
+      (plan?.quarters ?? []).map((q) => [
+        'priorities' + q.quarter,
+        q.priorities,
+      ]),
+    ),
+  }));
+  const vision = fields.vision ?? '';
+  const set = (key: string, text: string) =>
+    setFields((old) => ({ ...old, [key]: text }));
+  const append = (key: string, text: string) => {
+    const next = fields[key] ? fields[key] + '\n' + text : text;
+    if (next.length > 4000) return false;
+    set(key, next);
+    return true;
+  };
   return (
     <section className={styles.card}>
       <p>{a.guide}</p>
@@ -112,17 +134,21 @@ export function PlanForm({
           </Button>
         }
       >
+        <IdeaPicker
+          scope={scope}
+          pick={(entry, key) => append(key, entry.text)}
+        />
         <Textarea
           label={a.vision}
           name="vision"
           maxLength={4000}
           value={vision}
-          onChange={(e) => setVision(e.target.value)}
+          onChange={(e) => set('vision', e.target.value)}
         />
         {vision.length <= 3919 && (
           <AspirationPicker
             scope={scope}
-            pick={(text) => setVision(vision ? vision + '\n' + text : text)}
+            pick={(text) => append('vision', text)}
           />
         )}
         {(['theme', 'priorities', 'more', 'less'] as const).map((k) => (
@@ -131,7 +157,8 @@ export function PlanForm({
             label={a[k]}
             name={k}
             maxLength={4000}
-            defaultValue={plan?.[k] ?? ''}
+            value={fields[k] ?? ''}
+            onChange={(e) => set(k, e.target.value)}
           />
         ))}
         <Field
@@ -156,9 +183,8 @@ export function PlanForm({
               label={a.quarterPriorities}
               name={'priorities' + n}
               maxLength={4000}
-              defaultValue={
-                plan?.quarters.find((q) => q.quarter === n)?.priorities ?? ''
-              }
+              value={fields['priorities' + n] ?? ''}
+              onChange={(e) => set('priorities' + n, e.target.value)}
             />
           </fieldset>
         ))}

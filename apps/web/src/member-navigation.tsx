@@ -1,15 +1,8 @@
 import { useEffect, useRef } from 'react';
-import { Link, NavLink, useLocation, matchPath } from 'react-router';
-import { f } from './food/messages';
-import { cm } from './calendar/messages';
-import { wm } from './weekly/messages';
-import { em } from './everyday/messages';
-import { nm } from './reminders/messages';
-import { rm } from './recurrence/messages';
-import { gm } from './planning/goal-messages';
-import { fm } from './finance/messages';
-import { m } from './overview/messages';
+import { Link, NavLink, useLocation, matchPath, parsePath } from 'react-router';
+import { workspaceSections } from './destinations';
 import { sv } from './messages/sv';
+import { GuideButton } from './intro';
 import { Icon, type IconName } from './ui/icon';
 import type { WorkspaceView } from './workspace-navigation';
 import styles from './shell.module.css';
@@ -19,43 +12,51 @@ export function MemberNavigation({ view }: { view: WorkspaceView }) {
   const exercises = new URLSearchParams(search).get('exercises') === '1';
   const year =
     matchPath('/workspaces/:id/year/:year', pathname)?.params.year ??
+    matchPath('/workspaces/:id/history/:year', pathname)?.params.year ??
     new Date().getFullYear();
   const base = view.destination
     ? '/workspaces/' + view.destination.id + '/'
     : undefined;
   const overview =
     view.context === 'all' || !base ? '/overview' : '/overview/' + view.context;
-  const sections: { title: string; items: [string, string, IconName][] }[] = [
-    {
-      title: m.everyday,
-      items: [
-        ['week', wm.title, 'calendar'],
-        ['calendar', cm.title, 'calendar'],
-        ['tasks', em.tasks, 'tasks'],
-        ['food', f.title, 'food'],
-        ['projects', em.projects, 'project'],
-        ['reminders', nm.title, 'bell'],
-        ['recurrence', rm.title, 'repeat'],
-      ],
-    },
-    {
-      title: m.direction,
-      items: [
-        ['compass', sv.compass, 'compass'],
-        ['compass?exercises=1', m.exerciseMenu, 'project'],
-        ['wheel', sv.wheel, 'wheel'],
-        ['year/' + year, sv.year, 'calendar'],
-        ['goals', gm.title, 'goal'],
-      ],
-    },
-    {
-      title: sv.progress,
-      items: [
-        ['finance', fm.title, 'finance'],
-        ['shared', sv.reflections, 'shared'],
-      ],
-    },
-  ];
+  const sections = workspaceSections(String(year));
+  function destination(to: string, label: string, icon: IconName) {
+    const target = parsePath(to);
+    const content = (
+      <>
+        <Icon name={icon} />
+        {label}
+      </>
+    );
+    return target.pathname === base + 'compass' ? (
+      <Link
+        key={to}
+        to={to}
+        aria-current={
+          pathname === target.pathname && exercises === !!target.search
+            ? 'page'
+            : undefined
+        }
+      >
+        {content}
+      </Link>
+    ) : (
+      <NavLink
+        data-wide={
+          icon === 'heart' ||
+          icon === 'tasks' ||
+          icon === 'shared' ||
+          icon === 'people' ||
+          undefined
+        }
+        key={to}
+        end={to === overview}
+        to={to}
+      >
+        {content}
+      </NavLink>
+    );
+  }
   const container = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const rail = container.current?.closest('aside');
@@ -76,68 +77,45 @@ export function MemberNavigation({ view }: { view: WorkspaceView }) {
   }, [pathname, base, exercises]);
   return (
     <div ref={container} className={styles.groups}>
-      {sections.map(
-        ({ title, items }, index) =>
-          (base || index === 0) && (
-            <div key={title}>
+      <div>
+        <h2 className={styles.overviewLink}>
+          {destination(overview, sv.dashboard, 'overview')}
+        </h2>
+        {base && view.context === 'all' && (
+          <p className={styles.scope}>{sv.shortcuts}</p>
+        )}
+      </div>
+      {sections.map(({ title, links, topic }) => {
+        const settings = topic === 'settings';
+        if (!base && !settings) return null;
+        return (
+          <div className={styles.section} key={topic}>
+            <div className={styles.sectionTitle}>
               <h2>{title}</h2>
-              {index === 0 && (
-                <>
-                  <NavLink end to={overview}>
-                    <Icon name="overview" />
-                    {sv.dashboard}
-                  </NavLink>
-                  {base && view.context === 'all' && (
-                    <p className={styles.scope}>{sv.shortcuts}</p>
-                  )}
-                </>
-              )}
-              {base &&
-                items.map(([path, label, icon]) =>
-                  path.startsWith('compass') ? (
-                    <Link
-                      key={path}
-                      to={base + path}
-                      aria-current={
-                        pathname === base + 'compass' &&
-                        exercises === path.includes('?')
-                          ? 'page'
-                          : undefined
-                      }
-                    >
-                      <Icon name={icon} />
-                      {label}
-                    </Link>
-                  ) : (
-                    <NavLink
-                      key={path}
-                      to={
-                        path === 'food' && pathname === '/food'
-                          ? '/food'
-                          : base + path
-                      }
-                    >
-                      <Icon name={icon} />
-                      {label}
-                    </NavLink>
-                  ),
-                )}
+              <GuideButton topic={topic} label={title} />
             </div>
-          ),
-      )}
-      <div className={styles.account}>
-        <NavLink to="/account">
-          <Icon name="lock" />
-          {sv.settings}
-        </NavLink>
-        <NavLink to="/groups">
-          <Icon name="people" />
-          {sv.membership}
-        </NavLink>
-        <div className={styles.utility}>
-          <a href="/">{sv.start}</a>
-          <a href="/#connection">{sv.connection}</a>
-        </div>
+            {settings && (
+              <>
+                {destination('/account', sv.profile, 'lock')}
+                {destination('/groups', sv.membership, 'people')}
+              </>
+            )}
+            {base &&
+              links.map(([path, label, icon]) =>
+                destination(
+                  path === 'food' && pathname === '/food'
+                    ? '/food'
+                    : base + path,
+                  label,
+                  icon,
+                ),
+              )}
+          </div>
+        );
+      })}
+      <div className={styles.utility}>
+        <a href="/">{sv.start}</a>
+        <a href="/#connection">{sv.connection}</a>
       </div>
     </div>
   );

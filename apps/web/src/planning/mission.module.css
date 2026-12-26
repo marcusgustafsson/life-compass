@@ -126,3 +126,6 @@
     background: Canvas;
   }
 }
+.expand[open] > summary {
+  margin-bottom: var(--space-3);
+}

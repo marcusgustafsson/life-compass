@@ -1,15 +1,21 @@
+import { PageHeading } from '../page-help';
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { Button, Select } from '@kompass/design-system';
-import { sharedCopies, type SharedCopy } from '@kompass/contracts/planning';
+import {
+  sharedCopies,
+  directCopies,
+  type SharedCopy,
+  type DirectCopy,
+} from '@kompass/contracts/planning';
 import { api } from '../account/api';
 import { Loading } from '../account/shared';
 import { Revalidation } from '../account/revalidation';
 import { ReadError, styles } from './shared';
 import { CopyContent } from './sharing';
 import { AssessmentRadar, type Dimension } from './radar';
-import { wheelMessages as w } from './messages';
+import { sharingMessages as s, wheelMessages as w } from './messages';
 import { c } from './comparison-messages';
 import {
   conversation,
@@ -31,10 +37,17 @@ export function PartnerWheel({
   actor: string;
   personal: string;
 }) {
+  const [params, setParams] = useSearchParams();
+  const direct = params.get('audience') === 'direct';
   const query = useQuery({
-    queryKey: ['shared', actor, id],
+    queryKey: [direct ? 'direct-wheels' : 'shared', actor, id],
     queryFn: ({ signal }) =>
-      api('/api/workspaces/' + id + '/shared', sharedCopies, undefined, signal),
+      api(
+        '/api/workspaces/' + id + (direct ? '/direct-wheels' : '/shared'),
+        direct ? directCopies : sharedCopies,
+        undefined,
+        signal,
+      ),
     retry: false,
     gcTime: 0,
     networkMode: 'always',
@@ -46,12 +59,31 @@ export function PartnerWheel({
   if (!query.data) return <Loading />;
   return (
     <>
-      <h1>{c[mode]}</h1>
+      <PageHeading>{c[mode]}</PageHeading>
+      <Select
+        label={c.audience}
+        value={direct ? 'direct' : 'group'}
+        onChange={(event) => {
+          const next = new URLSearchParams(params);
+          if (event.target.value === 'direct') next.set('audience', 'direct');
+          else next.delete('audience');
+          setParams(next);
+        }}
+      >
+        <option value="group">{s.whole}</option>
+        <option value="direct">{c.direct}</option>
+      </Select>
       <p className={styles.lead}>
-        {mode === 'compare' ? c.compareHelp : c.help}
+        {direct ? c.directHelp : mode === 'compare' ? c.compareHelp : c.help}
       </p>
       <Revalidation pending={query.isFetching} reserveSpace fallback={<></>}>
-        <Picker copies={query.data.copies} actor={actor} mode={mode} />
+        <Picker
+          key={direct ? 'direct' : 'group'}
+          direct={direct}
+          copies={query.data.copies}
+          actor={actor}
+          mode={mode}
+        />
       </Revalidation>
       <div className={styles.actions}>
         <Button aria-busy={query.isFetching} onClick={refresh}>
@@ -79,10 +111,12 @@ function copyLabels(sorted: SharedCopy[]) {
 }
 function Picker({
   copies,
+  direct,
   actor,
   mode,
 }: {
-  copies: SharedCopy[];
+  copies: (SharedCopy | DirectCopy)[];
+  direct: boolean;
   actor: string;
   mode: Mode;
 }) {
@@ -93,12 +127,29 @@ function Picker({
       b.publishedAt.localeCompare(a.publishedAt),
   );
   const option = copyLabels(sorted);
-  const mine = sorted.filter((row) => row.authorId === actor);
+  const mineFor = (other?: string) =>
+    sorted.filter(
+      (row) =>
+        row.authorId === actor &&
+        (!direct || ('recipientId' in row && row.recipientId === other)),
+    );
   const others = sorted.filter((row) => row.authorId !== actor);
-  const [selected, setSelected] = useState(others[0]?.id ?? '');
+  const [selected, setSelected] = useState(() => {
+    if (!direct || history) return others[0]?.id ?? '';
+    const recipients = new Set(
+      copies.flatMap((row) =>
+        row.authorId === actor && 'recipientId' in row ? [row.recipientId] : [],
+      ),
+    );
+    return (
+      (others.find((row) => recipients.has(row.authorId)) ?? others[0])?.id ??
+      ''
+    );
+  });
+  const current = others.find((row) => row.id === selected);
+  const mine = mineFor(current?.authorId);
   const [own, setOwn] = useState(mine[0]?.id ?? '');
   const [prior, setPrior] = useState('');
-  const current = others.find((row) => row.id === selected);
   const earlier = current
     ? others
         .slice(others.indexOf(current) + 1)
@@ -107,12 +158,14 @@ function Picker({
   const second = history
     ? earlier.find((row) => row.id === prior)
     : mine.find((row) => row.id === own);
-  if (!others.length) return <p role="status">{c.noPartner}</p>;
-  if (!history && !mine.length) return <p role="status">{c.noMine}</p>;
+  if (!others.length)
+    return <p role="status">{direct ? c.noDirect : c.noPartner}</p>;
+  if (!direct && !history && !mine.length)
+    return <p role="status">{c.noMine}</p>;
   return (
     <>
       <div className={css.choices}>
-        {!history && (
+        {!history && mine.length > 0 && (
           <Select
             label={c.ownCopy}
             value={second?.id ?? ''}
@@ -127,6 +180,12 @@ function Picker({
           value={current?.id ?? ''}
           onChange={(e) => {
             setSelected(e.target.value);
+            if (direct)
+              setOwn(
+                mineFor(
+                  others.find((row) => row.id === e.target.value)?.authorId,
+                )[0]?.id ?? '',
+              );
             setPrior('');
           }}
         >
@@ -144,6 +203,9 @@ function Picker({
           </Select>
         )}
       </div>
+      {direct && current && !history && !mine.length && (
+        <p role="status">{c.noPair}</p>
+      )}
       {(!current || (!second && (history ? !!prior : !!own))) && (
         <p role="status">{c.notFound}</p>
       )}

@@ -880,3 +880,169 @@ test('compares the week through a clock change and a crowded day without losing 
     fullPage: true,
   });
 });
+
+test('a one-day event follows its new start and preserves an explicitly extended trip', async ({
+  page,
+  system,
+}) => {
+  const u = await login(page, system.url, 'oneday@example.test');
+  await page.goto(system.url + path(u.personalWorkspaceId));
+  await page.getByRole('button', { name: 'Ny händelse', exact: true }).click();
+  const first = page.getByLabel('Första dagen', { exact: true });
+  const last = page.getByLabel('Sista dagen', { exact: true });
+  await first.fill('2027-01-11');
+  await expect(last).toHaveValue('2027-01-11');
+  await last.fill('2027-01-15');
+  await first.fill('2027-01-12');
+  await expect(last).toHaveValue('2027-01-15');
+  await first.fill('2027-01-17');
+  await expect(last).toHaveValue('2027-01-17');
+});
+
+test('household handoffs share a four-week calendar with a separate pickup and drop-off', async ({
+  page,
+  browser,
+  system,
+}) => {
+  const u = await login(page, system.url, 'alexride@example.test');
+  const guest = await browser.newPage();
+  try {
+    const b = await login(guest, system.url, 'bearide@example.test');
+    const g = await command(page, system.url, '/api/groups', { name: 'Hemma' });
+    const invite = await command(
+      page,
+      system.url,
+      '/api/groups/' + g.id + '/invitations',
+      { email: 'bearide@example.test' },
+    );
+    await command(
+      guest,
+      system.url,
+      '/api/invitations/' +
+        new URL(invite.url).pathname.split('/').pop() +
+        '/accept',
+      {},
+    );
+    const w = (
+      await (await page.request.get(system.url + '/api/overview')).json()
+    ).workspaces.find((x: { kind: string }) => x.kind === 'group').id;
+    const calendar = system.url + path(w, '2026-12-28', 'week');
+    await page.goto(calendar);
+    const button = (name: string) =>
+      page.getByRole('button', { name, exact: true });
+    const board = page.getByRole('region', {
+      name: 'Lämning och hämtning',
+      exact: true,
+    });
+    await expect(board).toBeVisible({ timeout: 4000 });
+    await button('Visa fyra veckor').press('Enter');
+    for (const n of [53, 1, 2, 3])
+      await expect(button('Ändra vecka ' + n)).toBeVisible();
+    await button('Ändra vecka 53').click();
+    const drop = page.getByLabel('Lämning måndag 28 december', { exact: true }),
+      pick = page.getByLabel('Hämtning måndag 28 december', { exact: true });
+    await drop.selectOption(u.id);
+    await page.getByLabel('Tid för lämning måndag 28 december').fill('07:45');
+    await pick.selectOption(b.id);
+    await page
+      .getByLabel('Hämtning tisdag 29 december', { exact: true })
+      .selectOption({ label: 'Behövs inte' });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    expect(
+      (
+        await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+          .analyze()
+      ).violations,
+    ).toEqual([]);
+    await button('Spara schema').click();
+    await expect(board).toContainText('07:45');
+    await expect(board).toContainText('bearide');
+    await expect(board).toContainText('Behövs inte');
+    await button('Ändra vecka 1').click();
+    await page
+      .getByLabel('Hämtning måndag 4 januari', { exact: true })
+      .selectOption(u.id);
+    await button('Fyll tomma rutor från förra veckan').click();
+    await expect(
+      page.getByLabel('Hämtning måndag 4 januari', { exact: true }),
+    ).toHaveValue(u.id);
+    await expect(
+      page.getByLabel('Lämning måndag 4 januari', { exact: true }),
+    ).toHaveValue(u.id);
+    await expect(
+      page.getByLabel('Tid för lämning måndag 4 januari'),
+    ).toHaveValue('07:45');
+    await button('Spara schema').click();
+    await expect(button('Ändra vecka 1')).toBeVisible();
+    await guest.goto(system.url + '/workspaces/' + w + '/week/2026-12-28');
+    const shared = guest.getByRole('region', {
+      name: 'Lämning och hämtning',
+      exact: true,
+    });
+    await expect(shared).toContainText('bearide');
+    await expect(shared).toContainText('07:45');
+    await guest.getByRole('button', { name: 'Starta veckostunden' }).click();
+    await guest.getByRole('button', { name: 'Till kalendern' }).click();
+    const conversation = guest.getByRole('region', {
+      name: 'Vår veckostund',
+      exact: true,
+    });
+    await expect(
+      conversation.getByRole('region', {
+        name: 'Lämning och hämtning',
+      }),
+    ).toContainText('07:45');
+    await conversation
+      .getByRole('link', { name: 'Öppna veckoschemat' })
+      .click();
+    await expect(guest).toHaveURL(calendar);
+    await expect(shared).toContainText('bearide');
+    for (const mode of ['day', 'month']) {
+      await guest.goto(system.url + path(w, '2027-01-04', mode));
+      await expect(
+        guest.getByText('alexride · 07:45', { exact: true }),
+      ).toBeVisible();
+    }
+    await page.goto(calendar);
+    await button('Ändra vecka 53').click();
+    await drop.selectOption(b.id);
+    await command(
+      guest,
+      system.url,
+      '/api/workspaces/' + w + '/calendar/handoffs/2026-12-28',
+      { expectedVersion: 1, slots: [] },
+    );
+    await button('Spara schema').click();
+    await expect(board.getByRole('alert')).toContainText('ändrats');
+    await expect(drop).toHaveValue(b.id);
+    await button('Hämta senaste version').click();
+    await expect(drop).toHaveValue('');
+    await button('Avbryt').click();
+    await expect(board).not.toContainText('07:45');
+    await guest.goto(system.url + path(w, '2027-01-04', 'week'));
+    await expect(shared).toContainText('07:45');
+    await command(
+      page,
+      system.url,
+      '/api/groups/' + g.id + '/members/' + b.id,
+      {},
+      'DELETE',
+    );
+    await guest.getByRole('button', { name: 'Visa fyra veckor' }).click();
+    await expect(guest.getByRole('alert').first()).toBeVisible();
+    await expect(shared).toHaveCount(0);
+    await expect(guest.locator('body')).not.toContainText('07:45');
+    await page.goto(
+      system.url + path(u.personalWorkspaceId, '2026-12-28', 'week'),
+    );
+    await expect(button('Ny händelse')).toBeVisible();
+    await expect(board).toHaveCount(0);
+  } finally {
+    await guest.close();
+  }
+});

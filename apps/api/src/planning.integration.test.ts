@@ -131,7 +131,44 @@ beforeAll(async () => {
       [a.personalWorkspaceId, legacyWorkspace],
     );
   });
+  await migrateThrough(29);
+  const legacy = identities.outsider!;
+  await withActor(runtime, legacy.id, async (c) => {
+    await c.query(
+      `INSERT INTO kompass.exercise_sessions(workspace_id,kind,step,answers)
+     VALUES($1,'mission',1,$2)`,
+      [
+        legacy.personalWorkspaceId,
+        JSON.stringify({
+          entries: [{ title: '' }],
+          questions: ['Före', '', 'Oförändrat', '', 'Sist'],
+          reflection: 'Privat före uppgradering',
+          nextAction: '',
+        }),
+      ],
+    );
+  });
   await migrateDatabase(migrationUrl);
+  await migrateDatabase(migrationUrl);
+});
+it('resumes a pre-0030 anonymous-version mission draft without shifting skipped answers after migration replay', async () => {
+  const root =
+    '/api/workspaces/' +
+    identities.outsider!.personalWorkspaceId +
+    '/exercises';
+  const draft = (await get('outsider', root)).json().sessions[0];
+  expect(draft.questions).toEqual(['Före', '', 'Oförändrat', '', 'Sist']);
+  const saved = await post('outsider', root, {
+    ...draft,
+    expectedVersion: draft.version,
+    entries: [{ title: 'Min riktning' }],
+    step: 3,
+    complete: true,
+  });
+  expect(saved.statusCode).toBe(200);
+  expect(saved.json().questions).toEqual(draft.questions);
+  expect(saved.json().reflection).toBe('Privat före uppgradering');
+  expect((await get('alex', root)).statusCode).toBe(404);
 });
 afterAll(async () => {
   await app?.close();
@@ -1456,4 +1493,302 @@ it('checks time references against the workspace, preserves historical importanc
   ]);
   expect((await get('bea', group + '/aspirations')).statusCode).toBe(404);
   expect((await get('alex', path + '/aspirations')).json()).toEqual([]);
+});
+
+it('never silently widens a directed audience to a group', async () => {
+  const root = '/api/workspaces/' + identities.alex!.personalWorkspaceId;
+  const area = (await post('alex', root + '/compass', item('Skogen'))).json();
+  const saved = (
+    await post('alex', root + '/assessments', {
+      title: 'Bara privat',
+      assessedOn: '2026-12-01',
+      entries: [reflection(area.id)],
+    })
+  ).json();
+  const input = {
+    title: 'Kopia',
+    expectedAuthorName: 'alex',
+    destinationWorkspaceId: legacyWorkspace,
+    selections: [{ areaId: area.id, fields: ['satisfaction'] }],
+    recipientId: identities.bea!.id,
+  };
+  expect(
+    (await post('alex', root + '/assessments/' + saved.id + '/share', input))
+      .statusCode,
+  ).toBe(400);
+});
+
+it('limits directed wheels to a live pair, selected fields and author revocation', async () => {
+  const a = identities.alex!,
+    b = identities.bea!,
+    third = identities.outsider!;
+  const g = await store.create(a.id, 'Vår familj');
+  async function invite(person: string) {
+    const token = randomUUID().replaceAll('-', '').repeat(2);
+    await store.createInvitation(a.id, g, person + '@example.test', token);
+    await store.acceptInvitation(identities[person]!.id, token);
+  }
+  await invite('bea');
+  const dest = (await store.detail(a.id, g))!.workspaceId;
+  const root = '/api/workspaces/' + a.personalWorkspaceId;
+  const area = (
+    await post('alex', root + '/compass', item('Tid i naturen'))
+  ).json();
+  const saved = (
+    await post('alex', root + '/assessments', {
+      title: 'Bara privat',
+      assessedOn: '2026-12-01',
+      entries: [{ ...reflection(area.id), nextAction: 'Mitt steg' }],
+    })
+  ).json();
+  const url = root + '/assessments/' + saved.id + '/share-direct';
+  const input = {
+    title: 'Samtal',
+    expectedAuthorName: 'alex',
+    destinationWorkspaceId: dest,
+    selections: [{ areaId: area.id, fields: ['satisfaction'] }],
+  };
+  const data = { ...input, recipientId: b.id, expectedRecipientName: 'bea' };
+  const group = '/api/workspaces/' + dest;
+  const verifyDirection = async () => {
+    for (const path of ['/annual-ideas', '/history/2026']) {
+      const response = await get('bea', group + path);
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toEqual([]);
+    }
+    expect((await get('bea', root + '/annual-ideas')).statusCode).toBe(404);
+    const own = await get('alex', root + '/annual-ideas');
+    expect(own.json()).toContainEqual({
+      kind: 'wheel',
+      text: 'Mitt steg',
+      context: 'Tid i naturen · 2026-12-01',
+      goalId: null,
+    });
+    expect(own.body).not.toContain('Privata tankar');
+  };
+  const direct = group + '/direct-wheels';
+  const sent = root + '/direct-wheels';
+  const publish = () => post('alex', url, data);
+  const result = await publish();
+  await verifyDirection();
+  expect(result.statusCode).toBe(200);
+  expect(result.json().entries).toEqual([
+    { areaTitle: 'Tid i naturen', satisfaction: 6 },
+  ]);
+  for (const secret of [
+    area.id,
+    saved.id,
+    'Bara privat',
+    'Privata tankar',
+    'Mitt steg',
+  ])
+    expect(result.body).not.toContain(secret);
+  expect((await get('outsider', direct)).statusCode).toBe(404);
+  for (const recipientId of [a.id, third.id])
+    expect((await post('alex', url, { ...data, recipientId })).statusCode).toBe(
+      404,
+    );
+  expect((await post('alex', url, input)).statusCode).toBe(400);
+  expect((await post('bea', url, data)).statusCode).toBe(404);
+  expect(
+    (await post('alex', url, { ...data, expectedRecipientName: 'Nytt namn' }))
+      .statusCode,
+  ).toBe(409);
+  await invite('outsider');
+  for (const [person, path] of [
+    ['bea', direct],
+    ['alex', direct],
+    ['alex', sent],
+  ] as const)
+    expect((await get(person, path)).json().copies).toEqual([result.json()]);
+  expect((await get('bea', sent)).statusCode).toBe(404);
+  const revoke = '/api/direct-wheels/' + result.json().id + '/revoke';
+  for (const person of ['bea', 'outsider'])
+    expect((await post(person, revoke, {})).statusCode).toBe(404);
+  expect((await get('outsider', direct)).json().copies).toEqual([]);
+  expect((await get('bea', group + '/shared')).json().copies).toEqual([]);
+  expect((await get('alex', '/api/published-assessments')).body).not.toContain(
+    result.json().id,
+  );
+  await withActor(runtime, third.id, async (c) =>
+    expect(
+      (await c.query('SELECT * FROM kompass.directed_assessments')).rows,
+    ).toEqual([]),
+  );
+  await withActor(runtime, b.id, async (c) =>
+    expect(
+      (await c.query('DELETE FROM kompass.directed_assessments')).rowCount,
+    ).toBe(0),
+  );
+  expect((await post('alex', revoke, {})).statusCode).toBe(200);
+  await verifyDirection();
+  expect((await get('bea', direct)).json().copies).toEqual([]);
+  expect((await publish()).statusCode).toBe(200);
+  await store.removeMember(a.id, g, b.id);
+  expect((await get('alex', sent)).json().copies).toEqual([]);
+  await invite('bea');
+  expect((await get('bea', direct)).json().copies).toEqual([]);
+});
+
+it('separates private and joint relationship histories and only discloses selected answers to one member', async () => {
+  const a = identities.alex!,
+    b = identities.bea!,
+    other = identities.outsider!;
+  const g = await store.create(a.id, 'Tillsammans');
+  const invite = async (person: string) => {
+    const token = randomUUID().replaceAll('-', '').repeat(2);
+    await store.createInvitation(a.id, g, person + '@example.test', token);
+    await store.acceptInvitation(identities[person]!.id, token);
+  };
+  await invite('bea');
+  const dest = (await store.detail(a.id, g))!.workspaceId;
+  const root = '/api/workspaces/' + a.personalWorkspaceId + '/exercises',
+    joint = '/api/workspaces/' + dest + '/exercises';
+  const draft = {
+    kind: 'relationship',
+    definitionVersion: 1,
+    step: 1,
+    expectedVersion: 0,
+    complete: false,
+    questions: ['Jättefint', 'Mer egentid', 'Fredag'],
+    entries: [
+      'communication',
+      'closeness',
+      'trust',
+      'appreciation',
+      'time',
+      'teamwork',
+      'relief',
+      'experiences',
+    ].map((title) => ({ title, meaning: 'Bara mina ord', rating: 7 })),
+    reflection: 'Hemlig tanke',
+    nextAction: 'Privat handling',
+  };
+  const paused = await post('alex', root, draft);
+  expect(paused.statusCode).toBe(200);
+  const id = paused.json().id;
+  const share = root + '/' + id + '/direct';
+  const data = {
+    destinationWorkspaceId: dest,
+    recipientId: b.id,
+    expectedRecipientName: 'bea',
+    expectedAuthorName: 'alex',
+    fields: [{ key: 'trust', field: 'rating' }],
+  };
+  expect((await post('alex', share, data)).statusCode).toBe(404);
+  expect((await get('bea', root)).statusCode).toBe(404);
+  expect((await get('bea', joint)).json().sessions).toEqual([]);
+  const done = { ...draft, id, expectedVersion: 1, step: 3, complete: true };
+  expect((await post('bea', root, done)).statusCode).toBe(404);
+  expect((await post('alex', root, done)).statusCode).toBe(200);
+  expect((await post('alex', root, done)).statusCode).toBe(409);
+  const { fields: chosen, ...destination } = data;
+  expect(
+    (
+      await post('alex', share, {
+        ...destination,
+        fields: [...chosen, ...chosen],
+      })
+    ).statusCode,
+  ).toBe(400);
+  expect(
+    (
+      await post('alex', share, {
+        ...data,
+        fields: [{ key: 'reflection', field: 'text' }],
+      })
+    ).statusCode,
+  ).toBe(400);
+  expect(
+    (await post('alex', share, { ...data, expectedRecipientName: 'Fel' }))
+      .statusCode,
+  ).toBe(409);
+  for (const recipientId of [a.id, other.id])
+    expect(
+      (await post('alex', share, { ...data, recipientId })).statusCode,
+    ).toBe(404);
+  expect(
+    (
+      await post('alex', root + '/' + id + '/share', {
+        destinationWorkspaceId: dest,
+        expectedAuthorName: 'alex',
+        indexes: [0],
+      })
+    ).statusCode,
+  ).toBe(400);
+  const saved = await post('alex', share, data);
+  expect(saved.statusCode).toBe(200);
+  expect(saved.json().fields).toEqual([
+    { key: 'trust', field: 'rating', value: 7 },
+  ]);
+  const list = joint + '/direct';
+  expect((await get('outsider', list)).statusCode).toBe(404);
+  await invite('outsider');
+  const received = await get('bea', list);
+  expect(received.json().copies).toEqual([saved.json()]);
+  for (const secret of [
+    'Bara mina ord',
+    ...draft.questions,
+    id,
+    draft.reflection,
+    draft.nextAction,
+  ])
+    expect(received.body).not.toContain(secret);
+  expect((await get('bea', joint)).body).not.toContain(saved.json().id);
+  expect((await get('outsider', list)).json().copies).toEqual([]);
+  expect((await get('alex', root + '/direct')).json().copies).toEqual([
+    saved.json(),
+  ]);
+  await withActor(runtime, other.id, async (c) =>
+    expect(
+      (await c.query('SELECT * FROM kompass.directed_exercises')).rows,
+    ).toEqual([]),
+  );
+  const jointDraft = {
+    ...draft,
+    questions: [],
+    entries: draft.entries.map((e) => ({ title: e.title })),
+    nextAction: 'Promenad på söndag',
+    reflection: 'Vi lyssnar',
+    step: 3,
+    complete: true,
+  };
+  const agreed = await post('bea', joint, jointDraft);
+  expect(agreed.statusCode).toBe(200);
+  expect(
+    (await post('alex', joint + '/' + agreed.json().id + '/direct', data))
+      .statusCode,
+  ).toBe(400);
+  const revoke = '/api/direct-exercises/' + saved.json().id + '/revoke';
+  for (const who of ['bea', 'outsider'])
+    expect((await post(who, revoke, {})).statusCode).toBe(404);
+  expect((await post('alex', revoke, {})).statusCode).toBe(200);
+  expect((await get('bea', list)).json().copies).toEqual([]);
+  expect((await get('alex', joint)).json().sessions).toEqual([agreed.json()]);
+  const appreciation = await post('alex', share, {
+    ...data,
+    fields: [{ key: 'thanks', field: 'text' }],
+  });
+  expect(appreciation.statusCode).toBe(200);
+  expect(appreciation.json().fields).toEqual([
+    { key: 'thanks', field: 'text', value: 'Jättefint' },
+  ]);
+  expect(
+    (
+      await post('alex', share, {
+        ...data,
+        fields: [{ key: 'thanks', field: 'rating' }],
+      })
+    ).statusCode,
+  ).toBe(400);
+  const text = await post('alex', share, {
+    ...data,
+    fields: [{ key: 'trust', field: 'text' }],
+  });
+  expect(text.json().fields).toEqual([
+    { key: 'trust', field: 'text', value: 'Bara mina ord' },
+  ]);
+  await store.removeMember(a.id, g, b.id);
+  await invite('bea');
+  expect((await get('bea', list)).json().copies).toEqual([]);
 });

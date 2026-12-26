@@ -1,16 +1,45 @@
 # Living implementation roadmap
 
-Updated: 2026-12-22. The [requirements](requirements.md) and the December 22 navigation, Life Compass and Life Wheel brief define the active scope. A checked item means verified completion at its stated scope; documented architecture is not implemented security.
+Updated: 2026-12-26. The [requirements](requirements.md) and next-generation brief define the active scope. A checked item means verified completion at its stated scope; documented architecture is not implemented security.
 
 ## Status vocabulary
 
 Planned → in progress → implemented/unverified → completed/verified. Blocked names the missing dependency. Only completed/verified items are checked. Deferred phases remain planned, not rejected. Expand later epics into file-level Red–Green–Refactor plans immediately before implementation.
 
-## Current sequence · December 2026
+## Active sequence · Samtid next generation
 
-Use main for ongoing work. The consolidated baseline includes the overview checklist and Food through 05C. See [migration compatibility](adr/0032-converging-migration-histories.md). Food 05D and 05E remain open.
+The 2026-12-23 [development plan](../DEVELOPMENT_PLAN.md) owns the new phases 0–9. The mapping below and the earlier numbered phases preserve the original delivery history. Review each new phase with the user before starting the next one.
 
-This sequence supersedes the earlier phase ordering below. Pause expansion of recipes, groceries, finance, calendar integrations and other secondary modules. Preserve their existing routes and behavior. Validate each milestone before starting its dependents. Existing capabilities in the historical record must be verified against these criteria before checking off a new task.
+- [x] Phase 0 · [Inventory, risks and migration strategy](next-generation-inventory.md). The [local baseline](../DEVELOPMENT_PLAN.md#local-baseline) passed 1,019 tests.
+- [x] Phase 1 · [Navigation and conversation-first overview](adr/0036-conversation-first-overview.md) engineering [verified locally](implementation-log.md#2026-12-23--next-generation-phase-1) across 1,025 distinct cases including targeted reruns.
+- [ ] Phase 1 · [Independent participant walkthrough](demo-data.md#try-the-phase-1-overview) remains unobserved. The user requested the next local step.
+- [x] Phase 2 · [Personal check-ins and directed grants](adr/0037-directed-check-ins.md) implemented and [verified locally](implementation-log.md#2026-12-23--next-generation-phase-2). Includes personal history, a trend, voluntary disclosure and live views in the overview and weekly conversation.
+- [ ] Phase 2 · Independent [product review](demo-data.md#try-the-phase-2-check-in) of recipient selection, timing and withdrawal remains open. The user requested the next local step.
+- [x] Phase 3 · [Life Compass and Life Wheel](adr/0038-directed-life-wheels.md) implemented and [verified locally](implementation-log.md#2026-12-23--next-generation-phase-3). Includes explicit whole-group and named sharing, reciprocal comparisons and on-demand compass titles.
+- [ ] Phase 3 · The user requested the next local step. Independent [participant review](demo-data.md#try-the-phase-3-life-wheel) remains open. Confirm whether recipients understand the two audiences and when a copy disappears.
+- [x] Phase 4 · [Relationship and reusable reflections](adr/0039-relationship-reflections.md) implemented and [verified locally](implementation-log.md#2026-12-23--next-generation-phase-4). Includes named sharing, independent joint answers, six new definitions and confirmed next steps.
+- [ ] Phase 4 · Independent [participant review](demo-data.md#try-the-phase-4-relationship-flow) remains open. The user requested the next local step.
+- [x] Phase 5 · [Shared family life](adr/0040-family-activities.md) implemented and [verified locally](implementation-log.md#2026-12-25--next-generation-phase-5). The group uses its own compass, parenting answers, calendar and projects. Highlights remain in Familjen.
+- [ ] Phase 5 · The user requested the next local step. Independent [participant review](demo-data.md#try-the-phase-5-family-flow) remains open. Check audience, unlinking and occasions across years.
+- [x] Phase 6 · [Shared weekly agreements](adr/0041-weekly-agreements.md) implemented and [verified locally](implementation-log.md#2026-12-25--next-generation-phase-6). Includes Food 05D and 05E, autosaved shared notes, conflict recovery and previous agreements.
+- [ ] Phase 6 · The user requested the next phase. Independent [participant review](demo-data.md#try-the-phase-6-weekly-conversation) remains open. Review the shared audience, explicit resource saves and historical retention.
+- [x] Phase 7 · [Everyday shortcuts and project context](adr/0042-everyday-shortcuts.md) implemented and [verified locally](implementation-log.md#2026-12-25--next-generation-phase-7).
+- [ ] Phase 7 · The user requested the next step. Independent review remains open for [participants](demo-data.md#try-the-phase-7-everyday-flow). Check audience boundaries, draft recovery, date entry and task reuse.
+- [x] Phase 8 · [Dreams, annual inspiration, recorded history and recurring chores](adr/0043-direction-and-chores.md) implemented and [verified locally](implementation-log.md#2026-12-25--next-generation-phase-8).
+- [x] Phase 8 follow-up · [Household drop-off and pickup](adr/0044-household-handoffs.md) implemented and [verified locally](implementation-log.md#2026-12-26--shared-household-handoffs). Review [the four-week schedule](demo-data.md#try-shared-handoffs) and whether a single pair of daily trips fits the household.
+- [ ] Phase 8 · Pause for [participant review](demo-data.md#try-the-phase-8-direction-and-chore-flows). Confirm that the audience, cadence, end date, responsibility and editing options are clear.
+- [x] [Samtid identity](design-system.md#samtid-identity) applied to the app, beta, onboarding, help and offline sheet. [Local checks](implementation-log.md#samtid-name-and-visual-identity) cover mobile, desktop and the two fictional beta accounts.
+- [x] Phase 9 · [Local household sandbox and populated upgrade rehearsal](adr/0045-local-household-beta.md) verified with fictional data. [Run the beta](../infrastructure/beta/README.md).
+- [x] Phase 9 · [Private beta identity template for `https://samtid.app`](adr/0046-private-beta-identity.md) synthesized and tested locally. Live Cognito verification remains open.
+- [x] Phase 9 · [Single-host deployment package](adr/0047-samtid-host.md) and separate publisher template tested locally. [Host runbook](../infrastructure/host/README.md).
+- [ ] Phase 9 · Approve the account and cost, configure GitHub trust, deploy the reviewed commit, verify remote backup and recovery, DNS, MFA and household access in AWS.
+- [ ] Phase 9 · Hosted access, independent recovery, operational readiness and participant review remain open. Follow the individual acceptance gates in the development plan.
+
+## Previous sequence · December 2026
+
+The December 22 navigation, Life Compass and Life Wheel brief guided this sequence. The consolidated baseline includes the overview checklist and Food through 05C. See [migration compatibility](adr/0032-converging-migration-histories.md). Phase 6 subsequently completed Food 05D and 05E locally.
+
+This sequence originally superseded the earlier phase ordering below. Its previous scope was to pause expansion of recipes, groceries, finance, calendar integrations and other secondary modules. Preserve their existing routes and behavior. Validate each milestone before starting its dependents. Existing capabilities in the historical record must be verified against these criteria before checking off a new task.
 
 Each increment requires a failing behavior test before implementation, passing regression and type checks, review of access and history, keyboard and small-screen checks, documentation and known limitations.
 
@@ -141,20 +170,28 @@ Completed and verified locally. See [ADR 0029](adr/0029-everyday-exercises.md) a
 
 Verify authorized missions, latest wheel, assessment entry, reflection prompts, exercises and shared insights on the dashboard. Require intent to turn reflections into supported goals, priorities or tasks and explicit sharing for shared goals. Preserve reflections without unsupported actions.
 
-First slice implemented. [Group compass conversation](adr/0030-group-compass-conversation.md) covers a shared dream, one priority, a first step and a follow-up. Members can resume a shared draft. Mission transfer and group goal creation are separate choices. The travel sheet runs locally and is independent of the app. Broader dashboard integration, weekly priorities, tasks and full regression remain open.
+[Group compass conversation](adr/0030-group-compass-conversation.md) covers a shared dream, one priority, a first step and a follow-up. Members can resume a shared draft. Mission transfer and group goal creation are separate choices. The travel sheet runs locally and is independent of the app.
 
-The [overview checklist](adr/0031-overview-checklist.md) adds scoped capture, reversible completion, optional details, checklist entries and recovery from stale edits directly on the dashboard. This is a separate task workflow. Converting a reflection into a task or weekly priority remains open.
+The [overview checklist](adr/0031-overview-checklist.md) adds scoped capture, reversible completion, optional details, checklist entries and recovery from stale edits directly on the dashboard. A [Life Wheel next step](adr/0034-wheel-next-step.md) can also create a task in the same workspace. Its other destinations are a planned qualitative goal and the current week's priorities. Group actions require explicit confirmation.
 
-- [ ] INTEGRATION-01.01 Integrate authorized insights with the dashboard.
+- [x] INTEGRATION-01.01 Integrate authorized insights with the dashboard.
   - [x] INTEGRATION-01.01a Show the first relevant reflection question from the selected personal or group wheel. Skip missing ratings, notes and the combined view. Verify both viewports and workspace switching.
-  - [ ] INTEGRATION-01.01b Verify the dashboard path to a new assessment and to explicitly shared insights, including revocation and empty states.
+  - [x] INTEGRATION-01.01b Verify the dashboard path to a new assessment and to explicitly shared insights, including revocation and empty states. [Local verification and limits](implementation-log.md#2026-12-22--integration-0101b).
 - [x] INTEGRATION-01.02 Connect the current mission to goal, annual and weekly planning. Show only the selected workspace's current mission, with a link back to its compass. Keep goal creation explicit and historical reviews unchanged.
-- [ ] INTEGRATION-01.03 Enable reflection-to-action workflows where supported.
-- [ ] INTEGRATION-01.04 Validate personal and shared user journeys.
-- [ ] INTEGRATION-01.05 Validate the complete mobile experience.
-- [ ] INTEGRATION-01.06 Run regression tests.
-- [ ] INTEGRATION-01.07 Update documentation and roadmap.
-- [ ] INTEGRATION-01.08 Review the next product milestone.
+- [x] INTEGRATION-01.03 Enable reflection-to-action workflows where supported. [Local verification and limits](implementation-log.md#2026-12-22--integration-0103).
+- [x] Provide [contextual help and navigation](implementation-log.md#2026-12-22--contextual-help-and-navigation) across authenticated tabs. Explain the purpose, first step and connections. Connect group membership to planning and empty sharing screens to the correct wheel.
+- [x] INTEGRATION-01.04 Validate personal and shared user journeys. Follow first sign-in through private planning, invitation, collaboration, selective sharing and revocation. [Local verification and limits](implementation-log.md#2026-12-22--integration-0104).
+- [x] INTEGRATION-01.05 Validate the complete mobile experience locally. All 237 mobile Chromium cases passed, including the parent save regression. Touch emulation covers all 15 primary destinations. [Verification and device limits](implementation-log.md#2026-12-22--integration-0105).
+- [x] Deliver a [weekly overview](implementation-log.md#2026-12-23--weekly-overview) with direction, weekly counts, editable source-labelled tasks, day selection, expandable annual summaries and additional fictional demo data. Verified locally on desktop and mobile Chromium.
+- [x] Add day and week views to the overview calendar with source-aware links, open tasks per day, and a shortcut from weekly activity totals. [Local checks and limits](implementation-log.md#2026-12-23--overview-calendar).
+- [x] INTEGRATION-01.06 Run regression tests. [Local results and execution boundaries](implementation-log.md#2026-12-23--integration-0106-and-0107).
+- [x] INTEGRATION-01.07 Update documentation and roadmap. See [the demo journey](demo-data.md#weekly-overview-and-checklist) and [the agenda decision](adr/0035-weekly-overview.md#day-and-week-navigation).
+- [x] INTEGRATION-01.08 Review the next product milestone. [Review and recommended first-use evaluation](implementation-log.md#2026-12-23--consolidated-experience-review). Participant observation and real-device checks remain open.
+- [x] Add an optional [guided introduction](implementation-log.md#2026-12-23--guided-introduction) at account setup and on the overview, with category explanations and opt-in per-page tips. Verified locally in desktop and mobile Chromium and Storybook. First-use observation and manual screen-reader checks remain open.
+- [x] Extend [destination help](implementation-log.md#2026-12-23--destination-help) to 15 primary destinations and both account pages. Keep expandable topics in the walkthrough. The page heading placement below supersedes the original menu buttons.
+- [x] Move [page information](implementation-log.md#2026-12-23--page-information-and-form-controls) beside each heading, retain the three category question marks, align dropdown arrows and unify standard control radii. Verified locally in desktop and mobile Chromium and Storybook.
+- [x] Restore [rounder controls and guided first steps](implementation-log.md#2026-12-23--rounded-controls-and-guided-first-steps), align information icons with heading letters and point to a starting control on six planning pages. Verified locally in Chromium, Storybook and the personal and group demo.
+- [x] Round shared controls and overview actions, and fix [local demo sign-in](implementation-log.md#2026-12-23--pill-controls-and-local-demo-sign-in). Verified both loopback addresses, explicit retry after a denial, keyboard navigation and mobile layout.
 
 ## Earlier delivery record and deferred backlog
 
@@ -394,7 +431,7 @@ Status: in progress. Manual assets/liabilities, exact currency-separated balance
 
 ### Epic 7.2: Dreams and travel
 
-Status: planned.
+The new phase 8 delivers undated dreams, vision reuse and deliberate goal conversion. Travel, document storage and the wider visual board remain planned.
 
 - [ ] Define acceptance and write/run failing behavior tests.
 - [ ] Implement: Vision board, bucket list, goal conversion, lightweight trips/budgets/checklists/calendar links and authorized documents.
@@ -443,18 +480,19 @@ The weekly menu previews dinner requirements. The shopping list combines those r
 
 #### FOOD-05 · P0 · Integration · depends on FOOD-04 and 6.3
 
-The task integration is [verified locally](implementation-log.md#2026-12-22--shopping-responsibility). The [overview and live calendar](implementation-log.md#2026-12-22--food-on-the-overview-and-calendar) are also verified locally. The [first four steps of shared weekly planning](implementation-log.md#2026-12-22--resumable-shared-weekly-planning) are verified locally. Next, bring the selected meal and shopping week into the guided flow.
+The task integration is [verified locally](implementation-log.md#2026-12-22--shopping-responsibility). The [overview and live calendar](implementation-log.md#2026-12-22--food-on-the-overview-and-calendar) are also verified locally. The [first four steps of shared weekly planning](implementation-log.md#2026-12-22--resumable-shared-weekly-planning) are verified locally. The [seven-step follow-up](implementation-log.md#2026-12-25--next-generation-phase-6) integrates meals, groceries and confirmation.
 
 - [x] 05A. Link one task per workspace and shopping week. Verify assignment, date changes, retries, membership and visibility in tasks, calendar and overview. Preserve unrelated fields and changes made directly on the task.
 - [x] 05B. Dashboard dinner, week and shopping actions and calendar meals. Journey 3 denies indirect reads, references and writes across all projections.
 - [x] 05C. Start and resume **Vår veckostund** for a shared workspace and Monday. Verify reload, concurrent changes and revoked membership. Keep private check-ins private and group contributions author-owned. Reuse the weekly plan for calendar, priorities and responsibilities.
-- [ ] 05D. After 05C, plan dinners against the selected week's calendar, review groceries, mark items at home and change the shopper and date. Verify both members see the same saved dinners, list and single task, including a trip before the week starts.
-- [ ] 05E. After 05D, complete Journey 4 with an explicit summary preview and immutable save. Include dinners, unplanned days, required groceries, shopper and date. Verify stale preview rejection, safe retries and unchanged history after subsequent meal, task and shopping edits.
+- [x] 05D. After 05C, plan dinners against the selected week's calendar, review groceries, mark items at home and change the shopper and date. Verify both members see the same saved dinners, list and single task, including a trip before the week starts.
+- [x] 05E. After 05D, complete Journey 4 with an explicit summary preview and immutable save. Include dinners, unplanned days, required groceries, shopper and date. Verify stale preview rejection, safe retries and unchanged history after subsequent meal, task and shopping edits.
 
 #### FOOD-06 · P1 · Reuse · depends on FOOD-04
 
 - [x] Copy one selected meal to a free date in a different week. Offer recently planned recipes and a checklist in the saved cooking view.
-- [ ] Tidigare veckor, multi-select meal copies, reusable plans and opt-in essentials templates. Test repeat application without duplicates or assumed consumption. Validate cooking steps, ingredient checklist and one-handed shopping with fictional households.
+- [x] In the shared guide, reuse an individual dinner from the previous week on an open matching weekday.
+- [ ] Broader history selection, multi-select meal copies, reusable plans and opt-in essentials templates. Test repeat application without duplicates or assumed consumption. Validate cooking steps, ingredient checklist and one-handed shopping with fictional households.
 
 #### FOOD-07 · P2 · Reviewed import · depends on 01B
 

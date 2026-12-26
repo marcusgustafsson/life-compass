@@ -1,22 +1,11 @@
-import { FoodOverview } from '../food/dashboard';
+import { FoodOverview, type FoodShortcuts } from '../food/dashboard';
 import { Revalidation, accessDenied } from '../account/revalidation';
-import { TaskChecklist } from './task-checklist';
-import { x as exerciseMessages } from '../planning/exercise-messages';
+import { WeekBoard } from './week-board';
 import { WheelSummary } from '../planning/wheel-summary';
-import { MissionSummary } from '../planning/mission';
-import { f } from '../food/messages';
 import { WorkspaceHighlights } from './highlights';
-import { fm } from '../finance/messages';
-import { nm } from '../reminders/messages';
-import { wm } from '../weekly/messages';
-import { rm } from '../recurrence/messages';
-import { cm } from '../calendar/messages';
 import { EverydaySummary } from '../everyday/summary';
-import { em } from '../everyday/messages';
-import { gm } from '../planning/goal-messages';
 import { AnnualSummary } from '../planning/annual-summary';
-import { a } from '../planning/annual-messages';
-import { useId } from 'react';
+import { useId, useRef } from 'react';
 import {
   selectorLabel,
   title,
@@ -30,18 +19,46 @@ import { ApiError } from '../account/api';
 import { ErrorNotice } from '../account/shared';
 import { m } from './messages';
 import styles from './overview.module.css';
-import scene from '../assets/warm-journal.jpg';
-import { Icon, type IconName } from '../ui/icon';
+import { workspaceSections } from '../destinations';
+import { Icon } from '../ui/icon';
+function Tools({ id }: { id: string }) {
+  return (
+    <div className={styles.tools}>
+      {workspaceSections(String(new Date().getFullYear())).map((group) => (
+        <div className={styles.toolGroup} key={group.title}>
+          <h3>{group.title}</h3>
+          <div className={styles.toolLinks}>
+            {group.links.map(([path, label, icon]) => (
+              <Link key={path} to={'/workspaces/' + id + '/' + path}>
+                <Icon name={icon} />
+                <span>
+                  {path === 'wheel'
+                    ? m.wheel
+                    : path === 'compass'
+                      ? m.compass
+                      : label}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 function Card({
   workspace,
+  workspaces,
   combined,
   actor,
 }: {
   workspace: WorkspaceSummary;
+  workspaces: WorkspaceSummary[];
   combined: boolean;
   actor: string;
 }) {
   const heading = useId();
+  const label = selectorLabel(workspace, workspaces);
   return (
     <article
       aria-labelledby={heading}
@@ -52,7 +69,7 @@ function Card({
         <Icon name={workspace.kind === 'personal' ? 'lock' : 'people'} />
         {workspace.kind === 'personal' ? m.privateLabel : m.groupLabel}
       </span>
-      <h2 id={heading}>{title(workspace)}</h2>
+      <h2 id={heading}>{label}</h2>
       <div className={styles.meta}>
         <span>{workspace.role === 'owner' ? m.owner : m.member}</span>
         <span>{m.people(workspace.memberCount)}</span>
@@ -67,12 +84,6 @@ function Card({
           <Icon name="arrow" />
         </Link>
       )}
-      <MissionSummary
-        actor={actor}
-        workspace={workspace.id}
-        personal={workspace.kind === 'personal'}
-        dashboard
-      />
       {!combined && (
         <WheelSummary
           actor={actor}
@@ -87,60 +98,29 @@ function Card({
           actor={actor}
         />
       )}
-      <AnnualSummary workspace={workspace.id} actor={actor} />
-      <EverydaySummary workspace={workspace.id} actor={actor} />
-      <div className={styles.tools}>
-        {(
-          [
-            {
-              title: m.direction,
-              links: [
-                ['compass', m.compass, 'compass'],
-                ['wheel', m.wheel, 'wheel'],
-                ['year/' + new Date().getFullYear(), a.annual, 'calendar'],
-                ['goals', gm.title, 'goal'],
-              ],
-            },
-            {
-              title: m.everyday,
-              links: [
-                ['tasks', em.tasks, 'tasks'],
-                ['projects', em.projects, 'project'],
-                ['calendar', cm.title, 'calendar'],
-                ['week', wm.title, 'calendar'],
-                ['food', f.title, 'food'],
-              ],
-            },
-            {
-              title: m.balance,
-              links: [
-                ['reminders', nm.title, 'bell'],
-                ['finance', fm.title, 'finance'],
-                ['recurrence', rm.title, 'repeat'],
-                ['shared', m.shared, 'shared'],
-              ],
-            },
-          ] satisfies { title: string; links: [string, string, IconName][] }[]
-        ).map((group) => (
-          <div className={styles.toolGroup} key={group.title}>
-            <h3>{group.title}</h3>
-            <div className={styles.toolLinks}>
-              {group.links.map(([path, label, icon]) => (
-                <Link
-                  key={path}
-                  to={'/workspaces/' + workspace.id + '/' + path}
-                >
-                  <Icon name={icon} />
-                  <span>{label}</span>
-                </Link>
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
+      <AnnualSummary
+        workspace={workspace.id}
+        actor={actor}
+        disclosureClass={combined ? styles.directory : undefined}
+      />
+      <EverydaySummary
+        workspace={workspace.id}
+        actor={actor}
+        compact={combined}
+      />
+      {combined && workspaces.length > 1 ? (
+        <details className={styles.directory}>
+          <summary aria-label={m.toolsFor(label)}>{m.tools}</summary>
+          <Tools id={workspace.id} />
+        </details>
+      ) : (
+        <Tools id={workspace.id} />
+      )}
       <div className={styles.actions}>
         {combined ? (
-          <Link to={'/overview/' + workspace.id}>{m.open}</Link>
+          <Link aria-describedby={heading} to={'/overview/' + workspace.id}>
+            {m.open}
+          </Link>
         ) : workspace.kind === 'personal' ? (
           <Link to="/account">{m.account}</Link>
         ) : (
@@ -157,6 +137,7 @@ export function OverviewPage({
   session: Session;
   view: WorkspaceView;
 }) {
+  const food = useRef<FoodShortcuts>(null);
   const actor = session.user!.id;
   const { context, selected, choices, loading } = view;
   const error =
@@ -194,72 +175,22 @@ export function OverviewPage({
     context === 'all' ? m.combined : current ? title(current) : m.overview;
   return (
     <div className={styles.page}>
-      <span className={styles.kicker}>{m.kicker}</span>
       <Revalidation pending={loading} error={error} fallback={failure}>
         {selected.data && (
           <>
-            <header className={styles.hero}>
-              <div className={styles.heroContent}>
-                <h1>{heading}</h1>
-                <p className={styles.heroAccent}>{m.heroAccent}</p>
-                <p className={styles.lead}>
-                  {context === 'all'
-                    ? together
-                      ? m.togetherLead(together.name)
-                      : m.combinedLead
-                    : current?.kind === 'personal'
-                      ? m.personalLead
-                      : m.groupLead}
-                </p>
-                {target && (
-                  <div className={styles.heroLinks}>
-                    <Link
-                      className={styles.primaryLink}
-                      to={'/workspaces/' + target.id + '/compass?exercises=1'}
-                    >
-                      {exerciseMessages.heading}
-                      <Icon name="arrow" />
-                    </Link>
-                    {together && (
-                      <Link
-                        className={styles.weekLink}
-                        aria-label={m.together(together.name)}
-                        to={
-                          '/workspaces/' + together.id + '/compass?exercises=1'
-                        }
-                      >
-                        {m.togetherLabel}
-                        <Icon name="people" />
-                      </Link>
-                    )}
-                    <Link
-                      className={styles.weekLink}
-                      to={'/workspaces/' + target.id + '/week'}
-                    >
-                      {m.planWeek}
-                      <Icon name="calendar" />
-                    </Link>
-                  </div>
-                )}
-              </div>
-              <img
-                className={styles.scene}
-                data-scene="overview"
-                src={scene}
-                alt=""
-                width="1536"
-                height="1024"
-              />
-            </header>
             {target && (
-              <TaskChecklist
-                key={'tasks:' + actor + context}
+              <WeekBoard
+                key={actor + context}
                 session={session}
-                initial={target}
+                target={target}
+                food={(id, action) => food.current?.(id, action)}
+                heading={heading}
+                together={together}
                 workspaces={workspaces}
               />
             )}
             <FoodOverview
+              ref={food}
               key={'food:' + actor + context}
               session={session}
               choices={workspaces.map((w) => ({
@@ -274,6 +205,7 @@ export function OverviewPage({
                   actor={actor}
                   key={workspace.id}
                   workspace={workspace}
+                  workspaces={workspaces}
                   combined={context === 'all'}
                 />
               ))}

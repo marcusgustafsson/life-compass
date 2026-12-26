@@ -24,6 +24,14 @@
     "test:storybook": "playwright test --config playwright.storybook.config.ts",
     "db:local-roles": "tsx packages/database/src/local-roles-cli.ts",
     "reminders:run": "tsx packages/database/src/reminder-worker-cli.ts",
+    "host:synth": "cdk synth --app 'node --import tsx infrastructure/bin/host.ts' --output cdk.out/host --no-lookups --no-telemetry --quiet",
+    "host:pack": "bash infrastructure/host/package.sh",
+    "host:check": "bash infrastructure/host/check.sh",
+    "beta:check": "tsx infrastructure/beta/check.ts",
+    "beta:identity": "cdk synth --app 'node --import tsx infrastructure/bin/beta-identity.ts' --output cdk.out/beta-identity --no-lookups --no-telemetry --quiet",
+    "beta:local": "pnpm --filter @kompass/web build && node --import tsx infrastructure/beta/local.ts",
+    "beta:smoke": "tsx infrastructure/beta/smoke.ts",
+    "beta:backup": "tsx infrastructure/beta/backup.ts",
     "demo:seed": "tsx demo.ts"
   },
   "devDependencies": {

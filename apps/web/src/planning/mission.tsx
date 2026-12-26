@@ -2,7 +2,11 @@ import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { Button } from '@kompass/design-system';
-import { currentMission, missionHistory } from '@kompass/contracts/planning';
+import {
+  currentMission,
+  missionHistory,
+  compassSchema,
+} from '@kompass/contracts/planning';
 import { api } from '../account/api';
 import { accessChanged } from '../account/privacy';
 import { accessDenied } from '../account/revalidation';
@@ -75,7 +79,61 @@ export function MissionSummary({
           {personal ? text.personalPrompt : text.groupPrompt}
         </p>
       )}
+      <CompassContext actor={actor} workspace={workspace} />
     </section>
+  );
+}
+
+function CompassContext({ actor, workspace }: Scope) {
+  const [open, setOpen] = useState(false);
+  const query = useQuery({
+    ...readOptions,
+    enabled: open,
+    queryKey: ['compass-context', actor, workspace],
+    queryFn: async ({ signal }) => {
+      const { items } = await api(
+        '/api/workspaces/' + workspace + '/compass',
+        compassSchema,
+        undefined,
+        signal,
+      );
+      return (['value', 'role', 'principle', 'vision'] as const)
+        .map((kind) => ({
+          kind,
+          titles: items
+            .filter((i) => i.kind === kind && !i.archived)
+            .map((i) => i.title),
+        }))
+        .filter((row) => row.titles.length);
+    },
+  });
+  return (
+    <details
+      className={css.expand}
+      onToggle={(e) => setOpen(e.currentTarget.open)}
+    >
+      <summary>{text.context}</summary>
+      {open &&
+        (query.error ? (
+          <div className={css.retry}>
+            <p role="alert">{text.unavailableContext}</p>
+            <Button onClick={() => void query.refetch()}>
+              {text.retryContext}
+            </Button>
+          </div>
+        ) : query.isPending || query.isFetching ? (
+          <p role="status">{text.loadingContext}</p>
+        ) : query.data.length ? (
+          query.data.map(({ kind, titles }) => (
+            <p className={css.note} key={kind}>
+              <strong>{m.kinds[kind]}: </strong>
+              {titles.join(', ')}
+            </p>
+          ))
+        ) : (
+          <p className={css.note}>{text.emptyContext}</p>
+        ))}
+    </details>
   );
 }
 export function MissionHistory(scope: Scope) {

@@ -26,7 +26,7 @@ export const m = {
     'Innehållet har ändrats av någon annan. Ditt utkast finns kvar. Hämta senaste version innan du fortsätter.',
   reload: 'Hämta senaste version',
   previewChanged:
-    'Ditt namn har ändrats. Hämta senaste version och förhandsvisa delningen igen.',
+    'Ett namn har ändrats. Hämta senaste version och förhandsvisa delningen igen.',
   failed: 'Det gick inte att spara. Ditt utkast finns kvar. Försök igen.',
   unavailable: 'Arbetsytan är inte tillgänglig.',
   saving: 'Sparar…',
@@ -89,6 +89,10 @@ export const wheelMessages = {
   earlier: 'Tidigare namn',
   definition: 'Områdets betydelse för dig',
   latest: 'Senaste livshjulet',
+  groupEmpty: 'Ni har inte sparat någon gemensam reflektion än.',
+  groupNew: 'Ny gemensam reflektion',
+  loading: 'Hämtar livshjulet…',
+  unavailable: 'Livshjulet kunde inte hämtas.',
   openWheel: 'Öppna livshjulet',
   retry: 'Försök hämta livshjulet igen',
   blank: 'Ej angivet',
@@ -134,11 +138,20 @@ export const wheelMessages = {
 export const sharingMessages = {
   defaultTitle: 'Delad reflektion',
   titleHint:
-    'Välj en rubrik som gruppen får se. Originalets rubrik stannar hos dig.',
+    'Välj en rubrik som mottagaren får se. Originalets rubrik stannar hos dig.',
   open: 'Dela valda delar',
   choose: 'Välj vad du vill dela',
   group: 'Grupp',
   chooseGroup: 'Välj grupp',
+  audience: 'Vem får läsa?',
+  chooseAudience: 'Välj mottagare',
+  whole: 'Hela gruppen',
+  within: 'I gruppen',
+  only: (name: string) => 'Bara ' + name,
+  directNotice:
+    'Du och den valda personen kan läsa det som visas här. Kopian ändras inte med originalet. Du kan återkalla den under Delade reflektioner. Den försvinner om någon av er lämnar gruppen.',
+  memberGone: 'Välj en aktuell mottagare innan du delar.',
+  viewDirect: 'Se delningar mellan två personer',
   title: 'Rubrik för delningen',
   areas: 'Områden',
   fields: 'Fält att ta med',
@@ -151,7 +164,7 @@ export const sharingMessages = {
   noGroups:
     'Du behöver vara med i en grupp för att dela. Dina tankar stannar här tills du väljer att dela dem.',
   missing:
-    'Välj en grupp, minst ett område och minst ett fält per valt område.',
+    'Välj en mottagare, minst ett område och minst ett fält per valt område.',
   success: 'Delningen är sparad.',
   readOnly: 'Läskopia',
   by: 'Delad av',
@@ -159,11 +172,23 @@ export const sharingMessages = {
   to: 'Till',
   revoke: 'Återkalla delning',
   empty: 'Här finns inga delade reflektioner än.',
-  own: 'Dina delningar till alla grupper. Du kan återkalla dem även om du har lämnat gruppen.',
+  startPrivate:
+    'Skriv en reflektion i ditt livshjul. Du väljer sedan om du vill dela en kopia med en person eller hela gruppen.',
+  startGroup:
+    'Vill ni skriva en reflektion tillsammans? I gruppens livshjul kan alla medlemmar läsa det ni sparar.',
+  privateWheel: 'Öppna mitt livshjul',
+  groupWheel: 'Öppna gruppens livshjul',
+  own: 'Här kan du återkalla dina delningar. En kopia till en person försvinner när någon av er lämnar gruppen. Kopior till hela gruppen ligger kvar tills du återkallar dem.',
   groupIntro:
     'Här visas bara det som någon uttryckligen har valt att dela med den här gruppen.',
 } as const;
 export const missionMessages = {
+  context: 'Värderingar, roller och principer',
+  loadingContext: 'Hämtar Livskompassen…',
+  unavailableContext: 'Livskompassen kunde inte hämtas.',
+  retryContext: 'Hämta Livskompassen igen',
+  emptyContext:
+    'I Livskompassen kan du lägga till värderingar, roller, principer och långsiktig riktning.',
   mine: 'Mitt livsuppdrag',
   ours: 'Vårt livsuppdrag',
   personalPrompt:
@@ -191,4 +216,41 @@ export const missionMessages = {
   choose:
     'Du har tidigare livsuppdrag. Välj Visa arkiverade och återställ det du vill använda.',
   other: 'Övriga kompassdelar',
+} as const;
+
+export const stepMessages = {
+  start: 'Planera nästa steg',
+  choose: 'Skapa som',
+  placeholder: 'Välj hur du vill gå vidare',
+  private: 'Bara du kan se det du skapar här.',
+  group: (name: string) =>
+    'Alla i ' +
+    name +
+    ' kan läsa och ändra det du skapar, även de som går med senare.',
+  confirm: (name: string) => 'Dela rubriken med hela gruppen ' + name,
+  hint: 'Bara rubriken följer med. Reflektionen är kvar som den var.',
+  long: 'Korta rubriken till högst 80 tecken.',
+  full: 'Veckan har redan sju prioriteringar.',
+  check:
+    'Det gick inte att bekräfta att det sparades. Kontrollera innan du försöker igen.',
+  kinds: {
+    tasks: {
+      label: 'Uppgift',
+      save: 'Skapa uppgift',
+      done: 'Uppgiften finns nu i inkorgen.',
+      link: 'Öppna uppgifter',
+    },
+    goals: {
+      label: 'Mål',
+      save: 'Skapa mål',
+      done: 'Målet är sparat som ett planerat kvalitativt mål.',
+      link: 'Öppna mål',
+    },
+    week: {
+      label: 'Veckoprioritering',
+      save: 'Lägg till prioritering',
+      done: 'Prioriteringen finns nu i veckoplanen.',
+      link: 'Öppna veckoplanering',
+    },
+  },
 } as const;

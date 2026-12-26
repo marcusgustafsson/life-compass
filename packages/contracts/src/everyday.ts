@@ -31,7 +31,13 @@ export const checklist = z
     (rows) => new Set(rows.map((r) => r.id)).size === rows.length,
     'Checklist IDs must be unique',
   );
-const projectFields = z.object({
+const projectContext = z.object({
+  purpose: text,
+  notes: text,
+  decisions: text,
+  nextStep: text,
+});
+const projectFields = projectContext.partial().extend({
   title,
   description: text,
   outcome: text,
@@ -48,6 +54,10 @@ export const projectInput = projectFields
   .extend({
     description: text.default(''),
     outcome: text.default(''),
+    purpose: text.default(''),
+    notes: text.default(''),
+    decisions: text.default(''),
+    nextStep: text.default(''),
     areaId: link.default(null),
     goalId: link.default(null),
     assigneeId: link.default(null),
@@ -61,6 +71,7 @@ export const projectUpdate = projectFields
   .extend({ expectedVersion: version, archived: z.boolean() })
   .refine(dates, 'Target date precedes start');
 export const projectSchema = projectFields.extend({
+  ...projectContext.shape,
   id: z.uuid(),
   workspaceId: z.uuid(),
   assigneeName: z.string().nullable(),
@@ -181,4 +192,5 @@ export type Task = z.infer<typeof taskSchema>;
 export type Project = z.infer<typeof projectSchema>;
 export type TaskInput = z.infer<typeof taskInput>;
 export type ProjectInput = z.infer<typeof projectInput>;
+export type ProjectUpdate = z.infer<typeof projectUpdate>;
 export type EverydayView = z.infer<typeof everydayView>;

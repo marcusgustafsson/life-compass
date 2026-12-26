@@ -1,11 +1,15 @@
+import { PageHeading } from '../page-help';
 import { WheelViews } from './wheel-views';
+import { WheelStep } from './wheel-step';
+import type { WorkspaceSummary } from '@kompass/contracts/overview';
 import type { WorkspaceView } from '../workspace-navigation';
 import css from './wheel.module.css';
 import { AreaControls, WheelEditor } from './wheel-editor';
 import { MissionSummary } from '../planning/mission';
 import { Revalidation } from '../account/revalidation';
 import { ShareComposer } from './sharing';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Session } from '@kompass/contracts/accounts';
 import {
@@ -30,13 +34,27 @@ export function WheelPage({
     <WorkspaceFrame session={session}>
       {(id) => (
         <WheelViews key={id} id={id} session={session} view={view}>
-          <Wheel id={id} session={session} />
+          <Wheel
+            id={id}
+            session={session}
+            workspace={view.selected.data?.workspaces.find((w) => w.id === id)}
+          />
         </WheelViews>
       )}
     </WorkspaceFrame>
   );
 }
-function Wheel({ id, session }: { id: string; session: Session }) {
+function Wheel({
+  id,
+  session,
+  workspace,
+}: {
+  id: string;
+  session: Session;
+  workspace: WorkspaceSummary | undefined;
+}) {
+  const start = useRef<HTMLButtonElement>(null);
+  const manage = useRef<HTMLAnchorElement>(null);
   const client = useQueryClient(),
     actor = session.user!.id;
   const endpoint = '/api/workspaces/' + id;
@@ -60,6 +78,20 @@ function Wheel({ id, session }: { id: string; session: Session }) {
     [selected, setSelected] = useState<string>(),
     [comparison, setComparison] = useState('');
   const error = query.error ?? compass.error;
+  const [params, setParams] = useSearchParams();
+  const active =
+    compass.data?.items.filter((i) => i.kind === 'area' && !i.archived) ?? [];
+  const ready =
+    !error && !query.isFetching && !compass.isFetching && active.length > 0;
+  // Keep the request through first-time area setup, then consume it once.
+  useEffect(() => {
+    if (ready && params.get('new') === '1') {
+      setDraft(null);
+      const next = new URLSearchParams(params);
+      next.delete('new');
+      setParams(next, { replace: true });
+    }
+  }, [ready, params, setParams]);
   if (error && (!query.data || !compass.data))
     return (
       <ReadError
@@ -71,10 +103,9 @@ function Wheel({ id, session }: { id: string; session: Session }) {
       />
     );
   if (!query.data || !compass.data) return <Loading />;
-  const active = compass.data.items.filter(
-      (i) => i.kind === 'area' && !i.archived,
-    ),
-    history = query.data.assessments;
+  const history = query.data.assessments;
+  const personal = id === session.user!.personalWorkspaceId;
+  const audience = personal ? w.privateAudience : w.groupAudience;
   const current = history.find((a) => a.id === selected) ?? history[0],
     previous = history.find((a) => a.id === comparison);
   const now = new Date();
@@ -114,10 +145,20 @@ function Wheel({ id, session }: { id: string; session: Session }) {
     >
       <header className={css.hero}>
         <div className={css.top}>
-          <h1>{m.wheel}</h1>
+          <PageHeading
+            firstStep={
+              draft !== undefined ? undefined : active.length ? start : manage
+            }
+          >
+            {m.wheel}
+          </PageHeading>
           {draft === undefined && active.length > 0 && (
             <div className={styles.actions}>
-              <Button className={css.primary} onClick={() => setDraft(null)}>
+              <Button
+                ref={start}
+                className={css.primary}
+                onClick={() => setDraft(null)}
+              >
                 {w.new}
               </Button>
               {current && (
@@ -129,22 +170,15 @@ function Wheel({ id, session }: { id: string; session: Session }) {
         {(!current || draft !== undefined) && (
           <p className={styles.lead}>{w.intro}</p>
         )}
-        <p>
-          {id === session.user!.personalWorkspaceId
-            ? w.privateAudience
-            : w.groupAudience}
-        </p>
+        {draft === undefined && <p>{audience}</p>}
       </header>
-      <MissionSummary
-        actor={session.user!.id}
-        workspace={id}
-        personal={id === session.user!.personalWorkspaceId}
-      />
+      <MissionSummary actor={actor} workspace={id} personal={personal} />
       {draft === undefined ? (
         !active.length && <p>{w.needAreas}</p>
       ) : (
         <WheelEditor
           workspace={id}
+          audience={audience}
           csrf={session.csrfToken}
           active={active}
           source={draft}
@@ -211,8 +245,22 @@ function Wheel({ id, session }: { id: string; session: Session }) {
                   timeStyle: 'short',
                 }).format(new Date(current.recordedAt))}
               </p>
-              <AssessmentChart current={current} previous={previous} />
-              {id === session.user!.personalWorkspaceId && (
+              <AssessmentChart
+                current={current}
+                previous={previous}
+                renderStep={(step, areaId) =>
+                  workspace &&
+                  current.workspaceId === workspace.id && (
+                    <WheelStep
+                      key={current.id + areaId}
+                      step={step}
+                      workspace={workspace}
+                      session={session}
+                    />
+                  )
+                }
+              />
+              {personal && (
                 <ShareComposer
                   key={current.id}
                   assessment={current}
@@ -224,6 +272,7 @@ function Wheel({ id, session }: { id: string; session: Session }) {
         ))}
       {draft === undefined && (
         <AreaControls
+          manage={manage}
           workspace={id}
           csrf={session.csrfToken}
           items={compass.data.items}

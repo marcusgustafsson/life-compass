@@ -1,3 +1,5 @@
+import { Link } from 'react-router';
+import { d } from '../direction/messages';
 import { GoalMetrics } from './goal-history';
 import { useState } from 'react';
 import { Button, Select, Textarea } from '@kompass/design-system';
@@ -65,6 +67,9 @@ export function Reviews({
     <section aria-label={rv.title} className={styles.page}>
       <h2>{rv.title}</h2>
       <p>{rv.intro}</p>
+      <Link to={'/workspaces/' + plan.workspaceId + '/history/' + plan.year}>
+        {d.back}
+      </Link>
       <div className={styles.cards}>
         <Select
           label={rv.periodType}
@@ -167,6 +172,24 @@ export function Reviews({
       ) : (
         <section className={styles.card}>
           <p>{rv.immutable}</p>
+          {plan.priorities && (
+            <p className={styles.text}>
+              <strong>{a.priorities}</strong> · {plan.priorities}
+            </p>
+          )}
+          {type !== 'annual' &&
+            plan.quarters
+              .filter(
+                (q) =>
+                  q.quarter ===
+                  (type === 'monthly' ? Math.ceil(index / 3) : index),
+              )
+              .map((q) => (
+                <p key={q.quarter} className={styles.text}>
+                  <strong>{a.quarter(q.quarter)}</strong> ·{' '}
+                  {[q.theme, q.priorities].filter(Boolean).join(' · ')}
+                </p>
+              ))}
           <SaveForm
             key={type + index + '-' + capture}
             label={rv.save}

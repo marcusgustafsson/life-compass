@@ -21,6 +21,8 @@
     "e2e",
     "*.ts",
     "component-tests",
+    "infrastructure/beta",
+    "infrastructure/host",
     "apps/web/.storybook"
   ],
   "exclude": ["**/dist", "node_modules"]

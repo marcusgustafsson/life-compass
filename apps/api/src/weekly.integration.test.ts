@@ -23,6 +23,16 @@ const identities: Record<
   { id: string; personalWorkspaceId: string; cookie: string }
 > = {};
 let beforeUpgrade: unknown, oldContribution: unknown, oldReview: unknown;
+const previousGuides = [
+  'checkin',
+  'calendar',
+  'priorities',
+  'responsibilities',
+].map((step, i) => ({
+  step,
+  week: ['2027-01-04', '2027-01-11', '2027-01-18', '2027-01-25'][i]!,
+  version: 3 + i,
+}));
 let upgradedGroup: string, upgradedPlan: unknown;
 
 beforeEach(() => {
@@ -248,6 +258,32 @@ beforeAll(async () => {
   });
   expect(review.statusCode).toBe(200);
   oldReview = review.json();
+  const preAgreement = await mkdtemp(join(tmpdir(), 'kompass-pre-agreement-'));
+  try {
+    await cp('packages/database/migrations', preAgreement, { recursive: true });
+    const file = join(preAgreement, 'meta/_journal.json');
+    const journal = JSON.parse(await readFile(file, 'utf8'));
+    journal.entries = journal.entries.filter(
+      (entry: { idx: number }) => entry.idx <= 31,
+    );
+    await writeFile(file, JSON.stringify(journal));
+    await migrateDatabase(migrationUrl, { migrationsFolder: preAgreement });
+  } finally {
+    await rm(preAgreement, { recursive: true, force: true });
+  }
+  for (const previous of previousGuides) {
+    const plan = await save(upgradedGroup, blank(), 'alex', previous.week);
+    await withActor(runtime, identities.alex!.id, async (c) => {
+      await c.query(
+        'INSERT INTO kompass.weekly_guides(workspace_id,plan_id) VALUES($1,$2)',
+        [upgradedGroup, plan.id],
+      );
+      await c.query(
+        'UPDATE kompass.weekly_guides SET step=$3,version=$4 WHERE workspace_id=$1 AND plan_id=$2',
+        [upgradedGroup, plan.id, previous.step, previous.version],
+      );
+    });
+  }
   await migrateDatabase(migrationUrl);
   await migrateDatabase(migrationUrl);
 });
@@ -754,6 +790,18 @@ it('captures immutable weekly facts and deduplicates concurrent retries while al
     .reviews;
   expect(history).toHaveLength(2);
   expect(history[1]).toEqual(first.json());
+  const timeline = await get('alex', '/api/workspaces/' + w + '/history/2026');
+  expect(timeline.statusCode).toBe(200);
+  expect(timeline.json()).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        kind: 'weekly',
+        revision: 1,
+        theme: 'Lugn vecka',
+        ...reviewNotes,
+      }),
+    ]),
+  );
   expect(history[1].snapshot.plan.focus).toBe('Lugn vecka');
   expect(history[1].snapshot.plan.priorities[0].areaTitle).toBe('Vänner');
   expect(history[1].snapshot.schedule.tasks[0].title).toBe(
@@ -1264,4 +1312,301 @@ it('preserves the plan on upgrade and creates no implicit guide', async () => {
   expect((await get('alex', path + '/reviews')).json().reviews).toEqual([
     oldReview,
   ]);
+});
+
+it('resumes versioned group notes from another member without overwriting on stale steps', async () => {
+  const { id, group } = await shared('Anteckningar', true);
+  const path = endpoint(id) + '/guide';
+  const notes = {
+    needs: 'Lugn',
+    together: 'Simma',
+    anticipation: 'Bada',
+    omit: 'Förrådet',
+    help: 'Tvätt',
+  };
+  expect(
+    (await post('alex', path, { step: 'checkin', expectedVersion: 0 }))
+      .statusCode,
+  ).toBe(200);
+  const edit = { step: 'checkin', expectedVersion: 1, notes };
+  const saved = await post('alex', path, edit);
+  expect(saved.statusCode).toBe(200);
+  expect(
+    (await post('bea', path, { ...edit, notes: { needs: 'Ny' } })).statusCode,
+  ).toBe(409);
+  for (const [i, step] of [
+    'calendar',
+    'priorities',
+    'responsibilities',
+    'dinners',
+    'groceries',
+    'summary',
+  ].entries()) {
+    const result = await post('bea', path, { step, expectedVersion: i + 2 });
+    expect(result.json()).toEqual({ step, version: i + 3, notes });
+  }
+  expect((await get('alex', endpoint(id))).json().guide).toEqual({
+    step: 'summary',
+    version: 8,
+    notes,
+  });
+  expect((await get('alex', endpoint(id, '2027-01-04'))).body).not.toContain(
+    'Förrådet',
+  );
+  await groups.removeMember(identities.alex!.id, group, identities.bea!.id);
+  expect(
+    (await post('bea', path, { ...edit, expectedVersion: 8 })).statusCode,
+  ).toBe(404);
+  expect((await get('bea', path + '/preview')).statusCode).toBe(404);
+});
+
+it('confirms only the previewed group plan, keeps history immutable and independent of private content and late shopping changes', async () => {
+  const { id, group } = await shared('Avtalat', true);
+  const path = endpoint(id) + '/guide',
+    shop = root(id) + '/food/shopping/' + week,
+    meals = root(id) + '/food/weeks/' + week;
+  const ok = async (url: string, body: object, who = 'alex') => {
+    const r = await post(who, url, body);
+    expect(r.statusCode, r.body).toBe(200);
+    return r.json();
+  };
+  await save(id, {
+    ...blank(),
+    focus: 'Familj',
+    reflection: 'Ej del av planen',
+    priorities: [priority()],
+  });
+  await ok(endpoint(id) + '/contribution', {
+    expectedVersion: 0,
+    body: 'Ej i sammanfattning',
+  });
+  await ok(path, { step: 'checkin', expectedVersion: 0 });
+  expect((await get('alex', path + '/preview')).statusCode).toBe(409);
+  await ok(path, {
+    step: 'summary',
+    expectedVersion: 1,
+    notes: { needs: 'Tyst morgon' },
+  });
+  const dinner = (
+    await ok(meals, {
+      action: 'text',
+      date: week,
+      expected: null,
+      title: 'Soppa',
+      servings: 2,
+    })
+  ).meals[0];
+  const add = await ok(shop, {
+    action: 'add',
+    requestId: randomUUID(),
+    item: { name: 'Smör', category: 'Kyl', quantity: null, unit: null },
+  });
+  const trip = await ok(shop, {
+    action: 'assign',
+    requestId: randomUUID(),
+    expectedVersion: null,
+    assigneeId: identities.bea!.id,
+    plannedDate: '2026-12-27',
+  });
+  const event = await ok(root(id) + '/calendar/events', {
+    kind: 'all_day',
+    title: 'Utflykt',
+    description: 'Dold beskrivning',
+    location: '',
+    category: 'activity',
+    startDate: week,
+    endDate: '2026-12-29',
+    participantIds: [],
+  });
+  const preview = async () => {
+    const r = await get('bea', path + '/preview');
+    expect(r.statusCode).toBe(200);
+    return r.json();
+  };
+  const confirm = (v: { token: string; version: number }) => ({
+    token: v.token,
+    expectedVersion: v.version,
+  });
+  const before = await preview();
+  expect(before.snapshot).toMatchObject({
+    notes: { needs: 'Tyst morgon' },
+    focus: 'Familj',
+    priorities: ['Vara närvarande'],
+    events: [{ title: event.title }],
+    dinners: [
+      { title: 'Soppa', servings: 2 },
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+    ],
+    groceries: [{ name: 'Smör', status: 'open' }],
+    trip: { plannedDate: '2026-12-27', assigneeName: trip.task.assigneeName },
+  });
+  expect(JSON.stringify(before)).not.toMatch(
+    /Ej del|Ej i samman|Dold beskrivning/,
+  );
+  await ok(meals, {
+    action: 'servings',
+    date: week,
+    expected: dinner.revision,
+    servings: 4,
+  });
+  const stale = async (v: typeof before) =>
+    expect((await post('bea', path + '/confirm', confirm(v))).statusCode).toBe(
+      409,
+    );
+  await stale(before);
+  const next = await preview();
+  await ok(shop, {
+    action: 'mark',
+    requestId: randomUUID(),
+    id: add.items[0].id,
+    expected: add.items[0].revision,
+    status: 'home',
+  });
+  await stale(next);
+  const revised = await preview();
+  await ok(shop, {
+    action: 'assign',
+    requestId: randomUUID(),
+    expectedVersion: trip.task.version,
+    assigneeId: identities.alex!.id,
+    plannedDate: week,
+  });
+  await stale(revised);
+  const final = await preview(),
+    body = confirm(final);
+  expect((await post('outsider', path + '/confirm', body)).statusCode).toBe(
+    404,
+  );
+  expect(
+    (await post('bea', path + '/confirm', { ...body, snapshot: {} }))
+      .statusCode,
+  ).toBe(400);
+  const saved = await ok(path + '/confirm', body, 'bea');
+  expect(saved.snapshot).toEqual(final.snapshot);
+  expect(saved.snapshot.tasks).toHaveLength(0);
+  expect(saved.snapshot.trip.plannedDate).toBe(week);
+  expect(saved.snapshot.dinners[0].servings).toBe(4);
+  expect(saved.snapshot.groceries[0].status).toBe('home');
+  await ok(path, {
+    step: 'checkin',
+    notes: { needs: 'Nytt' },
+    expectedVersion: 2,
+  });
+  await ok(meals, {
+    action: 'remove',
+    expected: (await get('alex', meals)).json().meals[0].revision,
+    date: week,
+  });
+  await ok(shop, {
+    action: 'assign',
+    requestId: randomUUID(),
+    expectedVersion: 2,
+    assigneeId: identities.bea!.id,
+    plannedDate: '2026-12-30',
+  });
+  expect(await ok(path + '/confirm', body, 'bea')).toEqual(saved);
+  for (const year of [2026, 2027]) {
+    const record = await get(
+      'bea',
+      '/api/workspaces/' + id + '/history/' + year,
+    );
+    expect(record.statusCode).toBe(200);
+    expect(record.json()).toMatchObject([
+      {
+        kind: 'agreement',
+        start: week,
+        end: '2027-01-03',
+        revision: null,
+        theme: 'Familj',
+        needs: 'Tyst morgon',
+      },
+    ]);
+    expect(record.body).not.toMatch(/Ej del|Ej i sammanfattning|Nytt|token/);
+  }
+  const history = path + '/history';
+  expect((await get('alex', history)).json()).toEqual([saved]);
+  expect((await get('alex', endpoint(id))).json().schedule.tasks).toHaveLength(
+    1,
+  );
+  expect(
+    (await get('alex', endpoint(id, '2027-01-04') + '/guide/history')).json(),
+  ).toEqual([]);
+  expect(
+    (
+      await get(
+        'alex',
+        endpoint(identities.alex!.personalWorkspaceId) + '/guide/history',
+      )
+    ).statusCode,
+  ).toBe(404);
+  await groups.removeMember(identities.alex!.id, group, identities.bea!.id);
+  expect((await post('bea', path + '/confirm', body)).statusCode).toBe(404);
+  for (const person of ['bea', 'outsider']) {
+    expect((await get(person, history)).statusCode).toBe(404);
+    await withActor(runtime, identities[person]!.id, async (c) =>
+      expect(
+        (
+          await c.query(
+            'SELECT * FROM kompass.weekly_agreements WHERE workspace_id=$1',
+            [id],
+          )
+        ).rows,
+      ).toEqual([]),
+    );
+  }
+  await expect(
+    withActor(runtime, identities.alex!.id, (c) =>
+      c.query('DELETE FROM kompass.weekly_agreements WHERE workspace_id=$1', [
+        id,
+      ]),
+    ),
+  ).rejects.toMatchObject({ code: '42501' });
+});
+it('upgrades every old position without creating notes or rewriting versions', async () => {
+  for (const old of previousGuides) {
+    const path = endpoint(upgradedGroup, old.week);
+    expect((await get('alex', path)).json().guide).toEqual({
+      step: old.step,
+      version: old.version,
+    });
+    expect(
+      (
+        await post('alex', path + '/guide', {
+          step: 'dinners',
+          expectedVersion: old.version,
+        })
+      ).json(),
+    ).toEqual({ step: 'dinners', version: old.version + 1 });
+  }
+});
+
+it('revisiting unchanged shopping and summary steps confirms the same agreement once', async () => {
+  const { id } = await shared('Samma plan', true);
+  const path = endpoint(id) + '/guide';
+  const move = async (step: string, expectedVersion: number) => {
+    const response = await post('alex', path, { step, expectedVersion });
+    expect(response.statusCode).toBe(200);
+  };
+  const confirm = async () => {
+    const preview = (await get('bea', path + '/preview')).json();
+    const body = { expectedVersion: preview.version, token: preview.token };
+    const results = await Promise.all(
+      ['alex', 'bea'].map((person) => post(person, path + '/confirm', body)),
+    );
+    expect(results.map((r) => r.statusCode)).toEqual([200, 200]);
+    expect(results[0]!.json()).toEqual(results[1]!.json());
+    return results[0]!.json();
+  };
+  await move('checkin', 0);
+  await move('summary', 1);
+  const first = await confirm();
+  await move('groceries', 2);
+  await move('summary', 3);
+  expect(await confirm()).toEqual(first);
+  expect((await get('alex', path + '/history')).json()).toEqual([first]);
 });

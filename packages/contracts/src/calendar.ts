@@ -136,7 +136,20 @@ export const dinnerSummary = z.object({
   kind: z.enum(['recipe', 'text', 'leftovers', 'out']),
   title: z.string().max(100),
 });
+export const handoffInput = z.strictObject({
+  date: calendarDate,
+  kind: z.enum(['dropoff', 'pickup']),
+  assigneeId: z.uuid().nullable(),
+  time: z
+    .string()
+    .regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/)
+    .nullable(),
+});
+export const handoff = handoffInput.extend({ name: z.string().nullable() });
+export type Handoff = z.infer<typeof handoff>;
+export type HandoffInput = z.infer<typeof handoffInput>;
 export const calendarView = z.object({
+  handoffs: z.array(handoff).max(84).optional(),
   // Only live calendars include these links. Historical weekly snapshots stay unchanged.
   dinners: z.array(dinnerSummary).max(42).optional(),
   days: z.array(calendarDay).max(42),

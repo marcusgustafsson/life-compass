@@ -25,17 +25,20 @@ function Choice({
   name,
   label,
   options,
+  required,
   initial,
 }: {
   name: string;
   label: string;
   options: { id: string; name: string }[];
+  required?: boolean;
   initial?: string | null | undefined;
 }) {
   const [selected, setSelected] = useState(initial ?? '');
   const missing = !!selected && !options.some((o) => o.id === selected);
   return (
     <Select
+      required={required}
       name={name}
       label={label}
       value={selected}
@@ -59,6 +62,7 @@ function Choice({
   );
 }
 export function SeriesForm({
+  chore,
   series,
   stop,
   data,
@@ -71,6 +75,7 @@ export function SeriesForm({
   saved,
   reload,
 }: {
+  chore?: string | undefined;
   series: Series | null;
   stop: boolean;
   data: EverydayView;
@@ -85,11 +90,19 @@ export function SeriesForm({
 }) {
   const minimum = series ? addDays(asOf, 1) : asOf,
     anchor = series ? recurrenceAnchor(series) : minimum,
-    first = series ? continuationDate(series, minimum) : minimum;
+    first = series
+      ? continuationDate(series, minimum)
+      : chore && chore > minimum
+        ? chore
+        : minimum;
   const [kind, setKind] = useState<'task' | 'event'>(series?.kind ?? 'task'),
     [timing, setTiming] = useState<'all_day' | 'timed'>(
       series?.kind === 'event' ? series.template.kind : 'all_day',
     );
+  const [frequency, setFrequency] = useState<Series['rule']['frequency']>(
+    series?.rule.frequency ?? (chore ? 'weekly' : 'daily'),
+  );
+  const [interval, setIntervalValue] = useState(series?.rule.interval ?? 1);
   const [from, setFrom] = useState(minimum),
     [start, setStart] = useState(first),
     [participants, setParticipants] = useState(
@@ -175,8 +188,16 @@ export function SeriesForm({
       <h2>
         {series
           ? (stop ? rm.stop : rm.change) + ' · ' + series.template.title
-          : rm.new}
+          : chore
+            ? rm.chore
+            : rm.new}
       </h2>
+      {chore && (
+        <>
+          <p>{rm.choreHint}</p>
+          {id !== session.user!.personalWorkspaceId && <p>{rm.shared}</p>}
+        </>
+      )}
       {series && <p>{stop ? rm.stopHint : rm.history}</p>}
       <form
         ref={form}
@@ -209,7 +230,7 @@ export function SeriesForm({
                       ...common,
                       plannedDate: text(d, 'start'),
                       dueDate: text(d, 'dueDate') || null,
-                      priority: text(d, 'priority') as
+                      priority: (text(d, 'priority') || 'normal') as
                         'low' | 'normal' | 'high',
                       areaId: text(d, 'areaId') || null,
                       goalId: text(d, 'goalId') || null,
@@ -298,15 +319,17 @@ export function SeriesForm({
           )}
           {!stop && (
             <>
-              <Select
-                label={rm.content}
-                value={kind}
-                disabled={!!series}
-                onChange={(e) => setKind(e.target.value as 'task' | 'event')}
-              >
-                <option value="task">{rm.task}</option>
-                <option value="event">{rm.event}</option>
-              </Select>
+              {!chore && (
+                <Select
+                  label={rm.content}
+                  value={kind}
+                  disabled={!!series}
+                  onChange={(e) => setKind(e.target.value as 'task' | 'event')}
+                >
+                  <option value="task">{rm.task}</option>
+                  <option value="event">{rm.event}</option>
+                </Select>
+              )}
               <Field
                 label={rm.name}
                 name="title"
@@ -314,12 +337,14 @@ export function SeriesForm({
                 maxLength={80}
                 defaultValue={series?.template.title ?? ''}
               />
-              <Textarea
-                label={em.description}
-                name="description"
-                maxLength={4000}
-                defaultValue={series?.template.description ?? ''}
-              />
+              {!chore && (
+                <Textarea
+                  label={em.description}
+                  name="description"
+                  maxLength={4000}
+                  defaultValue={series?.template.description ?? ''}
+                />
+              )}
               {kind === 'event' && (
                 <Select
                   label={cm.kind}
@@ -359,71 +384,76 @@ export function SeriesForm({
               )}
               {kind === 'task' ? (
                 <>
-                  <Field
-                    label={em.dueDate}
-                    type="date"
-                    name="dueDate"
-                    min="1900-01-01"
-                    max={lastDate}
-                    value={due}
-                    onChange={(e) => setDue(e.target.value)}
-                  />
-                  <Select
-                    label={em.priority}
-                    name="priority"
-                    defaultValue={task?.priority ?? 'normal'}
-                  >
-                    {Object.entries(em.priorities).map(([v, label]) => (
-                      <option key={v} value={v}>
-                        {label}
-                      </option>
-                    ))}
-                  </Select>
-                  <Textarea
-                    label={rm.checklist}
-                    name="checklist"
-                    hint={rm.checklistHint}
-                    maxLength={6030}
-                    defaultValue={task?.checklist.join('\n') ?? ''}
-                  />
                   <Choice
                     name="assigneeId"
                     label={em.assignee}
                     options={data.assignees}
-                    initial={task?.assigneeId}
+                    required={!!chore}
+                    initial={chore ? session.user!.id : task?.assigneeId}
                   />
-                  <Choice
-                    name="areaId"
-                    label={em.area}
-                    options={data.areas
-                      .filter((x) => x.kind === 'area' && !x.archived)
-                      .map((x) => ({ id: x.id, name: x.title }))}
-                    initial={task?.areaId}
-                  />
-                  <Choice
-                    name="goalId"
-                    label={em.goal}
-                    options={data.goals
-                      .filter((x) => !x.archived)
-                      .map((x) => ({ id: x.id, name: x.title }))}
-                    initial={task?.goalId}
-                  />
-                  <Choice
-                    name="projectId"
-                    label={em.project}
-                    options={data.projects
-                      .filter((x) => !x.archived)
-                      .map((x) => ({ id: x.id, name: x.title }))}
-                    initial={task?.projectId}
-                  />
-                  <Choice
-                    name="milestoneId"
-                    label={em.milestone}
-                    options={data.milestones
-                      .filter((x) => !x.archived)
-                      .map((x) => ({ id: x.id, name: x.title }))}
-                    initial={task?.milestoneId}
-                  />
+                  {!chore && (
+                    <>
+                      <Field
+                        label={em.dueDate}
+                        type="date"
+                        name="dueDate"
+                        min="1900-01-01"
+                        max={lastDate}
+                        value={due}
+                        onChange={(e) => setDue(e.target.value)}
+                      />
+                      <Select
+                        label={em.priority}
+                        name="priority"
+                        defaultValue={task?.priority ?? 'normal'}
+                      >
+                        {Object.entries(em.priorities).map(([v, label]) => (
+                          <option key={v} value={v}>
+                            {label}
+                          </option>
+                        ))}
+                      </Select>
+                      <Textarea
+                        label={rm.checklist}
+                        name="checklist"
+                        hint={rm.checklistHint}
+                        maxLength={6030}
+                        defaultValue={task?.checklist.join('\n') ?? ''}
+                      />
+                      <Choice
+                        name="areaId"
+                        label={em.area}
+                        options={data.areas
+                          .filter((x) => x.kind === 'area' && !x.archived)
+                          .map((x) => ({ id: x.id, name: x.title }))}
+                        initial={task?.areaId}
+                      />
+                      <Choice
+                        name="goalId"
+                        label={em.goal}
+                        options={data.goals
+                          .filter((x) => !x.archived)
+                          .map((x) => ({ id: x.id, name: x.title }))}
+                        initial={task?.goalId}
+                      />
+                      <Choice
+                        name="projectId"
+                        label={em.project}
+                        options={data.projects
+                          .filter((x) => !x.archived)
+                          .map((x) => ({ id: x.id, name: x.title }))}
+                        initial={task?.projectId}
+                      />
+                      <Choice
+                        name="milestoneId"
+                        label={em.milestone}
+                        options={data.milestones
+                          .filter((x) => !x.archived)
+                          .map((x) => ({ id: x.id, name: x.title }))}
+                        initial={task?.milestoneId}
+                      />
+                    </>
+                  )}
                 </>
               ) : (
                 <>
@@ -534,7 +564,10 @@ export function SeriesForm({
               <Select
                 label={rm.frequency}
                 name="frequency"
-                defaultValue={series?.rule.frequency ?? 'daily'}
+                value={frequency}
+                onChange={(e) =>
+                  setFrequency(e.target.value as Series['rule']['frequency'])
+                }
               >
                 {Object.entries(rm.frequencies).map(([v, label]) => (
                   <option key={v} value={v}>
@@ -543,7 +576,7 @@ export function SeriesForm({
                 ))}
               </Select>
               <Field
-                label={rm.interval}
+                label={chore ? rm.intervalShort : rm.interval}
                 name="interval"
                 type="number"
                 required
@@ -551,7 +584,14 @@ export function SeriesForm({
                 max={12}
                 step={1}
                 defaultValue={series?.rule.interval ?? 1}
+                onChange={(e) => setIntervalValue(e.target.valueAsNumber)}
               />
+              {chore &&
+                Number.isInteger(interval) &&
+                interval >= 1 &&
+                interval <= 12 && (
+                  <p role="status">{rm.rhythm(frequency, interval)}</p>
+                )}
               <Field
                 label={rm.until}
                 name="until"
@@ -566,7 +606,11 @@ export function SeriesForm({
                 defaultValue={
                   series && series.rule.until >= first
                     ? series.rule.until
-                    : first
+                    : chore
+                      ? addDays(first, 84) > lastDate
+                        ? lastDate
+                        : addDays(first, 84)
+                      : first
                 }
               />
             </>
@@ -599,6 +643,19 @@ export function SeriesForm({
               {rm.previewTitle}
               {series ? ' · ' + series.template.title : ''}
             </h3>
+            {chore && preview.input?.kind === 'task' && (
+              <p>
+                {preview.input.template.title} ·{' '}
+                {
+                  data.assignees.find(
+                    (a) =>
+                      preview.input?.kind === 'task' &&
+                      a.id === preview.input.template.assigneeId,
+                  )?.name
+                }{' '}
+                · {rm.rhythm(frequency, interval)}
+              </p>
+            )}
             <p>{rm.generated(preview.shown.occurrences.length)}</p>
             <ul className={css.dates}>
               {preview.shown.occurrences.map((row) => (

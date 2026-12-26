@@ -93,7 +93,15 @@ test('previews, creates, changes and stops a task series while completed checkli
     first = all.tasks.find(
       (t: { plannedDate: string }) => t.plannedDate === '2090-01-01',
     );
-  await page.getByRole('link', { name: 'Uppgifter', exact: true }).click();
+  await page
+    .getByRole('link', {
+      name:
+        info.project.name === 'mobile'
+          ? 'Uppgifter'
+          : 'Uppgifter & checklistor',
+      exact: true,
+    })
+    .click();
   const task = page
     .getByRole('article', { name: 'Vattna växter', exact: true })
     .filter({ hasText: 'Planerat datum: 2090-01-01' });
@@ -191,6 +199,15 @@ test('shows DST skips and ambiguous-clock errors and links a saved event to its 
   await expect(
     page.getByRole('article', { name: 'Morgonstund', exact: true }),
   ).toBeVisible();
+  await page.goto(system.url + '/workspaces/' + w + '/year/2090');
+  await page.getByText('Återkommande i kalendern · 2').click({ timeout: 4000 });
+  await expect(
+    page.getByRole('link', { name: 'Min egen morgon', exact: true }),
+  ).toHaveAttribute('href', /2090-03-25/);
+  await expect(
+    page.getByRole('link', { name: 'Morgonstund', exact: true }),
+  ).toHaveAttribute('href', /2090-03-27/);
+  await page.goto(system.url + route(w));
   await draft(page, 'Höst', '2090-10-28', '2090-10-30');
   await page.getByLabel('Innehåll', { exact: true }).selectOption('event');
   await page.getByLabel('Typ av tid').selectOption('timed');
@@ -579,4 +596,150 @@ test('shows creation from a filtered series and uses the active timed date for t
       name: 'Stoppa framtida tillfällen · Tidig tidsatt serie',
     }),
   ).toBeVisible();
+});
+
+test('shared chore has one owner and a calendar checkbox per occasion across day, week and month', async ({
+  page,
+  browser,
+  system,
+}) => {
+  const u = await login(page, system.url, 'household@example.test');
+  const group = await command(page, system.url, '/api/groups', {
+    name: 'Hemma',
+  });
+  const guest = await browser.newPage();
+  try {
+    await login(guest, system.url, 'partner@example.test');
+    const invite = await command(
+      page,
+      system.url,
+      '/api/groups/' + group.id + '/invitations',
+      { email: 'partner@example.test' },
+    );
+    await command(
+      guest,
+      system.url,
+      '/api/invitations/' +
+        new URL(invite.url).pathname.split('/').pop() +
+        '/accept',
+      {},
+    );
+    const w = (
+      await (await page.request.get(system.url + '/api/overview')).json()
+    ).workspaces.find((x: { kind: string }) => x.kind === 'group').id;
+    const web = system.url + '/workspaces/' + w,
+      first = '2090-01-03';
+    const calendar = (date: string, mode: string) =>
+      page.goto(web + '/calendar?date=' + date + '&view=' + mode);
+    await calendar(first, 'day');
+    await page
+      .getByRole('link', { name: 'Ny återkommande syssla' })
+      .click({ timeout: 5000 });
+    await expect(page.getByLabel('Ansvarig', { exact: true })).toHaveValue(
+      u.id,
+    );
+    await expect(
+      page.getByLabel('Första tillfället', { exact: true }),
+    ).toHaveValue(first);
+    await expect(page.getByLabel('Upprepning', { exact: true })).toHaveValue(
+      'weekly',
+    );
+    await page.getByLabel('Seriens namn').fill('Dammsuga vardagsrummet');
+    await page.getByLabel('Upprepa till och med').fill('2090-01-10');
+    await page
+      .getByRole('button', { name: 'Förhandsgranska', exact: true })
+      .click();
+    await expect(
+      page.getByText('2 nya tillfällen', { exact: true }),
+    ).toBeVisible();
+    await page
+      .getByRole('button', { name: 'Skapa tillfällen', exact: true })
+      .click();
+    const card = page.getByRole('article', { name: 'Dammsuga vardagsrummet' });
+    await expect(card).toContainText('household');
+    await card.getByRole('link', { name: 'Visa i kalendern' }).click();
+    const box = (date: string) =>
+      page.getByRole('checkbox', {
+        name: 'Dammsuga vardagsrummet · household · ' + date,
+      });
+    await expect(box(first)).not.toBeChecked();
+    await page.route(
+      '**/tasks/*/edit',
+      (route) => route.fulfill({ status: 409, json: { code: 'CONFLICT' } }),
+      { times: 1 },
+    );
+    await box(first).click();
+    await expect(page.getByRole('alert')).toContainText(
+      'Ändringen kunde inte bekräftas',
+    );
+    await expect(box(first)).not.toBeChecked();
+    await box(first).click();
+    await expect(box(first)).toBeChecked();
+    await expect(box(first)).toBeEnabled();
+    await guest.goto(web + '/calendar?date=' + first + '&view=day');
+    await expect(
+      guest.getByRole('checkbox', {
+        name: 'Dammsuga vardagsrummet · household · ' + first,
+      }),
+    ).toBeChecked();
+    await calendar('2090-01-10', 'week');
+    await expect(box('2090-01-10')).not.toBeChecked();
+    const checkbox = box('2090-01-10');
+    const title = page.getByRole('link', {
+      name: 'Uppgift: Dammsuga vardagsrummet',
+      exact: true,
+    });
+    const taskRect = await title.boundingBox(),
+      checkRect = await checkbox.boundingBox();
+    if ((page.viewportSize()?.width ?? 0) >= 1050) {
+      // A narrow seven-day column needs the full line for a chore name.
+      expect(taskRect!.x).toBeLessThanOrEqual(checkRect!.x + 1);
+    }
+    await checkbox.press('Space');
+    await expect(checkbox).toBeChecked();
+    // The calendar can repaint before all dependent views finish refreshing.
+    await expect(checkbox).toBeEnabled();
+    await checkbox.press('Space');
+    await expect(checkbox).not.toBeChecked();
+    await expect(checkbox).toBeEnabled();
+    await calendar(first, 'month');
+    await expect(box(first)).toBeChecked();
+    await expect(box('2090-01-10')).not.toBeChecked();
+    expect(
+      (
+        await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+          .analyze()
+      ).violations,
+    ).toEqual([]);
+    await box(first).click();
+    await expect(box(first)).not.toBeChecked();
+    await expect(box(first)).toBeEnabled();
+    const tasks = (
+      await (
+        await page.request.get(system.url + '/api/workspaces/' + w + '/tasks')
+      ).json()
+    ).tasks;
+    expect(tasks).toHaveLength(2);
+    for (const task of tasks)
+      expect(task).toMatchObject({
+        status: 'planned',
+        assigneeId: u.id,
+        title: 'Dammsuga vardagsrummet',
+      });
+    await page.goto(
+      system.url +
+        '/workspaces/' +
+        u.personalWorkspaceId +
+        '/calendar?date=' +
+        first +
+        '&view=day',
+    );
+    await expect(
+      page.getByRole('link', { name: 'Ny återkommande syssla' }),
+    ).toBeVisible();
+    await expect(box(first)).toHaveCount(0);
+  } finally {
+    await guest.close();
+  }
 });

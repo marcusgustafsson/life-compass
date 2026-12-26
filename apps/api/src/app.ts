@@ -18,7 +18,7 @@ export function buildApp({
       : false,
   });
   app.register(swagger, {
-    openapi: { info: { title: 'Kompass API', version: '0.1.0' } },
+    openapi: { info: { title: 'Samtid API', version: '0.1.0' } },
   });
   app.addHook('onRequest', async (_req, reply) => {
     reply.header('Cache-Control', 'no-store');

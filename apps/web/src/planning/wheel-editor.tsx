@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type RefObject } from 'react';
 import { Link } from 'react-router';
 import { z } from 'zod';
 import { Button, Field, Textarea } from '@kompass/design-system';
@@ -21,11 +21,16 @@ interface Scope {
 }
 const ok = z.object({ ok: z.boolean() });
 export function AreaControls({
+  manage,
   workspace,
   csrf,
   items,
   refresh,
-}: Scope & { items: CompassItem[]; refresh: () => Promise<void> }) {
+}: Scope & {
+  manage: RefObject<HTMLAnchorElement | null>;
+  items: CompassItem[];
+  refresh: () => Promise<void>;
+}) {
   const active = items.filter((a) => a.kind === 'area' && !a.archived);
   const [draft, setDraft] = useState<{
     expected: string[];
@@ -50,7 +55,9 @@ export function AreaControls({
     });
   return (
     <div className={css.controls}>
-      <Link to={'/workspaces/' + workspace + '/compass'}>{w.manage}</Link>
+      <Link ref={manage} to={'/workspaces/' + workspace + '/compass'}>
+        {w.manage}
+      </Link>
       {!items.some((a) => a.kind === 'area') && (
         <section className={styles.card}>
           <p>{defaultAreaTitles.join(' · ')}</p>
@@ -118,6 +125,7 @@ export function AreaControls({
 
 export function WheelEditor({
   workspace,
+  audience,
   csrf,
   active,
   source,
@@ -126,6 +134,7 @@ export function WheelEditor({
   onSave,
   cancel,
 }: Scope & {
+  audience: string;
   active: CompassItem[];
   refresh: () => Promise<void>;
   source: Assessment | null;
@@ -194,6 +203,7 @@ export function WheelEditor({
           <Field
             autoFocus
             label={w.title}
+            hint={audience}
             name="title"
             maxLength={80}
             required
