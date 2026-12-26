@@ -1,7 +1,8 @@
 import type { Session } from 'fastify';
 import type { SessionStore } from '@fastify/session';
 import type pg from 'pg';
-export const sessionLifetime = 60 * 60 * 1000;
+// Absolute, not sliding: 90 days keeps an installed phone app signed in; revoke rows to end sessions early.
+export const sessionLifetime = 90 * 24 * 60 * 60 * 1000;
 declare module 'fastify' {
   interface Session {
     actorId?: string;
