@@ -1,6 +1,7 @@
 import { test, expect } from './fixtures';
 import AxeBuilder from '@axe-core/playwright';
 const stories = [
+  'patterns-responsibilities--balance',
   'patterns-handoffs--shared-week',
   'patterns-reflection-history--quarter',
   'components-button--default',
@@ -65,6 +66,14 @@ for (const id of stories) {
     } else if (id.endsWith('--shared-week')) {
       await expect(example.getByRole('table')).toContainText('Alex · 07:45');
       await expect(example.getByRole('table')).toContainText('Behövs inte');
+    } else if (id.endsWith('--balance')) {
+      const owner = example.getByRole('button', {
+        name: 'Mentalt ansvar · Alexandra',
+      });
+      await owner.press('Enter');
+      await expect(example.getByRole('dialog')).toContainText('Matinköp');
+      await page.keyboard.press('Escape');
+      await expect(owner).toBeFocused();
     } else if (id.endsWith('--quarter')) {
       await expect(example).toContainText('Vårpromenader');
       await expect(example).toContainText('2026-03-31');

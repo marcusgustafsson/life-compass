@@ -253,3 +253,10 @@
     padding-inline: 0;
   }
 }
+
+@media (forced-colors: none) {
+  .tile:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-inset);
+  }
+}

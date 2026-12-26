@@ -39,6 +39,7 @@
   --border: rgba(227, 203, 172, 0.24);
   --control-border: #a48d75;
   --focus: #f4db9c;
+  --focus-inset: inset 4px 0 var(--focus);
   --danger: #ffb1a3;
   --success: #b7d1b3;
   --accent-soft: #473b27;

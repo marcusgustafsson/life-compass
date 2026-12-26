@@ -1,3 +1,4 @@
+import { m as responsibilities } from './responsibilities/copy';
 import { useEffect, useRef } from 'react';
 import { Link, NavLink, useLocation, matchPath, parsePath } from 'react-router';
 import { workspaceSections } from './destinations';
@@ -109,6 +110,14 @@ export function MemberNavigation({ view }: { view: WorkspaceView }) {
                   label,
                   icon,
                 ),
+              )}
+            {base &&
+              topic === 'everyday' &&
+              view.destination?.kind === 'group' &&
+              destination(
+                base + 'responsibilities',
+                responsibilities.title,
+                'people',
               )}
           </div>
         );

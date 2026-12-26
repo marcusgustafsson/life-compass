@@ -16,6 +16,7 @@ import { Icon } from './ui/icon';
 import css from './page-help.module.css';
 
 const moduleGuides = {
+  responsibilities: guides.responsibilities,
   family: guides.family,
   relationship: guides.relationship,
   tasks: guides.tasks,

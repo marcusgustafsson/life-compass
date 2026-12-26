@@ -3,6 +3,8 @@ import {
   assertWorkerRole,
   runReminderLoop,
 } from '../../packages/database/src/reminder-worker';
+import { createReminderNotifier } from '../../packages/database/src/push';
+import { createPushSender } from './push';
 const url = new URL(process.env.WORKER_DATABASE_URL ?? '');
 if (
   process.env.NODE_ENV !== 'production' ||
@@ -24,6 +26,16 @@ const pool = createReminderWorkerPool(
   },
   report,
 );
+// Optional: without a key reminders still reach the in-app inbox.
+const notify = process.env.VAPID_PRIVATE_KEY
+  ? createReminderNotifier(
+      pool,
+      createPushSender({
+        privateKey: process.env.VAPID_PRIVATE_KEY,
+        subject: process.env.PUBLIC_ORIGIN ?? '',
+      }),
+    )
+  : undefined;
 const stop = new AbortController();
 process.once('SIGTERM', () => stop.abort());
 try {
@@ -33,6 +45,7 @@ try {
     signal: stop.signal,
     verify: () => assertWorkerRole(pool),
     report,
+    ...(notify && { notify }),
   });
 } catch {
   console.error('Reminder worker unavailable');

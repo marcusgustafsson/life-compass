@@ -1,3 +1,4 @@
+import { m as responsibility } from '../responsibilities/copy';
 import { sv } from './sv';
 import { family } from '../family/messages';
 import { r } from '../planning/reflection-messages';
@@ -17,6 +18,12 @@ export interface Guide {
 }
 
 export const guides = {
+  responsibilities: {
+    title: responsibility.title,
+    purpose: responsibility.intro,
+    start: responsibility.guideStart,
+    tip: responsibility.guideTip,
+  },
   family: {
     title: family.title,
     purpose:

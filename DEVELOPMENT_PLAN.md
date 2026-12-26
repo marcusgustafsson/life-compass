@@ -226,3 +226,15 @@ Inventory, domain options, migration sequencing and test evidence recorded. No r
 ### 2026-12-26 · Samtid identity
 
 The owner renamed the product Samtid and requested a minimalist sans-serif wordmark. [Local checks and compatibility decisions](docs/implementation-log.md#samtid-name-and-visual-identity) cover existing entry points. The original brief retains its historical title.
+
+### 2026-12-26 · Household responsibility prototype
+
+- [x] Local UX evaluation build for sections 14–19. Accept when a tester can separate the three roles, examine their impact, choose exactly what to share and confirm a revised agreement or change one occasion. [Walkthrough](docs/demo-data.md#try-household-responsibilities) and [boundary](docs/adr/0049-household-responsibility-prototype.md).
+- [x] Verify keyboard navigation without a surrounding outline on large surfaces. Preserve focus on form controls and in forced colors. The prototype passed 20 mobile and desktop cases. The catalog passed 117 checks.
+- [ ] Evaluate with two participants. Decide how to handle shared time and rotating duties before a production slice. Live persistence and cross-account sharing depend on approved membership rules, authorization and migration tests. No production phase closes here.
+
+### 2026-12-26 · Signed-in household responsibilities
+
+- [x] Integrate the reviewed experience with household membership, stored agreements, shared review drafts, real calendar events, private weekly answers and explicit per-field sharing. See [ADR 0051](docs/adr/0051-household-agreements.md).
+- [x] Local checks cover separate accounts, withdrawn and historical sharing, role assignment, stale edits, household isolation and mobile navigation. See the [verification record](docs/implementation-log.md#household-agreements-in-the-signed-in-app).
+- [ ] Verify the protected release, approved host rollout and a two-person walkthrough on the intended host. No change to production identity settings is required for the module.

@@ -1,0 +1,12 @@
+/* Skip links and guided steps move focus without making their destinations controls. */
+@media (forced-colors: none) {
+  :is(main, section, article, ul, div)[tabindex='-1']:focus-visible {
+    outline: none;
+    box-shadow: -4px 0 var(--focus);
+  }
+  :is(h1, h2, h3, p)[tabindex='-1']:focus-visible {
+    outline: none;
+    text-decoration: underline var(--focus) 2px;
+    text-underline-offset: 0.22em;
+  }
+}

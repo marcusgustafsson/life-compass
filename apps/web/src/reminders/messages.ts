@@ -53,6 +53,18 @@ export const nm = {
   openWeek: 'Öppna veckan',
   delivered: (instant: string) =>
     'Levererad: ' + instant.replace('T', ' ').replace('Z', ' UTC'),
+  pushTitle: 'Notiser på den här enheten',
+  pushOff: 'Notiser är avstängda på den här enheten.',
+  pushOn: 'Notiser är aktiverade på den här enheten.',
+  pushEnable: 'Aktivera notiser på den här enheten',
+  pushDisable: 'Stäng av notiser på den här enheten',
+  pushHint:
+    'Notisen visar bara att du har en påminnelse, aldrig vad den handlar om. Den gäller alla dina ytor och stängs av när du loggar ut.',
+  pushInstall:
+    'Den här webbläsaren kan inte visa notiser. På iPhone lägger du först till Samtid på hemskärmen (Dela och sedan Lägg till på hemskärmen) och öppnar appen därifrån.',
+  pushDenied:
+    'Notiser är blockerade för Samtid. Tillåt dem i enhetens inställningar för att kunna aktivera dem här.',
+  pushError: 'Det gick inte att ändra notiserna. Försök igen.',
   states: {
     pending: 'Väntar på leverans',
     retry: 'Leveransen försöker igen automatiskt',

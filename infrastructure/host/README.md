@@ -38,3 +38,13 @@ flock -w 1800 /run/samtid-release.lock bash activate.sh update
 For the first installation replace `update` with `first`. After success atomically point `/opt/samtid/current` at the new release. Install the two supplied systemd units under /etc/systemd/system, reload systemd, enable and start the timer. Verify a timer run, alert delivery on failure and an actual independent restore from S3 on a separate host. The update rehearsal validates the local dump that was uploaded. It does not retrieve the remote copy. Preserve the previous release, all database volumes and the deployment logs if any step fails.
 
 Test managed login, MFA, blocked registration, logout, a private workspace and two-person shared access with authorized accounts. The hosted database starts empty. Before using real records, verify device access, recovery time, acceptable data loss and resource usage. Do not import the local test household.
+
+## Reminder notifications (optional)
+
+See [ADR 0052](../../docs/adr/0052-reminder-push-notifications.md). Generate one key pair on the host and add both lines to `/etc/samtid/host.env`. Preserve them across deployments: replacing the pair silently invalidates every registered device. If the worker rejects the private key as invalid, generate a new pair.
+
+```sh
+node -e "const c=require('node:crypto').createECDH('prime256v1');c.generateKeys();console.log('VAPID_PUBLIC_KEY='+c.getPublicKey('base64url')+'\\nVAPID_PRIVATE_KEY='+c.getPrivateKey('base64url'))"
+```
+
+Without these values the setting stays hidden and reminders reach only the in-app inbox. The worker needs outbound HTTPS to the Apple, Google, Mozilla and Windows push services.

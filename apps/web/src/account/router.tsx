@@ -1,3 +1,5 @@
+import { ResponsibilitiesPage } from '../responsibilities/page';
+import { disablePush } from '../reminders/push';
 import { DreamsPage } from '../direction/dreams';
 import { ReflectionHistory } from '../direction/history';
 import { CheckInsPage } from '../check-ins/page';
@@ -183,6 +185,7 @@ function AccountRoutes() {
               session={session}
               showIntro={!!guide && location.pathname.startsWith('/overview')}
               logout={async () => {
+                await disablePush(session.csrfToken).catch(() => {});
                 const result = await api(
                   '/auth/logout',
                   z.object({ redirect: z.string() }),
@@ -260,6 +263,16 @@ function AccountRoutes() {
                 }
               />
 
+              <Route
+                path="/workspaces/:id/responsibilities"
+                element={
+                  session.user ? (
+                    <ResponsibilitiesPage session={session} />
+                  ) : (
+                    signedOut
+                  )
+                }
+              />
               <Route
                 path="/workspaces/:id/week/:week?"
                 element={

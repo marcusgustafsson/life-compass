@@ -11,6 +11,7 @@ import { addDays, firstDate, lastDate } from './dates';
 const text = (data: FormData, name: string) => String(data.get(name) ?? '');
 export function EventForm({
   event,
+  suggestion,
   data,
   date,
   save,
@@ -18,6 +19,7 @@ export function EventForm({
   cancel,
 }: {
   event: CalendarEvent | null;
+  suggestion?: { title: string; assignee: string };
   data: CalendarView;
   date: string;
   save: (input: EventInput, archived: boolean) => Promise<void>;
@@ -37,8 +39,11 @@ export function EventForm({
   const [end, setEnd] = useState(
     event?.kind === 'all_day' ? addDays(event.endDate, -1) : date,
   );
-  const [selected, setSelected] = useState(event?.participants ?? []);
-  const [known, setKnown] = useState(event?.participants ?? []);
+  const initialPeople =
+    event?.participants ??
+    data.assignees.filter((p) => p.id === suggestion?.assignee);
+  const [selected, setSelected] = useState(initialPeople);
+  const [known, setKnown] = useState(initialPeople);
   const hintId = useId();
   const choices = [
     ...data.assignees,
@@ -91,7 +96,7 @@ export function EventForm({
           name="title"
           required
           maxLength={80}
-          defaultValue={event?.title ?? ''}
+          defaultValue={event?.title ?? suggestion?.title ?? ''}
         />
         <Textarea
           label={cm.description}

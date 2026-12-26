@@ -84,7 +84,9 @@ export async function assertWorkerPrivileges(pool: pg.Pool) {
         AND has_function_privilege('kompass_worker',p.oid,'EXECUTE')
         AND NOT (n.nspname='kompass' AND (
           (p.proname='due_reminder_ids' AND oidvectortypes(p.proargtypes)='integer') OR
-          (p.proname='deliver_reminder' AND oidvectortypes(p.proargtypes)='uuid'))))
+          (p.proname='deliver_reminder' AND oidvectortypes(p.proargtypes)='uuid') OR
+          (p.proname='push_targets' AND oidvectortypes(p.proargtypes)='uuid') OR
+          (p.proname='forget_push_endpoint' AND oidvectortypes(p.proargtypes)='text'))))
     ) AS safe`);
   if (result.rows[0]?.safe !== true) throw new Error('UNSAFE_DATABASE_ROLE');
 }

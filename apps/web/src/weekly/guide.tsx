@@ -1,3 +1,5 @@
+import { WeeklyAnswers } from '../responsibilities/weekly';
+import { m as responsibility } from '../responsibilities/copy';
 import { WeeklyHandoffs } from '../calendar/handoff-table';
 import { useQuery } from '@tanstack/react-query';
 import { projectsRead } from '@kompass/contracts/everyday';
@@ -182,6 +184,14 @@ export function WeeklyGuidePanel({
                   />
                 )}
                 <p>{gm.prompts}</p>
+                {workspace !== personal && (
+                  <WeeklyAnswers
+                    actor={actor}
+                    workspace={workspace}
+                    week={week}
+                    members={data.schedule.assignees}
+                  />
+                )}
                 <Latest
                   actor={actor}
                   workspace={workspace}
@@ -250,6 +260,11 @@ export function WeeklyGuidePanel({
                 <div>
                   <p>{gm.responsibilitiesHint}</p>
                   <div className={styles.actions}>
+                    {workspace !== personal && (
+                      <Link to={root + '/responsibilities'}>
+                        {responsibility.title}
+                      </Link>
+                    )}
                     <Link to={root + '/tasks'}>{wm.tasksLink}</Link>
                     <Link to={root + '/projects'}>{gm.projects}</Link>
                   </div>

@@ -260,6 +260,20 @@
       "when": 1797760009029,
       "tag": "0036_invitation_check",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797760009030,
+      "tag": "0037_household_responsibilities",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797760009031,
+      "tag": "0038_push_subscriptions",
+      "breakpoints": true
     }
   ]
 }

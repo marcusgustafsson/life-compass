@@ -215,3 +215,18 @@ The local **Vardagslaget · Demo** household has a fictional schedule for 21 Dec
 2. Open **Ändra vecka** for a week. Choose an adult for **Lämning**, optionally enter a time, and select someone else for **Hämtning**. Compare **Ej bestämt** and **Behövs inte**. Choose **Spara schema**.
 3. Open the following week, make one choice and try **Fyll tomma rutor från förra veckan**. Check that the choice stays intact. Use **Avbryt** to discard the draft.
 4. Refresh **Veckoplanering** as the second member. Compare the saved assignments with the day view. Switch to **Mitt liv** to verify the household plan is absent.
+
+## Try household responsibilities
+
+Open [Prova Ansvarsområden](http://127.0.0.1:4179/ansvar.html) from the [local beta](http://127.0.0.1:4179/beta) or open `/ansvar.html` on the web dev server. The two personas share one tab. Use fictional answers only. Reload or choose **Börja om** to reset.
+
+1. Search for **Matinköp**. Keep Alexandra as owner and planner and change who shops. In **Balans**, open a graph segment or its named button to see exactly what changed. Compare weekly minutes with area counts.
+2. Add a mental-only responsibility with **Dela upp ansvaret** and **Ej relevant** under **Utförande**. Filter by **Utan ägare**. Start **Gå igenom tillsammans**, try a first allocation or revisit an existing one, pause, resume and compare the proposal before confirming.
+3. In **Veckoreflektion**, give mental load a 4 or 5. Share just that rating, add a private test note and save. Switch **Visa som** to Marcus. In **Veckoplanering** check that only the shared information appears. Switch back, withdraw sharing and check again.
+4. In **Vår riktning**, pick a goal or time together and schedule a small step. Edit the person for one occurrence in **Veckoplanering** and check that the standing agreement is unchanged.
+
+Weeks 47–49 are frozen examples. Week 50 is editable and the calendar covers 14–20 December 2026. No demo changes reach a signed-in workspace. See [ADR 0049](adr/0049-household-responsibility-prototype.md).
+
+## Try the signed-in household
+
+From the [beta](http://127.0.0.1:4179/beta) choose the **Ansvarsområden** button for Alex. Use a separate browser profile for Sam. In the regular app select a group and open **Vår vardag → Ansvarsområden**. Assign an area, pause a review and resume from the second account. Verify a shared field in the same week's plan and withdraw it as the author. A calendar booking is a real workspace event. Only use fictional information in the local beta. The separate standalone link still resets on reload.
