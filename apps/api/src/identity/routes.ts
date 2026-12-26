@@ -148,6 +148,22 @@ export async function accountRoutes(
     }
     app.csrfProtection(req, reply, done);
   });
+  const enrollment =
+    config.mode === 'cognito' && config.inviteSignup && config.clientId;
+  if (enrollment) {
+    app.get(
+      '/api/invitation-check',
+      { config: { rateLimit: { max: 15, timeWindow: '1 minute' } } },
+      async (req, reply) => {
+        const proof = /^Bearer ([a-f0-9]{64})$/.exec(
+          req.headers.authorization ?? '',
+        )?.[1];
+        if (!proof || !(await store.canRegisterInvitation(proof)))
+          throw failure('NOT_FOUND', 404);
+        return reply.code(204).send();
+      },
+    );
+  }
   app.get(
     '/api/session',
     { schema: { response: { 200: json(sessionSchema) } } },
@@ -161,6 +177,7 @@ export async function accountRoutes(
       return {
         mode: config.mode,
         ...(config.mode === 'cognito' && { inviteOnly: true }),
+        ...(enrollment && !user && { inviteClientId: enrollment }),
         ...(config.mode === 'development' && {
           developmentOrigin: config.origin,
         }),

@@ -49,6 +49,7 @@ export const sessionSchema = z.object({
   mode: z.enum(['disabled', 'development', 'cognito']),
   developmentOrigin: z.string().optional(),
   inviteOnly: z.boolean().optional(),
+  inviteClientId: z.string().min(1).optional(),
   user: accountSchema.nullable(),
   csrfToken: z.string(),
 });

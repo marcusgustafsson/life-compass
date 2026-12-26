@@ -118,3 +118,61 @@ it('shows only sign-in on an invitation-only account and preserves the group lin
     '/auth/start?intent=login&returnTo=' + encodeURIComponent(path),
   );
 });
+
+it('lets an invited person pick a password, verify once and return to the same group', async () => {
+  const { SignInRequired } = await import('./account');
+  const { fireEvent } = await import('@testing-library/react');
+  const { vi } = await import('vitest');
+  const send = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json({ UserConfirmed: false }))
+    .mockResolvedValueOnce(Response.json({}));
+  vi.stubGlobal('fetch', send);
+  const token = 'B'.repeat(43);
+  const path = '/join/' + token;
+  try {
+    render(
+      <MemoryRouter initialEntries={[path]}>
+        <SignInRequired inviteOnly inviteClientId="publicclient" />
+      </MemoryRouter>,
+    );
+    const login =
+      '/auth/start?intent=login&returnTo=' + encodeURIComponent(path);
+    expect(screen.getByRole('link', { name: 'Logga in' })).toHaveAttribute(
+      'href',
+      login,
+    );
+    fireEvent.change(screen.getByLabelText('E-postadress'), {
+      target: { value: 'Guest@example.test' },
+    });
+    fireEvent.change(screen.getByLabelText('Välj lösenord'), {
+      target: { value: 'Fictional-123456!' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Skapa konto' }));
+    const code = await screen.findByLabelText('Kod från mejlet');
+    expect(screen.queryByLabelText('Välj lösenord')).toBeNull();
+    expect(send.mock.calls[0]![0]).toBe(
+      'https://cognito-idp.eu-north-1.amazonaws.com/',
+    );
+    expect(JSON.parse(send.mock.calls[0]![1].body)).toMatchObject({
+      ClientId: 'publicclient',
+      Username: 'guest@example.test',
+      Password: 'Fictional-123456!',
+      ValidationData: [{ Name: 'invitation', Value: token }],
+    });
+    fireEvent.change(code, { target: { value: '123456' } });
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Bekräfta mejladress' }),
+    );
+    expect(
+      await screen.findByRole('link', { name: 'Logga in och fortsätt' }),
+    ).toHaveAttribute('href', login);
+    expect(JSON.parse(send.mock.calls[1]![1].body)).toEqual({
+      ClientId: 'publicclient',
+      Username: 'guest@example.test',
+      ConfirmationCode: '123456',
+    });
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

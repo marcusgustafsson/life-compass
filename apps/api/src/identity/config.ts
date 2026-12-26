@@ -5,6 +5,7 @@ export interface AuthConfig {
   secret: string;
   issuer?: string;
   clientId?: string;
+  inviteSignup?: boolean;
   cognitoDomain?: string;
 }
 export function authConfig(env: NodeJS.ProcessEnv): AuthConfig {
@@ -50,6 +51,9 @@ export function authConfig(env: NodeJS.ProcessEnv): AuthConfig {
     secret,
     issuer,
     clientId: env.COGNITO_CLIENT_ID,
+    inviteSignup:
+      env.INVITE_SIGNUP === 'true' &&
+      issuer.startsWith('https://cognito-idp.eu-north-1.amazonaws.com/'),
     cognitoDomain,
   };
 }

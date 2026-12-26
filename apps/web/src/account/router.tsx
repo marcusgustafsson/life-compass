@@ -148,7 +148,12 @@ function AccountRoutes() {
     member && !view.error
       ? helpFor(location.pathname, location.search, view.destination?.kind)
       : undefined;
-  const signedOut = <SignInRequired inviteOnly={query.data?.inviteOnly} />;
+  const signedOut = (
+    <SignInRequired
+      inviteOnly={query.data?.inviteOnly}
+      inviteClientId={query.data?.inviteClientId}
+    />
+  );
   let content;
   if (remoteLogout) content = signedOut;
   else if (resetting || authChanged) content = <Loading />;
