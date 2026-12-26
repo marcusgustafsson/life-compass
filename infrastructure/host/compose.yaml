@@ -83,6 +83,7 @@ services:
       COGNITO_CLIENT_ID: ${COGNITO_CLIENT_ID:?}
       COGNITO_DOMAIN: ${COGNITO_DOMAIN:?}
       DATABASE_URL: postgres://kompass_app:${APP_PASSWORD:?}@127.0.0.1:5432/samtid
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
     depends_on:
       migrate: { condition: service_completed_successfully }
     healthcheck:
@@ -106,6 +107,8 @@ services:
     environment:
       NODE_ENV: production
       WORKER_DATABASE_URL: postgres://kompass_worker:${WORKER_PASSWORD:?}@127.0.0.1:5432/samtid
+      PUBLIC_ORIGIN: https://${SAMTID_SITE:-samtid.app}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
     depends_on:
       api: { condition: service_healthy }
   web:

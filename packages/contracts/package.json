@@ -20,6 +20,7 @@
     "./weekly-agreements": "./src/weekly-agreements.ts",
     "./weekly": "./src/weekly.ts",
     "./reminders": "./src/reminders.ts",
+    "./push": "./src/push.ts",
     "./finance": "./src/finance.ts",
     "./finance-planning": "./src/finance-planning.ts",
     "./portions": "./src/portions.ts",

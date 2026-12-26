@@ -5,6 +5,7 @@ import { registerCapitalScenarioRoutes } from '../capital-scenarios-routes';
 import { registerFinancePlanningRoutes } from '../finance-planning-routes';
 import { registerFinanceRoutes } from '../finance-routes';
 import { registerReminderRoutes } from '../reminder-routes';
+import { registerPushRoutes } from '../push-routes';
 import { registerWeeklyRoutes } from '../weekly-routes';
 import { registerRecurrenceRoutes } from '../recurrence-routes';
 import { registerCalendarRoutes } from '../calendar-routes';
@@ -268,6 +269,7 @@ export async function accountRoutes(
   registerRecurrenceRoutes(app, pool, actor);
   registerWeeklyRoutes(app, pool, actor);
   registerReminderRoutes(app, pool, actor);
+  registerPushRoutes(app, pool, actor, config.pushPublicKey);
   registerFinanceRoutes(app, pool, actor);
   registerFinancePlanningRoutes(app, pool, actor);
   registerFoodRoutes(app, pool, actor);

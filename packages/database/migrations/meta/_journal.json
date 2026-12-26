@@ -253,6 +253,13 @@
       "when": 1797760009028,
       "tag": "0035_household_handoffs",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797760009031,
+      "tag": "0038_push_subscriptions",
+      "breakpoints": true
     }
   ]
 }
