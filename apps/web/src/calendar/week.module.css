@@ -86,7 +86,7 @@
   cursor: pointer;
   font-family: inherit;
 }
-.week :is(button, summary, [tabindex]):focus-visible {
+.week :is(button, summary, [tabindex='0']):focus-visible {
   outline: var(--focus-width) solid var(--focus);
   outline-offset: 2px;
   z-index: 3;
@@ -567,5 +567,12 @@
   }
   .block[data-split='true'] span {
     font-size: 0.6875rem;
+  }
+}
+
+@media (forced-colors: none) {
+  :is(.week .scroller, .week .block):focus-visible {
+    outline: none;
+    box-shadow: var(--focus-inset);
   }
 }

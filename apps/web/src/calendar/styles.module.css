@@ -50,8 +50,9 @@
   width: 100%;
 }
 .eventButton:focus-visible {
-  outline: var(--focus-width) solid var(--focus);
-  outline-offset: var(--space-1);
+  outline: none;
+  text-decoration: underline var(--focus) 2px;
+  text-underline-offset: 0.22em;
 }
 .person {
   display: inline-block;

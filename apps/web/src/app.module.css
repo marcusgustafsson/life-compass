@@ -26,10 +26,6 @@
   padding: var(--space-6) 0 var(--space-8);
   scroll-margin-top: var(--space-6);
 }
-.connection:focus-visible {
-  outline: var(--focus-width) solid var(--focus);
-  outline-offset: var(--space-1);
-}
 .connection h2 {
   font-size: var(--text-body);
   font-weight: 450;

@@ -1,3 +1,4 @@
+import { WeeklyAnswers } from '../responsibilities/weekly';
 import { WeeklyHandoffs } from '../calendar/handoff-table';
 import { PageHeading } from '../page-help';
 import { MissionSummary } from '../planning/mission';
@@ -481,12 +482,20 @@ function WeekPage({
               />
             )}
             {id.toLowerCase() !== personal && (
-              <WeeklyHandoffs
-                week={week}
-                workspace={id}
-                slots={data.handoffs ?? []}
-                members={data.schedule.assignees}
-              />
+              <>
+                <WeeklyAnswers
+                  actor={session.user!.id}
+                  workspace={id}
+                  week={week}
+                  members={data.schedule.assignees}
+                />
+                <WeeklyHandoffs
+                  week={week}
+                  workspace={id}
+                  slots={data.handoffs ?? []}
+                  members={data.schedule.assignees}
+                />
+              </>
             )}
             <div className={css.layout}>
               <section className={styles.card}>

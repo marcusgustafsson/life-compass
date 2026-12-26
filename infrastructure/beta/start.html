@@ -149,6 +149,32 @@
         outline: 3px solid #f6e5ad;
         outline-offset: 3px;
       }
+      @media (forced-colors: none) {
+        button:focus-visible {
+          outline: none;
+          box-shadow: inset 4px 0 #f6e5ad;
+          background: #513527;
+        }
+      }
+      .prototype {
+        display: block;
+        margin-top: 1rem;
+        padding: 1rem 1.35rem;
+        color: #fff9f1;
+        background: #281a14bf;
+        border: 1px solid #ecc9ae59;
+        border-radius: 1.3rem;
+      }
+      .prototype a {
+        display: inline-block;
+        padding-block: 0.6rem;
+        color: #ffe0c3;
+        font-weight: 600;
+        text-underline-offset: 0.25em;
+      }
+      .prototype a:focus-visible {
+        outline: 3px solid #f6e5ad;
+      }
       footer {
         margin-top: 1.35rem;
         font-size: 0.9rem;
@@ -211,6 +237,13 @@
             <strong>Våra uppgifter</strong
             ><span>Se vad som behöver göras och bocka av en sak i taget.</span>
           </button>
+          <button value="responsibilities">
+            <strong>Ansvarsområden</strong>
+            <span
+              >Fördela ansvar, se balansen och gör en privat
+              veckoreflektion.</span
+            >
+          </button>
           <button value="personal">
             <strong>Mina livsövningar</strong
             ><span>Börja med behov och värderingar i din egen arbetsyta.</span>
@@ -239,6 +272,13 @@
         </div>
       </form>
       <p role="alert"></p>
+      <aside class="prototype">
+        <a href="/ansvar.html">Prova Ansvarsområden</a>
+        <p>
+          Fristående prototyp med Alexandra och Marcus. Testa fördelning, balans
+          och veckoreflektion utan att ändra hushållets uppgifter.
+        </p>
+      </aside>
       <footer>
         Öppna samma sida i ett privat fönster för att testa det andra kontot
         samtidigt. Sparade svar ligger kvar mellan omstarter.

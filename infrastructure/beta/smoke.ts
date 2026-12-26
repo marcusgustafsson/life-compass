@@ -11,6 +11,12 @@ try {
   const partner = await (
     await browser.newContext({ viewport: { width: 360, height: 800 } })
   ).newPage();
+  await owner.goto(url);
+  await owner.getByRole('link', { name: 'Prova Ansvarsområden' }).click();
+  await expect(
+    owner.getByRole('heading', { name: 'Ansvarsområden', level: 1 }),
+  ).toBeVisible();
+  await owner.goBack();
   const workspaces = [];
   for (const [page, name] of [
     [owner, 'Alex'],
@@ -22,6 +28,11 @@ try {
     await expect(wordmark).toHaveCSS('font-family', /sans-serif/);
     await expect(wordmark.locator('img')).toBeVisible();
     await page.getByLabel(name).check();
+    await page.getByLabel(name).press('Tab');
+    const card = page.getByRole('button').first();
+    await expect(card).toBeFocused();
+    await expect(card).toHaveCSS('outline-style', 'none');
+    await expect(card).toHaveCSS('box-shadow', /4px 0px 0px 0px inset/);
     assert(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -37,6 +48,7 @@ try {
     for (const [label, target] of [
       ['Gemensam kalender', 'Kalender'],
       ['Våra uppgifter', 'Checklista'],
+      ['Ansvarsområden', 'Ansvarsområden'],
       ['Mina livsövningar', 'Guidade övningar'],
       ['Våra livsövningar', 'Guidade övningar'],
       ['Min relation', 'Vår relation'],
@@ -44,12 +56,23 @@ try {
     ] as const) {
       await page.goto(url);
       await page.getByLabel(name).check();
+      await page.getByLabel(name).press('Tab');
+      const card = page.getByRole('button').first();
+      await expect(card).toBeFocused();
+      await expect(card).toHaveCSS('outline-style', 'none');
+      await expect(card).toHaveCSS('box-shadow', /4px 0px 0px 0px inset/);
       await page
         .getByRole('button', { name: new RegExp(label) })
         .press('Enter', { timeout: 3500 });
       await expect(
         page.getByRole('heading', { name: target, exact: true }).first(),
       ).toBeVisible({ timeout: 8000 });
+      if (target === 'Ansvarsområden' && name === 'Sam')
+        await expect(
+          page
+            .locator('main nav a[aria-current="page"]')
+            .filter({ hasText: 'Ansvarsområden' }),
+        ).toBeVisible();
       if (target === 'Kalender') workspaces.push(page.url().split('/')[4]);
       if (target === 'Guidade övningar' || target === 'Vår relation') {
         const shared = label.startsWith('Vår');

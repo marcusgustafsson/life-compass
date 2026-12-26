@@ -45,8 +45,11 @@ test('accessible responsive navigation in light and dark themes', async ({
     ).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('main')).toBeFocused();
-    await expect(page.getByRole('main')).toHaveCSS('outline-style', 'solid');
-    await expect(page.getByRole('main')).toHaveCSS('outline-width', '3px');
+    await expect(page.getByRole('main')).toHaveCSS('outline-style', 'none');
+    await expect(page.getByRole('main')).toHaveCSS(
+      'box-shadow',
+      /-4px 0px 0px 0px/,
+    );
     await page.keyboard.press('Tab');
     await expect(
       page.getByRole('button', { name: 'Kontrollera igen' }),
@@ -88,8 +91,11 @@ test('accessible responsive navigation in light and dark themes', async ({
     await expect(page.getByRole('link', { name: 'Anslutning' })).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('region')).toBeFocused();
-    await expect(page.getByRole('region')).toHaveCSS('outline-style', 'solid');
-    await expect(page.getByRole('region')).toHaveCSS('outline-width', '3px');
+    await expect(page.getByRole('region')).toHaveCSS('outline-style', 'none');
+    await expect(page.getByRole('region')).toHaveCSS(
+      'box-shadow',
+      /-4px 0px 0px 0px/,
+    );
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,

@@ -3,6 +3,7 @@ import { helpFor } from './page-help';
 
 it('selects guidance for each module and distinguishes nested pages and wheel modes', () => {
   const cases = [
+    ['responsibilities', 'Ansvarsområden'],
     ['family', 'Familjen'],
     ['relationship', 'Vår relation'],
     ['check-ins', 'Mående & behov'],

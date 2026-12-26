@@ -1,3 +1,4 @@
+import { buildPrototype } from './prototype';
 import { preview } from 'vite';
 import { readFile, readdir } from 'node:fs/promises';
 import { startDatabase } from './database';
@@ -77,6 +78,7 @@ try {
   const welcome = (
     await readFile('infrastructure/beta/start.html', 'utf8')
   ).replaceAll('PHOTO_URL', photo ? '/assets/' + photo : '');
+  const prototype = await buildPrototype();
   web = await preview({
     configFile: false,
     root: 'apps/web',
@@ -92,7 +94,8 @@ try {
               res.end();
               return;
             }
-            if (req.url !== '/beta' && req.url !== '/') {
+            const experiment = req.url === '/ansvar.html';
+            if (!experiment && req.url !== '/beta' && req.url !== '/') {
               next();
               return;
             }
@@ -100,7 +103,7 @@ try {
             res.setHeader('Cache-Control', 'no-store');
             res.setHeader('Referrer-Policy', 'no-referrer');
             res.setHeader('X-Frame-Options', 'DENY');
-            res.end(welcome);
+            res.end(experiment ? prototype : welcome);
           });
         },
       },

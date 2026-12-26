@@ -109,10 +109,6 @@ a {
   margin: var(--space-8) auto var(--space-8);
   scroll-margin-top: var(--space-6);
 }
-.content:focus-visible {
-  outline: var(--focus-width) solid var(--focus);
-  outline-offset: var(--space-1);
-}
 .footer {
   width: 100%;
   max-width: var(--content-width);

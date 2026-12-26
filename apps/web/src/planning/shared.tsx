@@ -1,3 +1,4 @@
+import { m as responsibilities } from '../responsibilities/copy';
 import { d } from '../direction/messages';
 import { family } from '../family/messages';
 import { r } from '../planning/reflection-messages';
@@ -144,6 +145,11 @@ export function WorkspaceFrame({
           </NavLink>
           <NavLink to={'/workspaces/' + id + '/calendar'}>{cm.title}</NavLink>
           <NavLink to={'/workspaces/' + id + '/week'}>{wm.title}</NavLink>
+          {workspace.kind === 'group' && (
+            <NavLink to={'/workspaces/' + id + '/responsibilities'}>
+              {responsibilities.title}
+            </NavLink>
+          )}
           <NavLink to={'/workspaces/' + id + '/food'}>{f.title}</NavLink>
           <NavLink to={'/workspaces/' + id + '/reminders'}>{nm.title}</NavLink>
           <NavLink to={'/workspaces/' + id + '/finance'}>{fm.title}</NavLink>
