@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import {
   App,
   BootstraplessSynthesizer,
@@ -57,8 +58,10 @@ export function createHost(app: App) {
         cidrs: [port === 22 ? operator : '0.0.0.0/0'],
       })),
     },
-    userData:
-      '#!/bin/bash\nset -eu\nexport DEBIAN_FRONTEND=noninteractive\napt-get update\napt-get install -y docker.io docker-compose-v2 awscli unattended-upgrades\nsystemctl enable --now docker\n',
+    userData: readFileSync(
+      new URL('../host/bootstrap.sh', import.meta.url),
+      'utf8',
+    ),
   });
   host.applyRemovalPolicy(RemovalPolicy.RETAIN);
   const ip = new CfnStaticIp(stack, 'Address', {

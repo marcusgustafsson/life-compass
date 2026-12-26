@@ -28,6 +28,19 @@ it('keeps the only server in Stockholm with SSH restricted to an operator and on
   t.resourceCountIs('AWS::Route53::RecordSet', 0);
 });
 
+it('installs AWS CLI separately from the Ubuntu 24.04 Docker packages', () => {
+  const t = Template.fromStack(createHost(new App()));
+  const script = t.toJSON().Resources.Host.Properties.UserData;
+  expect(script).not.toMatch(/apt-get install .*\bawscli\b/);
+  expect(script).toContain('docker.io docker-compose-v2');
+  expect(script).not.toContain('snap install aws-cli');
+  expect(script).toContain('FB5DB77FD5C118B80511ADA8A6310ACC4672475C');
+  expect(script).toMatch(
+    /gpg --batch --verify aws.zip.sig aws.zip[\s\S]+aws\/install/,
+  );
+  expect(script).toContain('/usr/local/bin/aws --version');
+});
+
 it('retains the encrypted recovery store, limits backup writes and never issues static keys', () => {
   const t = Template.fromStack(createHost(new App()));
   t.hasResource('AWS::S3::Bucket', {
